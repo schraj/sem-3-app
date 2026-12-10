@@ -1,0 +1,24 @@
+✔ clean: no problem (6.029791ms)
+✔ retries-config: refused (0.722875ms)
+✔ retries-describe: refused (0.789167ms)
+✔ retries-topass: refused (0.91575ms)
+✔ only: refused (0.891042ms)
+✔ skip: refused (0.705333ms)
+✔ intercept: refused (0.800625ms)
+✔ assert: refused (0.944083ms)
+✔ test-route-read: refused (0.756833ms)
+✔ setup-read: refused (0.900792ms)
+✔ spec-page: refused (0.83825ms)
+✔ spec-playwright: refused (0.585125ms)
+✔ spec-testinfo: refused (0.910292ms)
+✔ spec-file-name: refused (0.767042ms)
+✔ describe-title: refused (0.833792ms)
+✔ test-title: refused (0.670834ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 188.471125

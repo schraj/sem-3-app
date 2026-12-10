@@ -1,45 +1,8 @@
-contract: scaffold
+contract: "e2e-lint"
 criteria:
   - id: AC1
     evidence:
-      - test: "packages/core/test/unit/config.test.ts::accepts a complete configuration and takes the safe mail level by default"
-      - test: "packages/core/test/unit/config.test.ts::refuses to start without DATABASE_URL, which has no default"
-      - test: "packages/core/test/unit/config.test.ts::refuses to start without SITE_URL, which has no default"
-      - test: "packages/core/test/unit/config.test.ts::refuses to start without SMTP_HOST, which has no default"
-      - test: "packages/core/test/unit/config.test.ts::requires credentials at the default mail level and refuses them at a weaker one"
-      - test: "packages/core/test/unit/config.test.ts::enables test-only routes only when the switch is exactly on"
-      - test: "packages/core/test/unit/config.test.ts::never puts a value in a problem it reports [S18]"
-      - test: "packages/core/test/unit/config.test.ts::the commands need only the database address"
+      - artifact: ".agent/artifacts/e2e-lint-tests.txt"
   - id: AC2
     evidence:
-      - test: "packages/core/test/integration/schema-and-seed.test.ts::creates the settings row once, never changes it, and creates nothing else"
-      - test: "packages/core/test/integration/schema-and-seed.test.ts::refuses a time zone Node does not know"
-      - test: "packages/core/test/integration/schema-and-seed.test.ts::refuses an address with a line break"
-  - id: AC3
-    evidence:
-      - test: "packages/core/test/integration/schema-and-seed.test.ts::reads a seminar date as the YYYY-MM-DD string stored"
-      - test: "packages/core/test/integration/schema-and-seed.test.ts::refuses a second settings row, an unknown zone, and an empty name"
-      - test: "packages/core/test/integration/schema-and-seed.test.ts::accepts only email addresses in the form sign-in compares, once each"
-      - test: "packages/core/test/integration/schema-and-seed.test.ts::refuses to delete a seminar or an account that has bookings [S6]"
-  - id: AC4
-    evidence:
-      - test: "apps/web/test/site-request.test.ts::replaces the host and scheme a client sent, and drops forwarded ones"
-      - test: "apps/web/test/app.test.ts::a forged Host and forwarded headers reach nothing after the first step"
-  - id: AC5
-    evidence:
-      - test: "e2e/specs/F-02.01-seminar-list.spec.ts::[S-02.01.01/1] a visitor who is not signed in can open the list of seminars @smoke"
-      - note: "Proven on legacy three times in a row before the new page existed in CI (local runs, 2026-12-10)."
-  - id: AC6
-    evidence:
-      - test: "e2e/checks/accessibility.spec.ts::accessibility: seminar list"
-  - id: AC7
-    evidence:
-      - test: "e2e/checks/outside-hosts.spec.ts::browsers block hosts other than the application under test"
-  - id: AC8
-    evidence:
-      - test: "packages/core/test/unit/lint-rules.test.ts::refuses export const t = Date.now();"
-      - test: "packages/core/test/unit/lint-rules.test.ts::refuses export const q = sql`SELECT now()`;"
-      - test: "packages/core/test/unit/lint-rules.test.ts::refuses export const f = (req: { hostname: string }) => req.hostname;"
-      - test: "packages/core/test/unit/lint-rules.test.ts::refuses process.env elsewhere"
-      - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in the web layer, export { Kysely } from 'kysely';"
-      - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in the core, export * from 'react-router';"
+      - artifact: ".agent/artifacts/e2e-lint-repository.txt"
