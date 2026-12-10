@@ -1,0 +1,76 @@
+item: scaffold
+stories: [S-02.01.01]
+title: The pipeline and the application skeleton, with one spec that runs on both applications
+tier: full
+tier_reason: >-
+  The first commit of the application: the CI pipeline and its gates, the npm workspaces (core and web), the
+  configuration a process reads at start-up, the first database migration (the whole schema of design section 5)
+  and the reference-data script, the Express server in front of React Router, and the E2E kit with its first spec.
+  It carries a data migration and the configuration that decides safe defaults, so it is full tier; the operator's
+  approval of the design (PR #101) stands in for sign-off.
+criteria:
+  - id: AC1
+    text: >-
+      Each process refuses to start without the configuration it needs (the site address, the database address and
+      the mail relay's host have no default); the mail level defaults to STARTTLS with authentication; credentials are
+      required at that level and refused at a weaker one; test-only routes are on only for exactly `on`; a refusal
+      names the setting and never its value.
+    tests:
+      - kind: unit
+        plan: packages/core/test/unit/config.test.ts, one case per rule, including that no value appears in a problem.
+    evidence: [test]
+  - id: AC2
+    text: >-
+      The reference-data script creates the settings row once, never changes an existing row, creates no account,
+      seminar or booking, and refuses a time zone Node does not know.
+    tests:
+      - kind: integration
+        plan: Seed twice on a fresh database; read the row and count the other tables; seed with an unknown zone.
+    evidence: [test]
+  - id: AC3
+    text: >-
+      The schema keeps the rules design section 5 gives it: one settings row with a known zone; seminar dates read as
+      YYYY-MM-DD; capacity 20 by default; email addresses only in the form sign-in compares and only once; a seminar
+      with bookings cannot be deleted.
+    tests:
+      - kind: integration
+        plan: packages/core/test/integration/schema-and-seed.test.ts against a fresh migrated database.
+    evidence: [test]
+  - id: AC4
+    text: >-
+      Every request reaches React Router addressed to the configured site (host and scheme), whatever host or
+      forwarded headers the client sent, so React Router's own origin check judges against the configured address.
+    tests:
+      - kind: unit
+        plan: apps/web/test/site-request.test.ts with a forged Host and forwarded headers.
+    evidence: [test]
+  - id: AC5
+    text: A visitor who is not signed in can open the list of seminars, headed "Upcoming seminars", on both applications.
+    tests:
+      - kind: e2e
+        plan: e2e/specs/F-02.01-seminar-list.spec.ts, tagged @smoke, run on legacy and new; proven on legacy three times.
+    evidence: [test]
+  - id: AC6
+    text: The list page passes the automated accessibility scan at WCAG 2.1 AA.
+    tests:
+      - kind: e2e
+        plan: e2e/checks/accessibility.spec.ts over e2e/checks/pages.ts, which lists the list page.
+    evidence: [test]
+  - id: AC7
+    text: Browsers launched by the suites reach no host but the applications under test.
+    tests:
+      - kind: e2e
+        plan: >-
+          e2e/checks/outside-hosts.spec.ts: a request to another host from a page fails. The fixture fails any test in
+          which such a request completed (shown to bite by removing the launch rule).
+    evidence: [test]
+out_of_scope:
+  - Every feature of the build scope (each is its own work item); the list page shows its heading only.
+  - Security headers, the health address and the origin check of DR-12 (their own work items).
+design: [S8, S16, S19]
+design_approval: "#101"
+rollback: >-
+  Nothing is deployed. The migration has a `down` that drops the five tables and the zone function; reverting the
+  pull request removes the pipeline and the skeleton.
+data_checks:
+  - A fresh database migrated by 0001_initial has exactly the tables settings, accounts, seminars, bookings and sessions (and Kysely's own), and the generated types match it (`npm run db:types -- --verify` in the backend job).
