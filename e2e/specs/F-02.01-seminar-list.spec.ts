@@ -4,7 +4,7 @@ import { test, expect } from '../fixtures.ts';
 test.describe('[S-02.01.01] See the coming seminars', () => {
   test('[S-02.01.01/1] a visitor who is not signed in can open the list of seminars @smoke', async ({ driver }) => {
     const list = await driver.openList();
-    expect(list.askedToSignIn).toBe(false);
+    expect(list.where).toBe('list');
     expect(list.heading).toBe('Upcoming seminars');
   });
 });

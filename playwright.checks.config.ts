@@ -4,7 +4,7 @@ import { launchArgs } from './e2e/hosts.ts';
 
 // Checks of the new application alone (e2e/checks/): they are not part of the comparison with legacy, so they have
 // their own configuration and write no report the comparison reads. Run: npm run e2e:checks
-type Target = { baseURL: string; baseURLEnv?: string; driver?: string; ignoreHTTPSErrors?: boolean; accounts?: object };
+type Target = { baseURL: string; baseURLEnv?: string; driver?: string; ignoreHTTPSErrors?: boolean };
 const cfg = JSON.parse(readFileSync('e2e/targets.json', 'utf8')) as { targets: Record<string, Target> };
 const name = process.env.E2E_CHECKS_TARGET || 'new';
 const t = cfg.targets[name];
@@ -19,6 +19,6 @@ export default defineConfig({
   projects: [{
     name,
     use: { baseURL: (t.baseURLEnv && process.env[t.baseURLEnv]) || t.baseURL, ignoreHTTPSErrors: !!t.ignoreHTTPSErrors },
-    metadata: { driver: t.driver ?? name, accounts: t.accounts ?? {} },
+    metadata: { driver: t.driver ?? name },
   }],
 });
