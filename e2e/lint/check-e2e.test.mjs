@@ -11,11 +11,17 @@ const CASES = {
   "assert": {
     "e2e/drivers/new.ts": "import { expect } from '@playwright/test';\nexport class NewDriver { page: any; async openList() { expect(1).toBe(1); } }\n",
   },
+  "assert-alias": {
+    "e2e/drivers/new.ts": "import { expect as e } from '@playwright/test';\nexport class NewDriver { async openList() { e(1).toBe(1); } }\n",
+  },
   "clean": {
     "playwright.config.ts": "export default { retries: 0 };\n",
     "e2e/drivers/legacy-setup.ts": "export function legacySetup(op: object) { return fetch('/test-only/x', { body: JSON.stringify(op) }); }\n",
     "e2e/drivers/legacy.ts": "import { legacySetup } from './legacy-setup.ts';\nexport class LegacyDriver {\n  async givenSeminar() { legacySetup({ op: 'seminar' }); await fetch('/test-only/seminars'); }\n  givenPerson = async (id: string) => { const go = () => legacySetup({ op: 'account' }); go(); await fetch(`/test-only/accounts/${id}`); };\n  async givenBookings() { function inner() { return legacySetup({ op: 'bookings' }); } inner(); }\n  async openList() { const retry = { n: 1 }; return { where: 'list', retry }; }\n}\n",
     "e2e/specs/F-01.01-sign-in.spec.ts": "import { test, expect } from '../fixtures.ts';\nimport type { Page } from '@playwright/test';\nexport type P = Page;\ntest.describe('[S-01.01.01] Sign in', () => {\n  test('[S-01.01.01/1] [QR-01] signs in', async ({ driver, baseURL }) => {\n    const page = await driver.openList();\n    expect(page.where).toBe(baseURL ? 'list' : 'list');\n  });\n});\n",
+  },
+  "describe-serial-title": {
+    "e2e/specs/F-01.01-sign-in.spec.ts": "import { test, expect } from '../fixtures.ts';\ntest.describe.serial('no id', () => { test('[S-01.01.01/1] x', async ({ driver }) => { await driver.openList(); }); });\n",
   },
   "describe-title": {
     "e2e/specs/F-01.01-sign-in.spec.ts": "import { test } from '../fixtures.ts';\ntest.describe('Sign in', () => { test('[S-01.01.01/1] x', async ({ driver }) => { await driver.openList(); }); });\n",
@@ -71,6 +77,9 @@ const CASES = {
   },
   "skip": {
     "e2e/pending/F-01.01-sign-in.spec.ts": "import { test } from '../fixtures.ts';\ntest.skip('[S-01.01.01/1] x', async ({ driver }) => { await driver.openList(); });\n",
+  },
+  "spec-alias": {
+    "e2e/specs/F-01.01-sign-in.spec.ts": "import { test as t } from '../fixtures.ts';\nt.only('[S-01.01.01/1] x', async ({ driver }) => { await driver.openList(); });\n",
   },
   "spec-dynamic-import": {
     "e2e/specs/F-01.01-sign-in.spec.ts": "import { test, expect } from '../fixtures.ts';\ntest('[S-01.01.01/1] x', async ({ driver }) => { const pw = await import('@playwright/test'); void pw; await driver.openList(); });\n",
@@ -169,3 +178,6 @@ expectOne('two-files-per-feature', /one spec file per feature/);
 expectOne('only-bracket', /no `\.only`/);
 expectOne('expect-poll', /no retries/);
 expectOne('title-variable', /plain string literal/);
+expectOne('spec-alias', /under its own name/);
+expectOne('describe-serial-title', /naming: a describe/);
+expectOne('assert-alias', /no assertions/);

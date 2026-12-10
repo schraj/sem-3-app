@@ -11,9 +11,10 @@ criteria:
       The lint refuses, each on code that breaks it and however it is written (dot, bracket, destructuring, `bind`,
       shorthand or quoted key): a non-zero `retries` in any root Playwright configuration or a spec, `toPass`,
       `expect.poll` in a spec, or a retry read from test info; a focused or skipped test; request interception anywhere
-      in the suite; an assertion in a driver; a test-only route or a name from a set-up module outside a `given…`
+      in the suite; an assertion in a driver, or `expect` imported into one; a test-only route or a name from a set-up module outside a `given…`
       member of a driver; a spec file, describe or test named against the convention, a title that is not a plain
-      literal, or two spec files for one feature; a spec that imports Playwright for more than types, imports
+      literal, or two spec files for one feature in one directory, or a `describe.serial`/`parallel`
+      title against the convention; a spec that imports `test` or `expect` under another name or Playwright for more than types, imports
       dynamically, calls `fetch`, uses `test.use` or test info, or takes fixtures other than the driver and the
       target's address, or takes them other than by destructuring.
     tests:

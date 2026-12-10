@@ -143,6 +143,7 @@ export function check(root) {
       if (isDriver) {
         // Rule 4: a driver never asserts.
         if (ts.isCallExpression(node) && chain(node.expression)[0] === 'expect') say(file, node, 'driver: no assertions (`expect`); return what the page shows');
+        if (ts.isImportSpecifier(node) && keyText(node.propertyName ?? node.name) === 'expect') say(file, node, 'driver: no assertions (`expect`); return what the page shows');
         // Rule 5: set-up (a test-only route, what a set-up module gives) only inside a `given…` member.
         if (!isSetupModule && ts.isIdentifier(node) && setupNames.has(node.text) && !ts.isImportSpecifier(node.parent)
             && !ts.isImportClause(node.parent) && !ts.isNamespaceImport(node.parent) && !inGiven(node)) {
@@ -158,6 +159,10 @@ export function check(root) {
         if (ts.isImportDeclaration(node) && PLAYWRIGHT.test(node.moduleSpecifier.text) && !node.importClause?.isTypeOnly) {
           say(file, node, 'spec: import `test` from the fixtures, not Playwright');
         }
+        // The checks below find `test` and `expect` by name, so a spec imports them under their own names.
+        if (ts.isImportSpecifier(node) && node.propertyName && ['test', 'expect'].includes(keyText(node.propertyName))) {
+          say(file, node, `spec: import \`${keyText(node.propertyName)}\` under its own name`);
+        }
         if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
           say(file, node, 'spec: no dynamic import (a spec acts only through the driver)');
         }
@@ -169,7 +174,7 @@ export function check(root) {
           if (c[0] === 'test' && c[1] === 'info') say(file, node, 'spec: no test info (a spec never branches on the target)');
           if (c[0] === 'test' && c[1] === 'use') say(file, node, 'spec: no `test.use` (a spec takes the target as configured)');
           const isTest = c[0] === 'test' && c.length === 1;
-          const isDescribe = c[0] === 'test' && c[c.length - 1] === 'describe';
+          const isDescribe = c[0] === 'test' && c[1] === 'describe' && c[c.length - 1] !== 'configure';
           const isHook = c[0] === 'test' && HOOKS.has(c[c.length - 1]);
           // Rule 6: naming. Titles are plain literals, so the report and the code say the same thing.
           if (isTest || isDescribe) {
