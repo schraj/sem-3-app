@@ -6,13 +6,14 @@
 
 ## Decision
 
-After the booking transaction commits, the same request sends the confirmation mail through Nodemailer with an overall deadline of 15 seconds; STARTTLS is used whenever the relay offers it and a failed upgrade sends nothing; when credentials are configured, encryption and authentication are both required; the page then says truthfully whether the confirmation was sent; nothing is retried.
+After the booking transaction commits, the same request sends the confirmation mail through Nodemailer with an overall deadline of 15 seconds; by default the connection must be upgraded with STARTTLS and must authenticate, and anything weaker is used only when the server's configuration says so explicitly (TLS without authentication for a relay that offers none; neither, for a local mail catcher); a failed upgrade sends nothing; the page says the confirmation was sent only when the relay has accepted it, and otherwise that it could not be sent; nothing is retried.
 
 ## Summary
 
 - **Chosen:** the smallest design that is correct: the booking stands whatever happens to the mail (QR-06), the page tells the truth (fixes B-07: "The confirmation could not be sent to …" when it fails), and the mail is in the catcher when the page appears, as on legacy, so the comparison reads it the same way.
-- **Figures:** overall deadline 15 seconds per send; the health check's relay check and its database query are each bounded to 3 seconds, and the relay's result is cached for 30 seconds.
-- **Cost:** a slow relay slows that one booking page (bounded); a confirmation that fails is not re-sent (the member of staff is told, and the booking stands).
+- **Figures:** overall deadline 15 seconds per send; the health check's relay check and its database query are each bounded to 3 seconds, and each result is kept for 30 seconds.
+- **Security setting (reviewer's attack, finding 6):** the safe level is the default, so a missing setting can never send mail in clear or unauthenticated; the health check reports unhealthy when the relay cannot be used at the configured level, or offers authentication that is not configured.
+- **Cost:** a slow relay slows that one booking page (bounded); a confirmation that fails is not re-sent (the member of staff is told, and the booking stands). Its cancel link is then lost: the administrator cancels such a booking in the database (`docs/administration.md`; gap #102). A late acceptance after the deadline is logged.
 - **Rejected:** (a) as legacy, fire and forget: reports "sent" when it was not (B-07); with the attack's fixes it becomes this design. (c) an outbox with retries: late and repeated mail and new "we will keep trying" wording that no requirement asks for and that reopens the B-07 fix the owner accepted.
 - **Revisit if:** the owner wants lost confirmations recovered (then an outbox behind the same mail interface), or a page listing a person's bookings is built (gap #85).
 

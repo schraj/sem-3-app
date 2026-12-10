@@ -6,13 +6,13 @@
 
 ## Decision
 
-Sign-in state is a row in a PostgreSQL `sessions` table, named by a random 256-bit id in an `HttpOnly`, `SameSite=Lax` browser-session cookie (only the id's hash is stored); a session ends at sign-out, after **30 minutes** without a request, or at the next request after its account is marked inactive; visitors who are not signed in never get a session.
+Sign-in state is a row in a PostgreSQL `sessions` table, named by a random 256-bit id in an `HttpOnly`, `SameSite=Lax` browser-session cookie that is not signed (the id is unguessable on its own; only its hash is stored, with the account it belongs to and nothing else); a session ends at sign-out, after **30 minutes** without a request, or at the next request after its account is marked inactive; visitors who are not signed in never get a session.
 
 ## Summary
 
 - **Chosen:** server-side state, so sign-out really ends the session on the server (QR-10), an inactive account is signed out at its next request (QR-24), and the idle timeout the owner asked for (Q-10) is enforced by the server, with one clock that tests control.
 - **Figure:** idle timeout 30 minutes (OWASP's range for low-risk applications is 15–30 minutes; a member of staff books in a few minutes). No absolute lifetime: nothing asks for one; the cookie still ends when the browser closes, as legacy's does.
-- **Cost:** about 40 lines of storage code over React Router's `createSessionStorage`, one database read per request, a sweep of expired rows at each sign-in.
+- **Cost:** about 40 lines of storage code over React Router's `createSessionStorage`, one database read per request, a sweep of expired rows at each sign-in. No signing secret: signing a 256-bit random id protects nothing and would add a required secret (reviewer's attack, finding 17).
 - **Rejected:** (a) as legacy, a session in server memory: React Router documents that store for development only, a concurrent request can resurrect a signed-out session, and a restart signs everyone out. (c) a signed cookie plus a list of ended sessions: sign-out fails open if any path skips the list, and a leaked secret forges any account.
 - **Revisit if:** the owner sets a different timeout (one figure), or the database read per request becomes a cost.
 

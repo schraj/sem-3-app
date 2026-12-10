@@ -6,16 +6,16 @@
 
 ## Decision
 
-Passwords are stored only as Argon2id hashes made with Node's built-in `crypto.argon2` (memory 19 MiB, 2 passes, parallelism 1), in the standard self-describing string; sign-in always runs exactly one hash check, against a fixed dummy hash when the address is unknown; a hash made with older parameters is replaced at the next successful sign-in.
+Passwords are stored only as Argon2id hashes made with Node's built-in `crypto.argon2` (memory 19 MiB, 2 passes, parallelism 1), in the standard self-describing string; sign-in always runs exactly one hash check, against a fixed dummy hash when the address is unknown.
 
 ## Summary
 
 - **Chosen:** OWASP's first-ranked algorithm with no native dependency, because Node 26 has it built in and stable (the spike confirmed it); fixes B-05 (passwords in plain text) and holds QR-20.
-- **Figures:** OWASP's Argon2id setting m=19456 KiB, t=2, p=1; stored parameters are accepted only within fixed bounds.
+- **Figures:** OWASP's Argon2id setting m=19456 KiB, t=2, p=1; a stored hash is accepted only if it has exactly these parameters (one parameter set exists; no re-hashing is built until a second one does, reviewer's attack, finding 16).
 - **Hand-written, and why:** Node gives the hash, not the standard `$argon2id$v=19$m=…` string; the core writes and parses it (about 20 lines, interoperable with other Argon2 libraries per the spike). The one library for that format, `@phc/format`, has not been released since 2020.
 - **Exactness:** the password must match exactly (capitals count, nothing trimmed, S-01.01.01/1); legacy's loose PHP comparison accepted some wrong passwords (`1e3` for `1000`, login.php:21), recorded as a `legacy-bug` difference.
 - **Rejected:** (a) as legacy, plain text: fails QR-20 and reverses the B-05 fix the owner accepted. (b) the `argon2` npm package: the same algorithm through a native module Node no longer needs. (c) scrypt: 128 MiB per attempt, and a cost increase breaks sign-in unless the memory cap moves with it.
-- **Revisit if:** OWASP's parameters change (raise them; old hashes are replaced at sign-in).
+- **Revisit if:** OWASP's parameters change (then accept both sets and re-hash at the next sign-in).
 
 ## Read first in the domain briefing
 

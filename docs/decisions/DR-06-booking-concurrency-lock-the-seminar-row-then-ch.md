@@ -6,7 +6,7 @@
 
 ## Decision
 
-A booking runs in one READ COMMITTED transaction that first locks the seminar's row (`SELECT … FOR UPDATE`), then checks, in this order, that booking is open, that the person has no live booking on it, and that live bookings are fewer than the capacity, then inserts; a partial unique index allows one live booking per person per seminar.
+A booking runs in one READ COMMITTED transaction that first locks the seminar's row (`SELECT … FOR UPDATE`), then checks, in this order, that the seminar is not removed, that booking is open, that the person has no live booking on it, and that live bookings are fewer than the capacity, then inserts; a partial unique index allows one live booking per person per seminar.
 
 ## Summary
 

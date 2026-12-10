@@ -11,8 +11,8 @@ Every date rule (today in the site's zone, the closing instant 17:00 on the day 
 ## Summary
 
 - **Chosen:** wall-clock rules computed in the site's zone, so booking closes at 17:00 local time every day (fixes B-12) and the list holds seminars dated today or later in London whatever the server's zone (QR-03); tests pass a fixed instant, no global clock.
-- **Why Temporal and not a library:** Node 26 (the runtime this design fixes) has it built in and TypeScript 6.0 types it (`lib: esnext.temporal`), so no dependency is added; the spike confirmed every expected instant and format (see "Spikes" in the design). TypeScript does not yet type `Intl` formatting of `Temporal` values; one small declaration in the core covers it.
-- **Formats:** 'Thu 17 Dec 2026' and 'Thursday 17 December 2026' from English (US) month and day names, which match legacy's PHP formats exactly (British English gives "Sept").
+- **Why Temporal and not a library:** Node 26 (the runtime this design fixes) has it built in and TypeScript 6.0 types it (`lib: esnext.temporal`), so no dependency is added; the spike confirmed every expected instant and format (see "Spikes" in the design). 
+- **Formats:** 'Thu 17 Dec 2026' and 'Thursday 17 December 2026' are assembled by the core from a fixed table of English day and month names (7 and 12, full and short), as legacy's PHP formats are; Temporal gives only the numbers, so an update of the runtime's locale data cannot change a compared date (reviewer's attack, finding 18).
 - **Rejected:** (a) as legacy, midnight plus 17 hours and dates as text: keeps B-12 and accepts impossible dates. (c) the rules in SQL: cannot say which of two refusals applies in one statement, needs a server-wide test clock, and splits the rules across two languages.
 - **Tests that bite:** seminars dated 30 March and 26 October 2026 (the days after the clocks change), not the change days themselves, where legacy's sum happens to be right.
 - **Revisit if:** the runtime must drop below Node 26 (then the Temporal polyfill or Luxon behind the same functions).

@@ -6,7 +6,7 @@
 
 ## Decision
 
-Every request that is not `GET`, `HEAD` or `OPTIONS` is accepted only if `Sec-Fetch-Site` is `same-origin`, or, when that header is absent or `none`, if `Origin` equals the origin of the configured site address; anything else is refused with 403 before any route runs; React Router's own action-origin check stays on as a second layer; `Referrer-Policy` is `strict-origin-when-cross-origin`.
+Every request that is not `GET`, `HEAD` or `OPTIONS` is accepted only if `Sec-Fetch-Site` is `same-origin`, or, when that header is absent or `none`, if `Origin` equals the origin of the configured site address; anything else is refused with 403 before any route runs; React Router's own action-origin check stays on as a second layer, set to the same configured origin, so that both layers judge one address; `Referrer-Policy` is `strict-origin-when-cross-origin`.
 
 ## Summary
 
