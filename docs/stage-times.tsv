@@ -4,3 +4,4 @@ S02 doc-ingest, kb-bootstrap	5	0	0	0	0	0		times.log 19:02:44Z-19:07:41Z
 S03 requirements (3.1-3.5)	~22	0	~6	0	0	0		19:07:41Z to PR #89 merged 19:35:37Z; review share estimated
 S04 briefing	~10	0	~2	0	73	~8	corrections after the operator's review	PR #90 opened 19:39:44Z, waiting 19:45:15Z, operator review 20:58:24Z, merged 21:06:15Z
 S05 design	24	0	~28	0	32	~3	logging the approval and merging	times.log 21:06:30Z start, draft 21:30:26Z, consistency review and fixes to 21:43:52Z, reviewer's attack 21:43:52Z-21:52:11Z, fixes to ~21:58Z; gate 21:58Z to approval 22:30:00Z
+S06 ci-pipeline, scaffold	~12	8	~12	~3	0	~2	merge and bookkeeping	the stage is the work item "scaffold" (docs/item-times.tsv)
