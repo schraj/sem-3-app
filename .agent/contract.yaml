@@ -9,13 +9,13 @@ criteria:
   - id: AC1
     text: >-
       The lint refuses, each on code that breaks it and however it is written (dot, bracket, destructuring, `bind`,
-      shorthand or quoted key): a non-zero `retries` in any root Playwright configuration or a spec, `toPass`,
+      shorthand or quoted key, assignment): a non-zero `retries` in any root Playwright configuration or module of the suite, `toPass`,
       `expect.poll` in a spec, or a retry read from test info; a focused or skipped test; request interception anywhere
       in the suite; an assertion in a driver, or `expect` imported into one; a test-only route or a name from a set-up module outside a `given…`
       member of a driver; a spec file, describe or test named against the convention, a title that is not a plain
       literal, or two spec files for one feature in one directory, or a `describe.serial`/`parallel`
       title against the convention; a spec that imports `test` or `expect` under another name or Playwright for more than types, imports
-      dynamically, calls `fetch`, uses `test.use` or test info, or takes fixtures other than the driver and the
+      dynamically or by `require`, calls `fetch` (plain or as a member), binds `test` or `expect` to another name, uses `test.use` or test info, or takes fixtures other than the driver and the
       target's address, or takes them other than by destructuring.
     tests:
       - kind: unit

@@ -7,9 +7,11 @@ rule; `clean` breaks none).
 
 ## Checked here
 
-1. **No retries.** In every Playwright configuration at the root (`playwright*.config.*`) and in every spec, `retries`
-   is 0 wherever it is set, however the key is written (`retries: n`, `'retries': n`, the shorthand `{ retries }`); no
-   `toPass`, no `expect.poll` in a spec, and no `retry` read from the test info (they repeat until something passes).
+1. **No retries.** In every Playwright configuration at the root (`playwright*.config.*`) and in every module of the
+   suite, `retries` is 0 wherever it is set, however the key is written (`retries: n`, `'retries': n`, the shorthand
+   `{ retries }`, an assignment `config.retries = n`); no `toPass`, no `expect.poll` in a spec, and no `retry` read
+   from the test info (`info.retry`, `testInfo.retry`): they repeat until something passes, or act differently on a
+   repeat. A `retry` read from anything else is not refused.
 2. **No focused or skipped test.** No `only`, `skip`, `fixme` or `fail` on `test`, `describe` or `it`, by dot or by
    bracket (`test['only']`).
 3. **No interception.** No `route`, `routeFromHAR`, `routeWebSocket`, `unroute`, `unrouteAll` or
@@ -26,8 +28,9 @@ rule; `clean` breaks none).
    `describe`, of whatever form (`describe.serial`, `describe.parallel`), is titled `[S-xx.xx.xx] <story>`; a test's
    title starts with the criteria it holds (`[S-xx.xx.xx/n]`, `[QR-nn]`), one or more; titles are plain string
    literals, so the comparison and the exceptions can name them.
-7. **Specs talk only to a driver.** A spec imports `test` from the fixtures, under its own name (as `expect`), and
-   nothing but types from Playwright; it uses no dynamic import, no `fetch`, no `test.use` and no test info
+7. **Specs talk only to a driver.** A spec imports `test` from the fixtures, uses `test` and `expect` under their own
+   names (no alias, no second name bound to them), and imports nothing but types from Playwright; it uses no dynamic
+   import, no `require`, no `fetch` (plain or as a member, `globalThis.fetch`), no `test.use` and no test info
    (`testInfo`, `test.info()`), so it can neither reach an application by itself nor branch on the target; its tests
    and hooks name their fixtures by destructuring (no whole-object or rest parameter) and take only the `driver` and
    `baseURL` (the target's address).
@@ -42,4 +45,8 @@ rule; `clean` breaks none).
 - A test-only path assembled from pieces (`'/test' + '-only'`) or from a constant in another module; rule 5 sees only a
   literal that contains `test-only`.
 - That a describe's story belongs to its file's feature, and a test's criteria to its describe's story.
+- A reader that calls a `given…` member (`readList() { return this.givenRows(); }`): rule 5 confines set-up to `given…`
+  members, but cannot tell that a `given…` member reads.
+- A name computed at run time (`page[k]` with `k = 'route'`, `const { only } = test`): the rules read names written in
+  the code.
 - That every test creates what it asserts on and reads back only its own prefix.

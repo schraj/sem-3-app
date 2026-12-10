@@ -17,7 +17,7 @@ const CASES = {
   "clean": {
     "playwright.config.ts": "export default { retries: 0 };\n",
     "e2e/drivers/legacy-setup.ts": "export function legacySetup(op: object) { return fetch('/test-only/x', { body: JSON.stringify(op) }); }\n",
-    "e2e/drivers/legacy.ts": "import { legacySetup } from './legacy-setup.ts';\nexport class LegacyDriver {\n  async givenSeminar() { legacySetup({ op: 'seminar' }); await fetch('/test-only/seminars'); }\n  givenPerson = async (id: string) => { const go = () => legacySetup({ op: 'account' }); go(); await fetch(`/test-only/accounts/${id}`); };\n  async givenBookings() { function inner() { return legacySetup({ op: 'bookings' }); } inner(); }\n  async openList() { const retry = { n: 1 }; return { where: 'list', retry }; }\n}\n",
+    "e2e/drivers/legacy.ts": "import { legacySetup } from './legacy-setup.ts';\nexport class LegacyDriver {\n  async givenSeminar() { legacySetup({ op: 'seminar' }); await fetch('/test-only/seminars'); }\n  givenPerson = async (id: string) => { const go = () => legacySetup({ op: 'account' }); go(); await fetch(`/test-only/accounts/${id}`); };\n  async givenBookings() { function inner() { return legacySetup({ op: 'bookings' }); } inner(); }\n  async openList() { const retry = { n: 1 }; const o = { retry: 2 }; return { where: 'list', retry, again: o.retry }; }\n}\n",
     "e2e/specs/F-01.01-sign-in.spec.ts": "import { test, expect } from '../fixtures.ts';\nimport type { Page } from '@playwright/test';\nexport type P = Page;\ntest.describe('[S-01.01.01] Sign in', () => {\n  test('[S-01.01.01/1] [QR-01] signs in', async ({ driver, baseURL }) => {\n    const page = await driver.openList();\n    expect(page.where).toBe(baseURL ? 'list' : 'list');\n  });\n});\n",
   },
   "describe-serial-title": {
@@ -50,8 +50,14 @@ const CASES = {
   "only-bracket": {
     "e2e/specs/F-01.01-sign-in.spec.ts": "import { test, expect } from '../fixtures.ts';\ntest['only']('[S-01.01.01/1] x', async ({ driver }) => { await driver.openList(); });\n",
   },
+  "retries-assigned": {
+    "playwright.config.ts": "const config: any = { retries: 0 };\nconfig.retries = 2;\nexport default config;\n",
+  },
   "retries-config": {
     "playwright.config.ts": "export default { retries: 2 };\n",
+  },
+  "retries-cts-config": {
+    "playwright.config.cts": "module.exports = { retries: 1 };\n",
   },
   "retries-describe": {
     "e2e/specs/F-01.01-sign-in.spec.ts": "import { test } from '../fixtures.ts';\ntest.describe.configure({ retries: 1 });\n",
@@ -67,6 +73,9 @@ const CASES = {
   },
   "retries-topass": {
     "e2e/specs/F-01.01-sign-in.spec.ts": "import { test, expect } from '../fixtures.ts';\ntest('[S-01.01.01/1] x', async ({ driver }) => { await expect(async () => driver.openList()).toPass(); });\n",
+  },
+  "retry-testinfo": {
+    "e2e/fixtures.ts": "export const f = async ({}, use: any, testInfo: any) => { if (testInfo.retry > 0) return; await use(1); };\n",
   },
   "setup-export-read": {
     "e2e/drivers/legacy.ts": "import { readRows } from './legacy-setup.ts';\nexport class LegacyDriver { async readList() { return readRows(); } }\n",
@@ -90,6 +99,9 @@ const CASES = {
   "spec-file-name": {
     "e2e/specs/sign-in.spec.ts": "import { test } from '../fixtures.ts';\ntest('[S-01.01.01/1] x', async ({ driver }) => { await driver.openList(); });\n",
   },
+  "spec-global-fetch": {
+    "e2e/specs/F-01.01-sign-in.spec.ts": "import { test, expect } from '../fixtures.ts';\ntest('[S-01.01.01/1] x', async ({ driver }) => { await globalThis.fetch('http://localhost/'); await driver.openList(); });\n",
+  },
   "spec-hook-page": {
     "e2e/specs/F-01.01-sign-in.spec.ts": "import { test, expect } from '../fixtures.ts';\ntest.beforeEach(async ({ page }) => { await page.goto('/'); });\n",
   },
@@ -101,6 +113,12 @@ const CASES = {
   },
   "spec-playwright": {
     "e2e/specs/F-01.01-sign-in.spec.ts": "import { test } from '@playwright/test';\ntest('[S-01.01.01/1] x', async () => {});\n",
+  },
+  "spec-rebind": {
+    "e2e/specs/F-01.01-sign-in.spec.ts": "import { test, expect } from '../fixtures.ts';\nconst t = test;\nt('[S-01.01.01/1] x', async ({ driver }) => { await driver.openList(); });\n",
+  },
+  "spec-require": {
+    "e2e/specs/F-01.01-sign-in.spec.ts": "import { test, expect } from '../fixtures.ts';\nconst pw = require('@playwright/test');\ntest('[S-01.01.01/1] x', async ({ driver }) => { void pw; await driver.openList(); });\n",
   },
   "spec-test-use": {
     "e2e/specs/F-01.01-sign-in.spec.ts": "import { test, expect } from '../fixtures.ts';\ntest.use({ baseURL: 'http://elsewhere' });\ntest('[S-01.01.01/1] x', async ({ driver }) => { await driver.openList(); });\n",
@@ -181,3 +199,9 @@ expectOne('title-variable', /plain string literal/);
 expectOne('spec-alias', /under its own name/);
 expectOne('describe-serial-title', /naming: a describe/);
 expectOne('assert-alias', /no assertions/);
+expectOne('retry-testinfo', /reads which retry/);
+expectOne('retries-assigned', /no retries/);
+expectOne('retries-cts-config', /no retries/);
+expectOne('spec-require', /no `require`/);
+expectOne('spec-global-fetch', /no `fetch`/);
+expectOne('spec-rebind', /under its own name/);

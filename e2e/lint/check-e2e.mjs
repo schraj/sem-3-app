@@ -86,7 +86,7 @@ export function check(root) {
     const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
     problems.push(`${relative(root, file).split(sep).join('/')}:${line + 1}: ${msg}`);
   };
-  const configs = readdirSync(root).filter((f) => /^playwright(\..+)?\.config\.(ts|mts|js|mjs|cjs)$/.test(f)).map((f) => join(root, f));
+  const configs = readdirSync(root).filter((f) => /^playwright(\..+)?\.config\.(ts|mts|cts|js|mjs|cjs)$/.test(f)).map((f) => join(root, f));
   const all = [...configs, ...files(e2e).filter((f) => relative(e2e, f).split(sep)[0] !== 'lint')];
   const features = new Map();   // "<dir>/F-xx.xx" -> the first file of that feature
 
@@ -122,6 +122,10 @@ export function check(root) {
       // Rule 1 (everywhere): no retries.
       if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) && keyText(node.name) === 'retries'
           && !(ts.isPropertyAssignment(node) && ts.isNumericLiteral(node.initializer) && Number(node.initializer.text) === 0)) {
+        say(file, node, 'no retries: `retries` must be 0');
+      }
+      if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken && memberName(node.left) === 'retries'
+          && !(ts.isNumericLiteral(node.right) && Number(node.right.text) === 0)) {
         say(file, node, 'no retries: `retries` must be 0');
       }
       if (member === 'toPass') say(file, node, 'no retries: `toPass` repeats until something passes');
@@ -166,6 +170,15 @@ export function check(root) {
         if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
           say(file, node, 'spec: no dynamic import (a spec acts only through the driver)');
         }
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'require') {
+          say(file, node, 'spec: no `require` (a spec acts only through the driver)');
+        }
+        // `test` and `expect` are found by name, so a spec never binds them to another name.
+        if (ts.isVariableDeclaration(node) && node.initializer && ts.isIdentifier(node.initializer)
+            && ['test', 'expect'].includes(node.initializer.text)) {
+          say(file, node, `spec: use \`${node.initializer.text}\` under its own name`);
+        }
+        if (member === 'fetch') say(file, node, 'spec: no `fetch` (a spec acts only through the driver)');
         if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'fetch') {
           say(file, node, 'spec: no `fetch` (a spec acts only through the driver)');
         }
