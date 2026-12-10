@@ -10,7 +10,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "0 7 * * *"        # nightly: the whole suite, and the legacy suite for parity
+    - cron: "17 * * * *"       # hourly: the whole suite and the legacy suite, when main has moved since the last scheduled pass
   workflow_dispatch:
 
 permissions:
@@ -30,25 +30,28 @@ env:
   FRONTEND_DIR: apps/web
   FRONTEND_DIST: apps/web/build
   E2E_DIR: .
-  E2E_SHARDS: "2"           # whole-suite shards, each with its own database and app; raise as the suite grows
-  LEGACY_SHARDS: "2"        # legacy-suite shards, each on its own legacy instance
+  E2E_SHARDS: "1"           # whole-suite shards, each with its own database and app; add one when a shard runs long
+  LEGACY_SHARDS: "1"        # legacy-suite shards, each on its own legacy instance
+  LEGACY_EVERY_PR: "on"     # this project: the whole legacy suite on every pull request and push to main, and hourly
   E2E_TEST_BUDGET_S: "15"   # time budget per test and per spec file, in seconds (ci/time-budget.mjs)
   E2E_FILE_BUDGET_S: "120"
   PARITY_EPICS: ""          # comma-separated epic ids being built (empty: all)
   PARITY_NOT_BUILT: ""      # feature/story ids recorded as not built
-  # A throwaway, test-only database credential for the service containers below: repo secret CI_DB_PASSWORD.
-  DB_PASSWORD: ${{ secrets.CI_DB_PASSWORD }}
-  DATABASE_URL: "sqlserver://localhost:1433;database=appdb;user=sa;password=${{ secrets.CI_DB_PASSWORD }};trustServerCertificate=true"
+  # The PostgreSQL service container of each job accepts connections from the runner without a password (it holds
+  # only test data and lives as long as the job), so the pipeline needs no secret.
+  DB_SERVER_URL: "postgres://postgres@localhost:5432/postgres"
+  TEST_DATABASE_URL: "postgres://postgres@localhost:5432/postgres"
+  NEW_BASE_URL: "http://localhost:3000"
 
 jobs:
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
-      mssql:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-        env: { ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "${{ secrets.CI_DB_PASSWORD }}", MSSQL_COLLATION: SQL_Latin1_General_CP1_CI_AS }
-        ports: ["1433:1433"]
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ["5432:5432"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,7 +60,8 @@ jobs:
       - name: "infra: database"
         timeout-minutes: 5
         run: ci/wait-db.sh
-      - run: npm run db:migrate && npm run db:seed
+      # The generated database types match the migrations (each test file makes its own database).
+      - run: npm run db:types -- --verify
       - run: npm run build
       # `test:ci` runs the tests once and writes JUnit to $JUNIT_OUTPUT
       - run: npm run test:ci -w "$BACKEND_DIR"
@@ -65,6 +69,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with: { name: junit-backend, path: reports, if-no-files-found: error }
+
+  # Lint and type checks over the whole repository: the core, the web layer and the E2E suite.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "26", cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
 
   frontend:
     runs-on: ubuntu-latest
@@ -105,6 +121,10 @@ jobs:
             CHANGED=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | select(.status != "removed") | .filename')
             export CHANGED
           fi
+          if [ "$EVENT" = schedule ]; then    # hourly, but only when main has moved since the last scheduled pass
+            LAST=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=schedule&branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""')
+            if [ "$LAST" = "$GITHUB_SHA" ]; then export SCHEDULE_UNCHANGED=1; fi
+          fi
           node ci/e2e-plan.mjs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -122,13 +142,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
-      mssql:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-        env: { ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "${{ secrets.CI_DB_PASSWORD }}", MSSQL_COLLATION: SQL_Latin1_General_CP1_CI_AS }
-        ports: ["1433:1433"]
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ["5432:5432"]
       mail:
-        image: rnwood/smtp4dev:v3
-        ports: ["5000:80", "25:25"]
+        image: axllent/mailpit:v1.27      # the mail catcher legacy's environment uses too
+        ports: ["8025:8025", "1025:1025"]
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }    # the diff since the pull request's base
@@ -142,9 +162,6 @@ jobs:
         run: |
           grep=$(node ci/select-pr-specs.mjs --base "$BASE_SHA")    # a bad token fails the step here
           echo "grep=$grep" >> "$GITHUB_OUTPUT"
-      - name: Load E2E test-account settings (repo secret E2E_ENV, KEY=VALUE lines)
-        run: printf '%s\n' "$E2E_ENV" >> "$GITHUB_ENV"
-        env: { E2E_ENV: "${{ secrets.E2E_ENV }}" }
       - run: npm ci && npm run build
       # The browser download is cached by Playwright version: uncached, it took from 20 seconds to
       # 8 minutes in the same hour and once hit the limit. A version change misses once.
@@ -182,6 +199,12 @@ jobs:
         env:
           GREP: ${{ steps.select.outputs.grep }}
           PLAYWRIGHT_JUNIT_OUTPUT_FILE: "${{ github.workspace }}/reports/e2e/junit.xml"
+      # The checks of the new application alone (e2e/checks/): few and quick, so every pull request runs them.
+      - name: browser checks of the new application
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        run: npx playwright test -c playwright.checks.config.ts --forbid-only --reporter list,junit
+        working-directory: ${{ env.E2E_DIR }}
+        env: { PLAYWRIGHT_JUNIT_OUTPUT_FILE: "${{ github.workspace }}/reports/e2e/checks.xml" }
       - if: ${{ !cancelled() }}
         run: node ci/time-budget.mjs reports/e2e/junit.xml
       - if: ${{ failure() && (steps.browsers.outcome == 'failure' || steps.browser-packages.outcome == 'failure' || steps.db.outcome == 'failure' || steps.app.outcome == 'failure') }}
@@ -207,20 +230,17 @@ jobs:
       fail-fast: false
       matrix: { shard: "${{ fromJSON(needs.e2e-plan.outputs.shards) }}" }   # E2E_SHARDS
     services:
-      mssql:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-        env: { ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "${{ secrets.CI_DB_PASSWORD }}", MSSQL_COLLATION: SQL_Latin1_General_CP1_CI_AS }
-        ports: ["1433:1433"]
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ["5432:5432"]
       mail:
-        image: rnwood/smtp4dev:v3
-        ports: ["5000:80", "25:25"]
+        image: axllent/mailpit:v1.27      # the mail catcher legacy's environment uses too
+        ports: ["8025:8025", "1025:1025"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: "26", cache: npm }
-      - name: Load E2E test-account settings (repo secret E2E_ENV, KEY=VALUE lines)
-        run: printf '%s\n' "$E2E_ENV" >> "$GITHUB_ENV"
-        env: { E2E_ENV: "${{ secrets.E2E_ENV }}" }
       - run: npm ci && npm run build
       # The browser download is cached by Playwright version: uncached, it took from 20 seconds to
       # 8 minutes in the same hour and once hit the limit. A version change misses once.
@@ -266,11 +286,13 @@ jobs:
       - run: npx playwright test --project new --forbid-only --reporter list,junit --pass-with-no-tests --shard ${{ matrix.shard }}/${{ strategy.job-total }}
         working-directory: ${{ env.E2E_DIR }}
         env: { PLAYWRIGHT_JUNIT_OUTPUT_FILE: "${{ github.workspace }}/reports/e2e-full/new-${{ matrix.shard }}.xml" }
-      # The checks of the new application alone (e2e/checks/: the accessibility scan). Once per run, on the first
-      # shard; outside the suite, so the comparison with legacy never sees them. Zero tests fails.
+      # The checks of the new application alone (e2e/checks/: the accessibility scan and the other browser checks).
+      # Once per run, on the first shard; outside the suite, so the comparison with legacy never sees them (their
+      # report is checks.xml, not new-*.xml). Zero tests fails.
       - name: accessibility scan
         if: ${{ matrix.shard == 1 && hashFiles(format('{0}/playwright.checks.config.ts', env.E2E_DIR)) != '' }}
-        run: npx playwright test -c playwright.checks.config.ts --reporter list
+        run: npx playwright test -c playwright.checks.config.ts --forbid-only --reporter list,junit
+        env: { PLAYWRIGHT_JUNIT_OUTPUT_FILE: "${{ github.workspace }}/reports/e2e-full/checks.xml" }
         working-directory: ${{ env.E2E_DIR }}
       - if: ${{ !cancelled() }}
         run: node ci/time-budget.mjs reports/e2e-full/new-${{ matrix.shard }}.xml
@@ -335,14 +357,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SUITE: ${{ needs.e2e-full.result }}
 
-  # Same suite against the legacy system and the new one; every difference must be approved. The legacy app needs
-  # Windows (composite action) and is the expensive part: it runs on a schedule, by hand, with the label `parity` or
-  # `parity-full`, and on a pull request that changes the suite (only the changed spec files when nothing else changed).
-  # It waits for backend and frontend: cheap first. Shards, each on its own freshly seeded legacy instance.
+  # Same suite against the legacy system and the new one; every difference must be approved. Legacy starts on the
+  # runner in seconds (the composite action schraj/seminars-legacy-env, through .github/actions/legacy-up), so this
+  # project runs the whole legacy suite on every pull request, every push to main and the hourly schedule
+  # (LEGACY_EVERY_PR). It waits for backend, frontend and lint: cheap first. Shards, each on its own freshly seeded
+  # legacy instance.
   parity-legacy:
-    needs: [e2e-plan, backend, frontend]
+    needs: [e2e-plan, backend, frontend, lint]
     if: ${{ needs.e2e-plan.outputs.legacy != 'none' }}
-    runs-on: ${{ vars.PARITY_RUNNER || 'windows-2022' }}
+    runs-on: ${{ vars.PARITY_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -373,6 +396,10 @@ jobs:
         if: ${{ steps.pw-cache.outputs.cache-hit != 'true' }}
         timeout-minutes: 10
         run: npx playwright install chromium
+      - id: browser-packages
+        name: "infra: browser system packages"
+        timeout-minutes: 5
+        run: npx playwright install-deps chromium
       - run: |
           read -ra specs <<< "$LEGACY_SPECS"     # empty: the whole suite; else the changed spec files
           npx playwright test --project legacy --forbid-only --reporter list,junit --shard ${{ matrix.shard }}/${{ strategy.job-total }} "${specs[@]}"
@@ -381,7 +408,6 @@ jobs:
           E2E_PENDING: "1"
           LEGACY_SPECS: ${{ needs.e2e-plan.outputs.legacy-specs }}
           LEGACY_BASE_URL: ${{ steps.legacy.outputs.base-url }}
-          LEGACY_SSO_URL: ${{ steps.legacy.outputs.sso-url }}
           LEGACY_MAIL_URL: ${{ steps.legacy.outputs.mail-url }}
           PLAYWRIGHT_JUNIT_OUTPUT_FILE: ${{ github.workspace }}/reports/parity/legacy-${{ matrix.shard }}.xml
       - uses: actions/upload-artifact@v4
@@ -395,7 +421,7 @@ jobs:
   # suite runs once per event.
   parity:
     needs: [e2e-plan, parity-legacy, e2e-full]
-    if: ${{ !cancelled() && needs.e2e-plan.outputs.legacy == 'all' }}
+    if: ${{ !cancelled() && needs.e2e-plan.outputs.legacy == 'all' && needs.e2e-plan.outputs.full == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

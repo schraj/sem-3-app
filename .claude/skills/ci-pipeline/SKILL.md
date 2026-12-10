@@ -110,12 +110,13 @@ For a TypeScript/Node back end (npm workspaces), use `ci_setup.py install --back
 
 | Job | Does |
 |---|---|
-| backend | `npm ci`, waits for the SQL Server service container (`ci/wait-db.sh`), `db:migrate` + `db:seed`, `build`, `test:ci -w <backend-dir>` (JUnit) |
+| backend | `npm ci`, waits for the PostgreSQL service container (`ci/wait-db.sh`), `db:migrate` + `db:seed`, `build`, `test:ci -w <backend-dir>` (JUnit) |
 | frontend | `npm ci`, `build -w <frontend-dir>`, `test:ci -w <frontend-dir>` (JUnit) |
-| e2e-smoke, e2e-full | services SQL Server + smtp4dev mail catcher (web on :5000, SMTP on :25) per job; build from source, `ci/start-app.sh`, Playwright `new` project |
+| e2e-smoke, e2e-full | services PostgreSQL 17 (no password: test data only) + Mailpit mail catcher (web on :8025, SMTP on :1025) per job; build from source, `ci/start-app.sh`, Playwright `new` project, then the browser checks (`e2e/checks/`) in both jobs |
 | parity-legacy | `legacy-up` composite action on `PARITY_RUNNER`, the legacy suite in `LEGACY_SHARDS` shards |
 
 - No deploy job: add one only when the project deploys.
+- `LEGACY_EVERY_PR: "on"` (workflow `env`, and the same line in `merge-gate.yml`): for a legacy system that starts in seconds, the whole legacy suite runs on every pull request and every push to main, and a scheduled run starts nothing when main has not moved since the last scheduled run that passed (`ci/e2e-plan.mjs`).
 - Each workspace with tests needs a `test:ci` script writing JUnit to `"$JUNIT_OUTPUT"` (Vitest: `vitest run --reporter=default --reporter=junit --outputFile.junit="$JUNIT_OUTPUT"`).
 - Hooks: `start-app.sh` (migrate, seed, start the built app in the background, wait until it answers on the `new` target URL), `wait-db.sh` (poll the DB until it accepts connections, with a bound), `db-up.sh` (only if the new app must run on the parity runner), `legacy-up.sh` (unless the composite action exists).
 - `check` knows the variant from the workflow header and checks the Node hooks instead of `deploy.sh`; there is no test-project (`.csproj`) check to satisfy.

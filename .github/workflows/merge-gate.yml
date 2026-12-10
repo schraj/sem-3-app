@@ -33,7 +33,7 @@ concurrency:
 
 env:
   E2E_DIR: .
-  # LEGACY_EVERY_PR: "on"     # a pipeline that runs the whole legacy suite on every pull request
+  LEGACY_EVERY_PR: "on"       # this project runs the whole legacy suite on every pull request (ci.yml)
 
 jobs:
   merge-gate:
