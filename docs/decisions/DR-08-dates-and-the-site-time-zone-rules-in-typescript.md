@@ -1,7 +1,7 @@
 # DR-08: Dates and the site time zone: rules in TypeScript on Temporal, dates stored as DATE
 
 - **Status:** proposed in the design pull request; not yet reviewed by the operator.
-- **Commitment:** no (the builder’s choice, recorded for a newcomer).
+- **Commitment:** yes.
 - **Replaces:** none.
 
 ## Decision

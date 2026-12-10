@@ -17,7 +17,7 @@ A booking runs in one READ COMMITTED transaction that first locks the seminar's 
 
 ## Read first in the domain briefing
 
-- `docs/domain-briefing.md` section 3 (walkthrough A, steps A8–A11: booking, a full seminar)
+- `docs/domain-briefing.md` section 3 (walkthrough A, steps A5–A10: booking, the second booking, a closed seminar, a full one)
 - `docs/domain-briefing.md` section 7 (defects B-02, B-10)
 
 ## Appendix A: the alternatives

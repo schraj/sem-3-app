@@ -1,7 +1,7 @@
 # DR-09: Site settings: a typed single-row table in the database
 
 - **Status:** proposed in the design pull request; not yet reviewed by the operator.
-- **Commitment:** no (the builder’s choice, recorded for a newcomer).
+- **Commitment:** yes.
 - **Replaces:** none.
 
 ## Decision
@@ -14,7 +14,8 @@ The site's name, contact address, mail sender and time zone are four `NOT NULL` 
 - **Cost:** the administrator's `UPDATE` names a column instead of a row (`UPDATE settings SET site_name = …`); a value legacy would store (an empty name, a sender with a line break) is refused. Listed in `docs/not-carried-over.md`.
 - **Waiting list:** the new application has no waiting list (S-02.02.07/1, which the owner marked `required`: nothing about one is shown or stored), so it has no switch for one; S-04.03.01/1a lists the switch, so this is recorded in `docs/differences.md` and put to the owner.
 - **Rejected:** (a) as legacy, a key/value table: a missing or mistyped key gives an empty header or silently another time zone. (c) environment configuration: contradicts the owner's table ("stores these settings in its database").
-- **Revisit if:** the settings grow beyond a handful, or an administration page is built (gap #84).
+- **Time zone:** the date rules use Node's zone list, so it governs: the database's check refuses most mistyped zones when typed, and a zone the database accepts but Node does not know makes every page answer "not available" (503) until it is corrected; the reference-data script checks against Node's list.
+- **Revisit if:** the settings grow beyond a handful, or a page for changing settings is wanted (no gap item covers one yet).
 
 ## Read first in the domain briefing
 

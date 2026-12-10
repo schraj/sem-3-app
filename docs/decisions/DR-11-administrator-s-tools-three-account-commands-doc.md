@@ -1,7 +1,7 @@
 # DR-11: Administrator's tools: three account commands, documented SQL for the rest
 
 - **Status:** proposed in the design pull request; not yet reviewed by the operator.
-- **Commitment:** no (the builder’s choice, recorded for a newcomer).
+- **Commitment:** yes.
 - **Replaces:** none.
 
 ## Decision
@@ -14,6 +14,7 @@ The administrator gets three server commands, `account:create`, `account:set-pas
 - **Cost:** about 100 lines; the administrator now creates accounts and sets passwords with a command instead of an `INSERT`/`UPDATE` (listed in `docs/not-carried-over.md`).
 - **Rejected:** (a) SQL only: a hashed password cannot be made safely by hand (it leaks through the command line and server logs) and it breaks the promised unlock command. (c) administration pages: builds `gap` items (#84, #86, #88) beyond the build scope and adds an administrator role, a permission change for the owner.
 - **QR-11 wording:** "account creation, password reset and password change are not built" means on the web; these commands run on the server only.
+- **The `gap` row stands:** S-04.01.01/1b ("there is no page") is kept as legacy has it; only the means changes, because a hashed password cannot be added by an `INSERT` (gap #84).
 - **Revisit if:** the owner wants administration pages (the gap items).
 
 ## Read first in the domain briefing
