@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { fileURLToPath } from 'node:url';
+import { ESLint } from 'eslint';
+
+// The repository's lint configuration, run on code that breaks each rule the design gives to lint, at a path where the
+// rule applies; and on the same code where the rule's own module is allowed it.
+const root = fileURLToPath(new URL('../../../../', import.meta.url));
+const eslint = new ESLint({ cwd: root });
+
+async function problems(code: string, filePath: string): Promise<string[]> {
+  const [result] = await eslint.lintText(code, { filePath: `${root}${filePath}` });
+  return result!.messages.map((m) => `${m.ruleId}: ${m.message}`);
+}
+
+const core = 'packages/core/src/rules/lint-fixture.ts';
+const page = 'apps/web/app/routes/lint-fixture.tsx';
+const server = 'apps/web/server/lint-fixture.ts';
+
+describe('[S4] lint: no clock but the injected one', () => {
+  for (const code of ['export const t = new Date();', 'export const t = Date.now();', 'export const t = Temporal.Now.instant();',
+    "import { sql } from 'kysely';\nexport const q = sql`SELECT now()`;", "import { sql } from 'kysely';\nexport const q = sql`SELECT CURRENT_TIMESTAMP`;"]) {
+    it(`refuses ${code.split('\n').at(-1)}`, async () => {
+      expect((await problems(code, core)).join('\n')).toMatch(/S4:/);
+    });
+  }
+  it('allows the clock module and a date built from a value', async () => {
+    expect(await problems('export const t = Temporal.Now.instant();', 'packages/core/src/clock.ts')).toEqual([]);
+    expect(await problems("export const t = new Date('2026-01-01T00:00:00Z');", core)).toEqual([]);
+  });
+});
+
+describe('[S8] lint: nothing reads the host a client sent', () => {
+  for (const code of ["export const f = (req: { headers: Record<string, string> }) => req.headers.host;",
+    "export const f = (req: { headers: Record<string, string> }) => req.headers['x-forwarded-host'];",
+    "export const f = (request: Request) => request.headers.get('Origin');",
+    'export const f = (req: { hostname: string }) => req.hostname;',
+    "import express from 'express';\nexpress().set('trust proxy', true);"]) {
+    it(`refuses ${code.split('\n').at(-1)}`, async () => {
+      expect((await problems(code, server)).join('\n')).toMatch(/S8:/);
+    });
+  }
+});
+
+describe('[S16] lint: settings are read in the configuration module only', () => {
+  it('refuses process.env elsewhere', async () => {
+    expect((await problems("export const url = process.env.SITE_URL ?? 'http://localhost';", page)).join('\n')).toMatch(/S16:/);
+    expect((await problems("export const url = process.env.SITE_URL ?? 'http://localhost';", core)).join('\n')).toMatch(/S16:/);
+  });
+  it('allows it in the configuration module', async () => {
+    expect(await problems('export const env = process.env;', 'packages/core/src/config.ts')).toEqual([]);
+  });
+});
+
+describe('[S1] lint: the layers import across their boundary only through the core entry point', () => {
+  for (const code of ["export { Kysely } from 'kysely';", "export * from 'pg';", "export * from 'nodemailer';",
+    "export * from '@sem3/core/src/db/index.ts';", "export * from '../../../packages/core/src/db/index.ts';"]) {
+    it(`refuses, in the web layer, ${code}`, async () => {
+      expect((await problems(code, page)).join('\n')).toMatch(/S1:/);
+    });
+  }
+  for (const code of ["export * from 'react';", "export * from 'react-router';", "export * from 'express';",
+    "export * from '../../../../apps/web/server/app.ts';"]) {
+    it(`refuses, in the core, ${code}`, async () => {
+      expect((await problems(code, core)).join('\n')).toMatch(/S1:/);
+    });
+  }
+  it('allows the web layer the core entry point', async () => {
+    expect(await problems("export { loadServerConfig } from '@sem3/core';", page)).toEqual([]);
+  });
+});

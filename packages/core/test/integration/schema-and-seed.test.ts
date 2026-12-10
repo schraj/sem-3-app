@@ -20,9 +20,14 @@ describe('[S19] [QR-14] the reference data', () => {
     }
   });
 
-  it('refuses a zone Node does not know, and values the settings table refuses', async () => {
-    const r = await seedSettings(t.db, { ...SAMPLE_SETTINGS, timeZone: 'Europe/Atlantis', contactEmail: 'a@b\r\nBcc: x' });
-    expect('refused' in r && r.refused.join(' ')).toMatch(/time zone.*|line break/);
+  it('refuses a time zone Node does not know', async () => {
+    const r = await seedSettings(t.db, { ...SAMPLE_SETTINGS, timeZone: 'Europe/Atlantis' });
+    expect(r).toEqual({ refused: ['the time zone is not one Node knows: Europe/Atlantis'] });
+  });
+
+  it('refuses an address with a line break', async () => {
+    const r = await seedSettings(t.db, { ...SAMPLE_SETTINGS, contactEmail: 'a@b\r\nBcc: x' });
+    expect(r).toEqual({ refused: ['the contact address is empty or has a line break'] });
   });
 });
 
@@ -50,11 +55,12 @@ describe('the schema of design §5', () => {
     await expect(add('sem-3-schema-d@example.org\t')).rejects.toThrow();
   });
 
-  it('refuses to delete a seminar that has bookings [S6]', async () => {
+  it('refuses to delete a seminar or an account that has bookings [S6]', async () => {
     const s = await t.db.insertInto('seminars').values({ title: 'sem-3-schema kept', seminar_date: '2026-12-20' }).returning('id').executeTakeFirstOrThrow();
     const a = await t.db.selectFrom('accounts').select('id').executeTakeFirstOrThrow();
     await t.db.insertInto('bookings').values({ seminar_id: s.id, account_id: a.id, name: 'sem-3-schema',
       cancel_token_hash: Buffer.alloc(32, 1), created_at: '2026-12-10T12:00:00Z' }).execute();
     await expect(t.db.deleteFrom('seminars').where('id', '=', s.id).execute()).rejects.toThrow();
+    await expect(t.db.deleteFrom('accounts').where('id', '=', a.id).execute()).rejects.toThrow();
   });
 });

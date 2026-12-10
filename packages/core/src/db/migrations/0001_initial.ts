@@ -8,7 +8,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
     -- mistyped zones when the administrator types them.
     CREATE FUNCTION is_time_zone(tz text) RETURNS boolean LANGUAGE plpgsql STABLE AS $$
     BEGIN
-      PERFORM now() AT TIME ZONE tz;
+      PERFORM timestamptz '2000-01-01 00:00:00+00' AT TIME ZONE tz;
       RETURN true;
     EXCEPTION WHEN invalid_parameter_value THEN
       RETURN false;

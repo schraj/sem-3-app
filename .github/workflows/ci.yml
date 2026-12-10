@@ -417,11 +417,12 @@ jobs:
         if: ${{ failure() }}
         with: { name: "traces-parity-legacy-${{ matrix.shard }}", path: "${{ env.E2E_DIR }}/test-results", retention-days: 7 }
 
-  # The comparison, when the whole legacy suite ran. The new side is e2e-full's reports from this run: the new-target
-  # suite runs once per event.
+  # When the whole legacy suite ran: the reviewer's approval of every exception and pending allowance, always; the
+  # comparison when the whole new suite ran too (with tiers on, a pull request runs its tier, and the comparison runs
+  # on main). The new side is e2e-full's reports from this run: the new-target suite runs once per event.
   parity:
     needs: [e2e-plan, parity-legacy, e2e-full]
-    if: ${{ !cancelled() && needs.e2e-plan.outputs.legacy == 'all' && needs.e2e-plan.outputs.full == 'true' }}
+    if: ${{ !cancelled() && needs.e2e-plan.outputs.legacy == 'all' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -430,8 +431,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { pattern: parity-legacy-*, path: reports/parity, merge-multiple: true }
       - uses: actions/download-artifact@v4
+        if: ${{ needs.e2e-plan.outputs.full == 'true' }}
         with: { pattern: junit-e2e-full-*, path: reports, merge-multiple: true }
       - name: Merge the legacy shards and the new shards
+        if: ${{ needs.e2e-plan.outputs.full == 'true' }}
         env:
           LEGACY_SHARDS: ${{ needs.e2e-plan.outputs.legacy-shards }}
           NEW_SHARDS: ${{ needs.e2e-plan.outputs.shards }}
@@ -457,6 +460,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REVIEWER_LOGINS: ${{ secrets.REVIEWER_LOGINS }}   # the secret alone: a variable can be set by more accounts
       - name: Compare legacy and new
+        if: ${{ needs.e2e-plan.outputs.full == 'true' }}
         run: |
           test -f reports/parity/legacy.xml || { echo "legacy results missing (parity-legacy: ${{ needs.parity-legacy.result }})"; exit 1; }
           test -f reports/parity/new.xml || { echo "new results missing (e2e-full: ${{ needs.e2e-full.result }})"; exit 1; }
@@ -465,8 +469,29 @@ jobs:
             --exceptions e2e/parity-exceptions.yaml --pending-allowed e2e/pending-allowed.yaml \
             --requirements requirements/requirements.json \
             --epics "$PARITY_EPICS" --exclude "$PARITY_NOT_BUILT" --summary parity-summary.md
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && needs.e2e-plan.outputs.full == 'true' }}
         run: cat parity-summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      # Without the comparison, the one rule of it that needs only the legacy reports: every test of e2e/pending/ that
+      # the legacy job ran is named by the allow-list, as parity.py compare decides it.
+      - name: Every pending test is on the allow-list
+        if: ${{ needs.e2e-plan.outputs.full != 'true' }}
+        run: |
+          uv run --quiet --with 'pyyaml>=6' python3 - <<'PY'
+          import glob, os, sys
+          sys.path.insert(0, '.agentic/skills/parity-e2e/scripts')
+          import parity
+          files = sorted(glob.glob('reports/parity/legacy-*.xml'))
+          if not files: sys.exit('no legacy results')
+          ran = {k for f in files for k in parity.read_junit(f)}
+          allowed, errs = parity.load_pending_allowed(os.path.join(os.environ['E2E_DIR'], 'e2e/pending-allowed.yaml'))
+          if errs: sys.exit('\n'.join(errs))
+          names = {str(e.get('test')) for e in allowed}
+          missing = sorted(k for k in ran if k.startswith('pending/') and k not in names)
+          if missing: sys.exit('pending tests the allow-list does not name:\n' + '\n'.join(missing))
+          print(f"{sum(k.startswith('pending/') for k in ran)} pending tests, all on the allow-list")
+          PY
+      - if: ${{ needs.e2e-plan.outputs.full != 'true' }}
+        run: echo "The new-target suite ran its tier only, so nothing is compared here; the whole suite is compared on main." >> "$GITHUB_STEP_SUMMARY"
 
   # A commit that changes the design after its approval needs an entry in docs/design-changes.md naming it and the part
   # it changes (ci/design-change-check.mjs). With the repository variable DESIGN_CLASSES_REQUIRED = on (from the end of

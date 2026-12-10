@@ -10,3 +10,4 @@ playwright-report/
 .DS_Store
 apps/web/build/
 .react-router/
+__pycache__/

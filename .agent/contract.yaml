@@ -31,7 +31,7 @@ criteria:
     text: >-
       The schema keeps the rules design section 5 gives it: one settings row with a known zone; seminar dates read as
       YYYY-MM-DD; capacity 20 by default; email addresses only in the form sign-in compares and only once; a seminar
-      with bookings cannot be deleted.
+      or an account with bookings cannot be deleted.
     tests:
       - kind: integration
         plan: packages/core/test/integration/schema-and-seed.test.ts against a fresh migrated database.
@@ -43,6 +43,10 @@ criteria:
     tests:
       - kind: unit
         plan: apps/web/test/site-request.test.ts with a forged Host and forwarded headers.
+      - kind: integration
+        plan: >-
+          apps/web/test/app.test.ts: the server createApp builds, over HTTP, with a forged Host and forwarded headers;
+          what runs after the first step sees the configured site.
     evidence: [test]
   - id: AC5
     text: A visitor who is not signed in can open the list of seminars, headed "Upcoming seminars", on both applications.
@@ -64,10 +68,20 @@ criteria:
           e2e/checks/outside-hosts.spec.ts: a request to another host from a page fails. The fixture fails any test in
           which such a request completed (shown to bite by removing the launch rule).
     evidence: [test]
+  - id: AC8
+    text: >-
+      The lint refuses what the design gives it to refuse: a clock read outside the clock module, in code or in SQL
+      (S4); a read of the host, origin or forwarded headers a client sent, or trusting a proxy (S8); a setting read
+      outside the configuration module (S16); the web layer importing the database, mail or the core's insides, and
+      the core importing the web layer or its frameworks (S1).
+    tests:
+      - kind: unit
+        plan: packages/core/test/unit/lint-rules.test.ts runs the repository's ESLint configuration on code that breaks each rule.
+    evidence: [test]
 out_of_scope:
   - Every feature of the build scope (each is its own work item); the list page shows its heading only.
   - Security headers, the health address and the origin check of DR-12 (their own work items).
-design: [S8, S16, S19]
+design: [S1, S4, S6, S8, S16, S19]
 design_approval: "#101"
 rollback: >-
   Nothing is deployed. The migration has a `down` that drops the five tables and the zone function; reverting the

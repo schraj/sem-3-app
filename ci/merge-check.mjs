@@ -76,9 +76,10 @@ export const besideGates = (files) => files.filter((f) => !isGate(f) && !names(C
 /** Rule 2: the pull request changes the suite, as ci/e2e-plan.mjs decides it for the legacy job. */
 export const changesSuite = (files) => files.some((f) => f.startsWith(`${ROOT}e2e/`) || f === `${ROOT}playwright.config.ts`);
 /** Rule 1: the checks that must have passed on the head commit. The default is what the ci-pipeline workflow templates
- * run on every pull request; `parity` is not among them because those templates compare only when the whole legacy
- * suite ran. */
-export const REQUIRED_CHECKS = setting('REQUIRED_CHECKS', ['backend', 'frontend', 'lint', 'e2e', 'evidence-gate', 'design-changes']);
+ * run on every pull request. This application runs the whole legacy suite on every pull request (LEGACY_EVERY_PR), so
+ * `parity`, which checks the reviewer's approval of every exception and pending allowance, runs on every pull request
+ * and is required. */
+export const REQUIRED_CHECKS = setting('REQUIRED_CHECKS', ['backend', 'frontend', 'lint', 'e2e', 'evidence-gate', 'design-changes', 'parity']);
 /** The workflows that judge and say nothing about the code: the gate itself, which would otherwise wait for its own
  * run to finish, and the workflow that only starts it after a review. Named by their file, never by a job's name. */
 export const GATE_WORKFLOWS = ['.github/workflows/merge-gate.yml', '.github/workflows/merge-gate-trigger.yml'];
