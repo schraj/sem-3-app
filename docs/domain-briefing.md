@@ -316,7 +316,7 @@ Each is established from the legacy code (file and line) and, where marked, show
 | B-08 Dietary needs cut by bytes (#20) | signup.php:21 | At most 200 characters, never a broken character. |
 | B-09 Double slash in the cancel link (#21) | signup.php:57 | The new link has one slash (and no `.php`, an approved change of the brief). |
 | B-10 Bookings at the same moment can break the rules (#22) | signup.php:23-47 | The checks and the booking are one transaction: capacity and one-booking-per-person hold. |
-| B-11 Cookie and responses lack the usual protections (#23) | all pages | The usual security headers and cookie flags (also a floor item of the brief). |
+| B-11 Cookie and responses lack the usual protections (#23) | includes/common.php:4 (session cookie without flags, set for every visitor); no security header on any response | The usual security headers and cookie flags (also a floor item of the brief). |
 | B-12 Closing time off by an hour on clock-change days (#78) | signup.php:16 | 17:00 local time every day. |
 | B-14 A booking sent after the session ended is lost (#80) | common.php:38 | After signing in again, the member of staff returns to that seminar's booking page. |
 | Two accounts with one email address | schema.sql:8; login.php:12-14 | Email addresses are unique; the account-creation command refuses a duplicate. |
