@@ -1308,7 +1308,7 @@
       "blocks": [
         "S-01.01.06"
       ],
-      "assumption": "Kept as legacy: the inactive mark has no effect. If the answer is 'refuse', sign-in gains one check and one message, and the inactive account's existing bookings need a decision.",
+      "assumption": "ANSWERED by the owner at the briefing review (schraj/sem-3-app PR #90, 2026-12-10): an account marked inactive is refused at sign-in, done the stack's way (convention; QR-24). Its existing bookings are unchanged.",
       "current_part": true
     },
     {
@@ -1525,7 +1525,7 @@
       "blocks": [
         "S-01.02.02"
       ],
-      "assumption": "The new stack's conventional session lifetime is used.",
+      "assumption": "ANSWERED by the owner at the briefing review (schraj/sem-3-app PR #90, 2026-12-10): there should be a session timeout; a session ends after a period without activity, set in the design (QR-10).",
       "current_part": true
     },
     {

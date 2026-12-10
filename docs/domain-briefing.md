@@ -378,3 +378,30 @@ I know what the code and the screens show, not why the organisation works this w
 | Q-11 Should cancelling be possible after the seminar has taken place? | #12 | Yes, as now. |
 
 Also unknown: who the administrator is and how accounts and passwords reach staff; whether anyone relies on the sample of 12 accounts, 8 seminars and the department field; and whether the seminar list is meant to be public (today anyone can see it without signing in, and the build keeps that).
+
+---
+
+## 10. After the owner's review (2026-12-10)
+
+The owner's review of this pull request marked all 20 sampled rows, answered Q-01, and accepted the owner's table, the defects and the other questions as written, apart from row 1 of the owner's table, which follows Q-01.
+
+**His mark differed from the class given on 8 of 20 rows.** Each is settled by his mark: classes record what the business decides, and he is its voice here. My reason for the class given is kept beside each, in `docs/criteria-classes.tsv` (`settled_by`).
+
+| # | Row | Given | His mark | My reason for the class given | Settled |
+|---|---|---|---|---|---|
+| 1 | QR-02a: while locked, the message does not say the account is locked | required | convention | Not saying "locked" was read as a protection (it does not reveal that the account exists) | convention: how the refusal is worded is the new application's to decide |
+| 7 | S-01.01.05/2: the address carried along survives failed sign-ins | convention | required | Forms and navigation are convention | required: compared on both applications |
+| 10 | S-02.01.01/3b: seminars on the same day are ordered by title, not time | leave | required | The order within a day looked like an accident of the query | required: compared on both applications |
+| 13 | S-02.02.05/3: "You already have a place" wins over "full" | leave | required | Which of two refusals shows first looked like page behaviour | required: compared on both applications |
+| 14 | S-02.02.06/3: the booking page does not say beforehand that a seminar is full | leave | gap | Nothing wrong, the stack indifferent | gap: backlog item #91; no test pins it |
+| 15 | S-02.02.07/1: with the waiting list off, nothing about one is shown or stored | leave | required | The new application has no waiting list at all | required: the new application shows and stores nothing about a waiting list |
+| 19 | S-04.02.02/3b: the cancel link of a booking whose seminar was removed says "could not be found" | convention | required | Orphaned bookings looked like a storage detail | required: together with S-04.02.02/3a (bookings are kept when a seminar is removed), the design must let a seminar be removed while its bookings stay and their links say "could not be found" |
+| — | (none of the other 12) | | | | his mark and the class given agree |
+
+**His notes.** Row 6 ("the administrator ends a lockout by setting the count to zero"): "the app should do it automatically"; the class (`convention`) is unchanged, and the lockout already ends by itself after 15 minutes (S-01.01.04/1). Row 8 ("stays signed in until sign-out or the session ends"): "should be a session timeout"; taken as the answer to Q-10 (#11): a session ends after a period without activity, set in the design (QR-10).
+
+**Q-01 (#2) answered:** an account marked inactive is refused at sign-in, classed `convention` ("do this the right way"). S-01.01.06/1 and /2 are now `convention`, and a new quality requirement, QR-24, holds it. This is a behaviour a user can notice, so it will be a line of `docs/not-carried-over.md`.
+
+**On the sample's blindness.** He notes that rows 5, 16 and 17 named a defect in their caption, so they were not blind, and that each row's origin (what legacy does today, a requirement of the brief, or a defect's fix) was not given, so he had to be told it before marking. The brief asks that a row describing a defect's consequence name the defect; naming it gives the class away for rows like these. A future sample should give every row its origin in a column of its own and treat rows that describe a defect's fix as not blind (or leave them out of the draw). Recorded as a lesson in the final report.
+
+**Counts now:** 172 rows (QR-24 added): required 86, convention 64, gap 14, leave 8.
