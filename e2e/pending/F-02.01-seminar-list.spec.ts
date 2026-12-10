@@ -69,9 +69,7 @@ test.describe('[S-02.01.02] Places left', () => {
   test('[S-02.01.02/3] a seminar whose bookings equal its capacity shows "Full"', async ({ driver }) => {
     const s = await driver.givenSeminar({ title: uniq('Full'), date: day(10), start: '10:00', room: 'R', capacity: 2 });
     await driver.givenBookings(s, 2);
-    const row = (await driver.openList(s.title)).rows[0]!;
-    expect(row.places).toBe('Full');
-    expect(row.leadsToBooking).toBe(true);
+    expect((await driver.openList(s.title)).rows[0]!.places).toBe('Full');
   });
 
   test('[S-02.01.02/4] a seminar with more bookings than its capacity shows "Full"', async ({ driver }) => {

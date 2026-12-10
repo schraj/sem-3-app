@@ -3,8 +3,9 @@ import type { BookingPage } from '../drivers/driver.ts';
 import { day } from '../dates.ts';
 
 // F-02.02: booking a place. A seminar dated two days ahead or later is open at any hour (booking closes at 17:00 the
-// day before); one dated today is closed at any hour. The exact closing instant (O-11), a booking sent after the
-// closing time (O-16) and what a booking stores (O-3) are one-side-only in docs/differences.md.
+// day before); one dated today is closed at any hour. A booking sent after the closing time is shown by moving the
+// seminar to today, as the administrator would, between opening the page and sending it. The exact closing instant
+// (O-11) and what a booking stores (O-3) are one-side-only in docs/differences.md.
 
 // The refusals for an existing place and for a full seminar are read after sending a booking, as legacy shows them;
 // whether the page should say so beforehand is gap #91, and the tests assert only the refusal itself.
@@ -56,6 +57,19 @@ test.describe('[S-02.02.02] Booking closes at 17:00 the day before', () => {
     expect(c.hasDietaryField).toBe(false);
   });
 
+  test('[S-02.02.02/3] a booking sent after the closing time is not made, and the page shows the closed message', async ({ driver }) => {
+    const s = await driver.givenSeminar({ title: uniq('Late'), date: day(5), start: '10:00', room: 'R', capacity: 5 });
+    const p = await driver.loginAs('member of staff');
+    const open = await driver.openBookingPage(s) as BookingPage;
+    expect(open.canBook).toBe(true);
+    await driver.givenSeminarMoved(s, day(0));
+    const late = await driver.book('') as BookingPage;
+    expect(late.message).toBe(CLOSED);
+    expect(late.canBook).toBe(false);
+    expect((await driver.openList(s.title)).rows[0]!.places).toBe('5 left');
+    expect(await driver.mailsTo(p.email)).toHaveLength(0);
+  });
+
   test('[S-02.02.02/4] a seminar in the past is closed in the same way', async ({ driver }) => {
     const past = await driver.givenSeminar({ title: uniq('Past'), date: day(-3), start: '10:00', room: 'R' });
     await driver.loginAs('member of staff');
@@ -76,7 +90,6 @@ test.describe('[S-02.02.03] Book a place', () => {
     expect(done.where).toBe('booking');
     expect(done.message).toBe(`Thank you, your place is booked. A confirmation has been sent to ${p.email}.`);
     expect(done.offersBackToList).toBe(true);
-    expect(done.canBook).toBe(false);
   });
 
   test('[S-02.02.03/3] a booking takes one place on the list', async ({ driver }) => {

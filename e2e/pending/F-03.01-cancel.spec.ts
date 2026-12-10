@@ -3,7 +3,9 @@ import type { BookingPage, CancelPage, Driver, Person, Seminar } from '../driver
 import { day, longDate } from '../dates.ts';
 
 // F-03.01: cancelling a booking from the link in its confirmation mail. That a cancelled booking is kept with its
-// time (O-8), a removed seminar's links (O-2) and cancelling after booking has closed (O-13) are one-side-only.
+// time (O-8), and that a removed seminar's bookings are kept (O-2), are one-side-only. Cancelling after booking has
+// closed, and the link of a removed seminar, are compared: the seminar is booked while open, then moved or removed as
+// the administrator would.
 
 const GONE = 'This booking could not be found, or it has already been cancelled.';
 
@@ -72,10 +74,11 @@ test.describe('[S-03.01.02] Cancel a place', () => {
   });
 
   test('[S-03.01.02/4] no mail is sent when a booking is cancelled', async ({ driver }) => {
-    const { p, link } = await booked(driver);
+    const { p, s, link } = await booked(driver);
     await driver.openLink(link);
     await driver.confirmCancel();
     expect(await driver.mailsTo(p.email, 2)).toHaveLength(1);
+    expect((await driver.mailsMentioning(s.title)).map((m) => m.subject)).toEqual([`Your place at: ${s.title}`]);
   });
 });
 
@@ -89,14 +92,18 @@ test.describe('[S-03.01.03] A booking that cannot be cancelled', () => {
     expect(page.confirmLabel).toBeNull();
   });
 
-  test('[S-03.01.03/2] confirming a second time gives the same message', async ({ driver }) => {
-    const { link } = await booked(driver);
+  test('[S-03.01.03/2] confirming a second time gives the same message and changes nothing', async ({ driver }) => {
+    const { s, link } = await booked(driver);
     const other = await driver.inNewBrowser();
     await driver.openLink(link);
     await other.openLink(link);
     await driver.confirmCancel();
+    expect((await driver.openList(s.title)).rows[0]!.places).toBe('5 left');
     const second = await other.confirmCancel() as CancelPage;
     expect(second.message).toBe(GONE);
+    expect(second.confirmLabel).toBeNull();
+    expect((await driver.openList(s.title)).rows[0]!.places).toBe('5 left');
+    expect(await driver.mailsMentioning(s.title)).toHaveLength(1);
   });
 
   test('[S-03.01.03/3a] a damaged link gets the same message', async ({ driver }) => {
@@ -104,5 +111,35 @@ test.describe('[S-03.01.03] A booking that cannot be cancelled', () => {
     const page = await driver.openDamagedLink(link) as CancelPage;
     expect(page.message).toBe(GONE);
     expect(page.confirmLabel).toBeNull();
+  });
+
+  test('[S-03.01.03/3b] [S-04.02.02/3b] the link of a booking whose seminar was removed gets the same message', async ({ driver }) => {
+    const { s, link } = await booked(driver);
+    await driver.givenSeminarRemoved(s);
+    const page = await driver.openLink(link) as CancelPage;
+    expect(page.message).toBe(GONE);
+    expect(page.confirmLabel).toBeNull();
+  });
+});
+
+test.describe('[S-03.01.05] No time limit on cancelling', () => {
+  test('[S-03.01.05/1] a booking can be cancelled on the seminar\'s day, after booking has closed', async ({ driver }) => {
+    const { p, s, link } = await booked(driver);
+    const today = day(0);
+    await driver.givenSeminarMoved(s, today);
+    const page = await driver.openLink(link) as CancelPage;
+    expect(page.question).toBe(`Cancel the place for ${p.name} at ${s.title} on ${longDate(today)} at 11:00?`);
+    const done = await driver.confirmCancel() as CancelPage;
+    expect(done.message).toBe(`Your place at ${s.title} has been cancelled. Thank you for letting us know.`);
+  });
+
+  test('[S-03.01.05/1] a booking can be cancelled after the seminar has taken place', async ({ driver }) => {
+    const { p, s, link } = await booked(driver);
+    const past = day(-2);
+    await driver.givenSeminarMoved(s, past);
+    const page = await driver.openLink(link) as CancelPage;
+    expect(page.question).toBe(`Cancel the place for ${p.name} at ${s.title} on ${longDate(past)} at 11:00?`);
+    const done = await driver.confirmCancel() as CancelPage;
+    expect(done.message).toBe(`Your place at ${s.title} has been cancelled. Thank you for letting us know.`);
   });
 });

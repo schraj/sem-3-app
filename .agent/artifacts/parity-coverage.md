@@ -1,6 +1,6 @@
 # Parity coverage of the `required` criteria (stage 7)
 
-Each `required` row of `docs/criteria-classes.tsv`: the comparison tests whose titles carry its id, or its `one-side-only` entry in `docs/differences.md`. Compared: 62; one-side-only only: 25; neither: 0.
+Each `required` row of `docs/criteria-classes.tsv`: the comparison tests whose titles carry its id, or its `one-side-only` entry in `docs/differences.md`. Compared: 66; one-side-only only: 21; neither: 0.
 
 | Criterion | Compared by | One-side-only |
 |---|---|---|
@@ -39,7 +39,7 @@ Each `required` row of `docs/criteria-classes.tsv`: the comparison tests whose t
 | S-02.02.01/3b | F-02.02-booking.spec.ts | — |
 | S-02.02.02/1 | F-02.02-booking.spec.ts | O-11 |
 | S-02.02.02/2a | F-02.02-booking.spec.ts | — |
-| S-02.02.02/3 | — | O-16 |
+| S-02.02.02/3 | F-02.02-booking.spec.ts | — |
 | S-02.02.02/4 | F-02.02-booking.spec.ts | — |
 | S-02.02.03/1 | — | O-3 |
 | S-02.02.03/2 | F-02.02-booking.spec.ts | — |
@@ -72,15 +72,15 @@ Each `required` row of `docs/criteria-classes.tsv`: the comparison tests whose t
 | S-03.01.03/1 | F-03.01-cancel.spec.ts | — |
 | S-03.01.03/2 | F-03.01-cancel.spec.ts | — |
 | S-03.01.03/3a | F-03.01-cancel.spec.ts | — |
-| S-03.01.03/3b | — | O-2 |
+| S-03.01.03/3b | F-03.01-cancel.spec.ts | — |
 | S-03.01.04/1a | F-03.01-cancel.spec.ts | — |
-| S-03.01.05/1 | — | O-13 |
+| S-03.01.05/1 | F-03.01-cancel.spec.ts | — |
 | S-04.01.01/1a | — | O-6 |
 | S-04.01.01/5a | — | O-6 |
 | S-04.02.01/1 | — | O-6 |
-| S-04.02.01/3 | F-04.02-seminars.spec.ts | O-6 |
+| S-04.02.01/3 | F-04.02-seminars.spec.ts | — |
 | S-04.02.02/3a | — | O-2 |
-| S-04.02.02/3b | — | O-2 |
+| S-04.02.02/3b | F-03.01-cancel.spec.ts | — |
 | S-04.03.01/1a | F-04.03-settings.spec.ts | — |
 | S-04.03.01/1b | — | O-6 |
 | S-04.04.01/1 | — | O-6 |

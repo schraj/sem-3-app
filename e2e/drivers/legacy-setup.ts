@@ -3,8 +3,9 @@ import { execFileSync } from 'node:child_process';
 // Set-up on legacy: legacy has no page that creates an account or a seminar, so the `given…` actions of its driver
 // write the rows directly, in the application's container, through PHP and the application's own database settings
 // (the means its environment's reset script uses). Question #95 records the assumption this rests on. The script
-// only ever inserts rows whose names start with `sem-3-`, and changes only such rows: never a seeded one. It is set-up
-// only: no reader of the legacy driver uses it.
+// only ever inserts rows whose names start with `sem-3-`, and changes or removes only such rows (an account's name, a
+// seminar's date, a seminar removed as the administrator removes one): never a seeded one. It is set-up only: no
+// reader of the legacy driver uses it.
 //
 //   LEGACY_CONTAINER  the application's container (default seminars-app, the name in the legacy environment's
 //                     compose file; this machine's copy may run under another name)
@@ -54,6 +55,15 @@ switch ($in['op']) {
       $db->prepare('INSERT INTO signups (seminar_id, account_id, name, dietary, created_at) VALUES (?, ?, ?, ?, ?)')
          ->execute(array($in['seminar'], $id, $name, '', time()));
     }
+    break;
+  case 'move':
+    owned_seminar($db, $in['seminar']);
+    $db->prepare('UPDATE seminars SET seminar_date = ? WHERE id = ?')->execute(array($in['date'], $in['seminar']));
+    break;
+  case 'remove':
+    // as the administrator removes a seminar on legacy: its row goes, its bookings stay
+    owned_seminar($db, $in['seminar']);
+    $db->prepare('DELETE FROM seminars WHERE id = ?')->execute(array($in['seminar']));
     break;
   case 'rename':
     own($in['email']); own($in['name']);

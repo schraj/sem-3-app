@@ -1,7 +1,7 @@
 item: parity-specs
 stories: [S-01.01.01, S-01.01.02, S-01.01.03, S-01.01.05, S-01.01.07, S-01.02.01, S-01.03.01, S-02.01.01, S-02.01.02,
   S-02.02.01, S-02.02.02, S-02.02.03, S-02.02.04, S-02.02.05, S-02.02.06, S-02.02.07, S-02.03.01, S-02.03.02,
-  S-03.01.01, S-03.01.02, S-03.01.03, S-03.01.04, S-04.02.01, S-04.03.01]
+  S-03.01.01, S-03.01.02, S-03.01.03, S-03.01.04, S-03.01.05, S-04.02.01, S-04.02.02, S-04.03.01]
 title: The comparison specs for the required criteria of the build scope (stage 7)
 tier: standard
 tier_reason: >-
@@ -26,7 +26,7 @@ criteria:
     evidence: [artifact]
   - id: AC3
     text: >-
-      Set-up on legacy inserts only rows named `sem-3-…` (and changes only such rows); it never changes a seeded row;
+      Set-up on legacy inserts only rows named `sem-3-…` (and changes or removes only such rows); it never changes a seeded row;
       a spec reads results only through the pages and the mail catcher; a test creates what it asserts on and reads back
       only its own prefix.
     tests:

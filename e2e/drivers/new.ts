@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import type {
   BookingPage, CancelPage, Driver, DriverEnv, Landing, ListPage, Mail, Person, Seminar, SeminarSpec, SignInPage,
 } from './driver.ts';
-import { mailsTo } from './mail.ts';
+import { mailsMentioning, mailsTo } from './mail.ts';
 import { settleFromNow } from './settle.ts';
 
 // The new application: what a user does there and what they read. Each work item implements the methods its
@@ -22,6 +22,8 @@ export class NewDriver implements Driver {
   async givenSeminar(_spec: SeminarSpec): Promise<Seminar> { throw notBuilt('setup: seminars'); }
   async givenBookings(_seminar: Seminar, _n: number): Promise<void> { throw notBuilt('setup: bookings'); }
   async givenNameChanged(_person: Person, _name: string): Promise<void> { throw notBuilt('setup: renaming'); }
+  async givenSeminarMoved(_seminar: Seminar, _date: string): Promise<void> { throw notBuilt('setup: moving a seminar'); }
+  async givenSeminarRemoved(_seminar: Seminar): Promise<void> { throw notBuilt('setup: removing a seminar'); }
 
   async loginAs(_role: string): Promise<Person> { throw notBuilt('signing in'); }
   async inNewBrowser(): Promise<Driver> {
@@ -63,6 +65,10 @@ export class NewDriver implements Driver {
   async backToList(_prefix?: string): Promise<ListPage> { throw notBuilt('"Back to the list"'); }
   async mailsTo(address: string, atLeast = 0): Promise<Mail[]> {
     return mailsTo(this.env.mailURL, this.env.baseURL, address, atLeast);
+  }
+
+  async mailsMentioning(text: string, atLeast = 0): Promise<Mail[]> {
+    return mailsMentioning(this.env.mailURL, this.env.baseURL, text, atLeast);
   }
   async openLink(_link: string): Promise<CancelPage | Landing> { throw notBuilt('the cancel page'); }
   async openDamagedLink(_link: string): Promise<CancelPage | Landing> { throw notBuilt('the cancel page'); }

@@ -4,7 +4,7 @@ import type {
   SignInPage, Where,
 } from './driver.ts';
 import { legacySetup } from './legacy-setup.ts';
-import { mailsTo } from './mail.ts';
+import { mailsMentioning, mailsTo } from './mail.ts';
 import { settleFromNow } from './settle.ts';
 
 // The legacy application (PHP pages): what a user does there and what they read.
@@ -63,6 +63,14 @@ export class LegacyDriver implements Driver {
 
   async givenNameChanged(person: Person, name: string): Promise<void> {
     legacySetup({ op: 'rename', email: person.email, name });
+  }
+
+  async givenSeminarMoved(seminar: Seminar, date: string): Promise<void> {
+    legacySetup({ op: 'move', seminar: Number(seminar.ref), date });
+  }
+
+  async givenSeminarRemoved(seminar: Seminar): Promise<void> {
+    legacySetup({ op: 'remove', seminar: Number(seminar.ref) });
   }
 
   // --- what a user does ---
@@ -229,6 +237,10 @@ export class LegacyDriver implements Driver {
 
   async mailsTo(address: string, atLeast = 0): Promise<Mail[]> {
     return mailsTo(this.env.mailURL, this.env.baseURL, address, atLeast);
+  }
+
+  async mailsMentioning(text: string, atLeast = 0): Promise<Mail[]> {
+    return mailsMentioning(this.env.mailURL, this.env.baseURL, text, atLeast);
   }
 
   async openLink(link: string): Promise<CancelPage | Landing> {

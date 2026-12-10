@@ -139,6 +139,10 @@ export interface Driver {
   givenBookings(seminar: Seminar, n: number): Promise<void>;
   /** The account's name changes (as an administrator would change it). */
   givenNameChanged(person: Person, name: string): Promise<void>;
+  /** The seminar moves to another date (as an administrator would move it), after a test has used it. */
+  givenSeminarMoved(seminar: Seminar, date: string): Promise<void>;
+  /** The seminar is removed (as an administrator would remove it); its bookings are kept. */
+  givenSeminarRemoved(seminar: Seminar): Promise<void>;
 
   // --- what a user does ---
   /** Signs in as a new person of the role (the one role: 'member of staff'), made for the purpose; returns them. */
@@ -171,6 +175,8 @@ export interface Driver {
   backToList(prefix?: string): Promise<ListPage>;
   /** The mails in the mail catcher to this address, oldest first; waits (bounded) until there are at least `atLeast`. */
   mailsTo(address: string, atLeast?: number): Promise<Mail[]>;
+  /** Every mail in the mail catcher, to anyone, whose subject or text contains `text`, oldest first. */
+  mailsMentioning(text: string, atLeast?: number): Promise<Mail[]>;
   /** Opens a link (from a mail) as a user would by clicking it. */
   openLink(link: string): Promise<CancelPage | Landing>;
   /** Opens the link with the part that names the booking replaced by letters that name nothing (a damaged link). */

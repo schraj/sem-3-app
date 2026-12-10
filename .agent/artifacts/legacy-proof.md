@@ -1,12 +1,12 @@
 # Proof on legacy of the comparison specs (stage 7)
 
-Three runs in a row of `E2E_PENDING=1 npx playwright test --project legacy` against this machine's legacy copy (`schraj/seminars-legacy` at `cd6344d`, through `schraj/seminars-legacy-env`), each from a reset legacy (`scripts/reset.sh`), legacy reset again after the third. The spec and driver code is that of commit `9ea5be9` (the runs were made on the working tree that became it).
+Three runs in a row of `E2E_PENDING=1 npx playwright test --project legacy` against this machine's legacy copy (`schraj/seminars-legacy` at `cd6344d`, through `schraj/seminars-legacy-env`), each from a reset legacy (`scripts/reset.sh`), legacy reset again after the third. The spec and driver code is that of the commit that adds this file's present version (the runs were made on the working tree that became it); the first proof, of 48 tests at `9ea5be9`, ended at 23:24:21Z, and these runs repeat it after the review of PR #106 added four tests and changed others.
 
 | Run | Ended (UTC) | Tests | Passed | Failed | Skipped |
 |---|---|---|---|---|---|
-| 1 | 2026-12-10T23:22:15Z | 48 | 48 | 0 | 0 |
-| 2 | 2026-12-10T23:23:18Z | 48 | 48 | 0 | 0 |
-| 3 | 2026-12-10T23:24:21Z | 48 | 48 | 0 | 0 |
+| 1 | 2026-12-10T23:42:51Z | 52 | 52 | 0 | 0 |
+| 2 | 2026-12-10T23:43:59Z | 52 | 52 | 0 | 0 |
+| 3 | 2026-12-10T23:45:07Z | 52 | 52 | 0 | 0 |
 
 Tests in each run (the same in all three):
 
@@ -31,6 +31,7 @@ Tests in each run (the same in all three):
 - `pending/F-02.02-booking.spec.ts` :: [S-02.02.01] See a seminar before booking › [S-02.02.01/2a] the booking page shows the title, date, start time, room and description
 - `pending/F-02.02-booking.spec.ts` :: [S-02.02.01] See a seminar before booking › [S-02.02.01/3a] [S-02.02.01/3b] while booking is open, the page shows the name, which cannot be changed, a dietary needs field, and when sign-up closes
 - `pending/F-02.02-booking.spec.ts` :: [S-02.02.02] Booking closes at 17:00 the day before › [S-02.02.02/1] [S-02.02.02/2a] booking is open two days ahead, and closed for a seminar today, with no way to book
+- `pending/F-02.02-booking.spec.ts` :: [S-02.02.02] Booking closes at 17:00 the day before › [S-02.02.02/3] a booking sent after the closing time is not made, and the page shows the closed message
 - `pending/F-02.02-booking.spec.ts` :: [S-02.02.02] Booking closes at 17:00 the day before › [S-02.02.02/4] a seminar in the past is closed in the same way
 - `pending/F-02.02-booking.spec.ts` :: [S-02.02.03] Book a place › [S-02.02.03/2] [S-02.02.04/1] booking, with no dietary needs, thanks the member of staff, names the address the confirmation went to, and offers the list @smoke
 - `pending/F-02.02-booking.spec.ts` :: [S-02.02.03] Book a place › [S-02.02.03/3] a booking takes one place on the list
@@ -53,8 +54,11 @@ Tests in each run (the same in all three):
 - `pending/F-03.01-cancel.spec.ts` :: [S-03.01.02] Cancel a place › [S-03.01.02/3] the place is free at once: the list counts it, and someone else can book it
 - `pending/F-03.01-cancel.spec.ts` :: [S-03.01.02] Cancel a place › [S-03.01.02/4] no mail is sent when a booking is cancelled
 - `pending/F-03.01-cancel.spec.ts` :: [S-03.01.03] A booking that cannot be cancelled › [S-03.01.03/1] a booking already cancelled gets the not-found message and no way to cancel
-- `pending/F-03.01-cancel.spec.ts` :: [S-03.01.03] A booking that cannot be cancelled › [S-03.01.03/2] confirming a second time gives the same message
+- `pending/F-03.01-cancel.spec.ts` :: [S-03.01.03] A booking that cannot be cancelled › [S-03.01.03/2] confirming a second time gives the same message and changes nothing
 - `pending/F-03.01-cancel.spec.ts` :: [S-03.01.03] A booking that cannot be cancelled › [S-03.01.03/3a] a damaged link gets the same message
+- `pending/F-03.01-cancel.spec.ts` :: [S-03.01.03] A booking that cannot be cancelled › [S-03.01.03/3b] [S-04.02.02/3b] the link of a booking whose seminar was removed gets the same message
+- `pending/F-03.01-cancel.spec.ts` :: [S-03.01.05] No time limit on cancelling › [S-03.01.05/1] a booking can be cancelled on the seminar's day, after booking has closed
+- `pending/F-03.01-cancel.spec.ts` :: [S-03.01.05] No time limit on cancelling › [S-03.01.05/1] a booking can be cancelled after the seminar has taken place
 - `pending/F-04.02-seminars.spec.ts` :: [S-04.02.01] Add a seminar › [S-04.02.01/3] a seminar added without a capacity has 20 places
 - `pending/F-04.03-settings.spec.ts` :: [S-04.03.01] Change a setting › [S-04.03.01/1a] the site name is in the browser title of the list, sign-in and booking pages
 - `specs/F-02.01-seminar-list.spec.ts` :: [S-02.01.01] See the coming seminars › [S-02.01.01/1] a visitor who is not signed in can open the list of seminars @smoke

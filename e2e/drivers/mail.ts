@@ -36,8 +36,17 @@ async function readMessage(mailURL: string, id: string, siteURL: string): Promis
 }
 
 /** The mails to `address`, oldest first, waiting (at most WAIT_MS) until there are at least `atLeast`. */
-export async function mailsTo(mailURL: string, siteURL: string, address: string, atLeast = 0): Promise<Mail[]> {
-  const query = encodeURIComponent(`to:"${address}"`);
+export function mailsTo(mailURL: string, siteURL: string, address: string, atLeast = 0): Promise<Mail[]> {
+  return search(mailURL, siteURL, `to:"${address}"`, atLeast);
+}
+
+/** The mails, to anyone, whose subject or text contains `text`, oldest first; waits as `mailsTo` does. */
+export function mailsMentioning(mailURL: string, siteURL: string, text: string, atLeast = 0): Promise<Mail[]> {
+  return search(mailURL, siteURL, `"${text}"`, atLeast);
+}
+
+async function search(mailURL: string, siteURL: string, terms: string, atLeast: number): Promise<Mail[]> {
+  const query = encodeURIComponent(terms);
   let found: Summary[];
   for (const end = Date.now() + WAIT_MS; ;) {
     found = (await get<{ messages: Summary[] }>(`${mailURL}/api/v1/search?query=${query}&limit=50`)).messages;
