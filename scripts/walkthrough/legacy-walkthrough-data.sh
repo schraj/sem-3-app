@@ -20,10 +20,13 @@ if [ -z "${WALKTHROUGH_PASSWORD:-}" ]; then
         echo "Set WALKTHROUGH_PASSWORD, or run this from a terminal so that it can ask." >&2
         exit 2
     fi
+    trap 'stty echo < /dev/tty' EXIT
+    trap 'exit 130' INT TERM
     stty -echo < /dev/tty
     printf 'Walkthrough password (not shown): ' > /dev/tty
     IFS= read -r WALKTHROUGH_PASSWORD < /dev/tty || true
     stty echo < /dev/tty
+    trap - EXIT INT TERM
     printf '\n' > /dev/tty
     [ -n "$WALKTHROUGH_PASSWORD" ] || { echo "No password given." >&2; exit 2; }
 fi
