@@ -385,7 +385,7 @@ Also unknown: who the administrator is and how accounts and passwords reach staf
 
 The owner's review of this pull request marked all 20 sampled rows, answered Q-01, and accepted the owner's table, the defects and the other questions as written, apart from row 1 of the owner's table, which follows Q-01.
 
-**His mark differed from the class given on 8 of 20 rows.** Each is settled by his mark: classes record what the business decides, and he is its voice here. My reason for the class given is kept beside each, in `docs/criteria-classes.tsv` (`settled_by`).
+**His mark differed from the class given on 7 of 20 rows.** Each is settled by his mark: classes record what the business decides, and he is its voice here. My reason for the class given is kept beside each, in `docs/criteria-classes.tsv` (`settled_by`).
 
 | # | Row | Given | His mark | My reason for the class given | Settled |
 |---|---|---|---|---|---|
