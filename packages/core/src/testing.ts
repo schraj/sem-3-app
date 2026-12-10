@@ -1,8 +1,10 @@
-// Helpers for tests and the test-only routes: never imported by the application's own code paths.
+// Helpers for tests, and the set-up behind the test-only routes (design §6.4), which are mounted only when switched
+// on (S16). No page, use case or command imports this module.
 import pg from 'pg';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { createDatabase, type Database } from './db/index.ts';
 import { migrateToLatest } from './db/migrate.ts';
+import { hashPassword } from './password.ts';
 
 export type TestDatabase = { db: Database; url: string; drop: () => Promise<void> };
 
@@ -45,3 +47,48 @@ export const SAMPLE_SETTINGS = {
   mailFrom: 'Staff Development <staffdev@example.org>',
   timeZone: 'Europe/London',
 } as const;
+
+// Set-up for tests and the test-only routes (design §6.4): they make data and return only the identifiers needed to
+// address it; never a cancel token, a password or what a page would show (statement S16). Every time stored is the
+// instant passed in, from the caller's clock (S4).
+
+export type NewAccount = { email: string; password: string; name: string; department?: string | null };
+
+/** An active account; `email` must already be in the stored form (trimmed, small letters). Returns its id. */
+export async function createAccount(db: Database, a: NewAccount, now: Temporal.Instant): Promise<string> {
+  const row = await db.insertInto('accounts').values({
+    email: a.email, password_hash: await hashPassword(a.password), name: a.name, department: a.department ?? null,
+    created_at: now.toString(),
+  }).returning('id').executeTakeFirstOrThrow();
+  return row.id;
+}
+
+export type NewSeminar = {
+  title: string; date: string; start?: string | null; room?: string | null; capacity?: number;
+  description?: string | null; removed?: boolean;
+};
+
+/** A seminar; with no capacity given, the database's default applies. Returns its id. */
+export async function createSeminar(db: Database, s: NewSeminar, now: Temporal.Instant): Promise<string> {
+  const row = await db.insertInto('seminars').values({
+    title: s.title, seminar_date: s.date, start_time: s.start ?? null, room: s.room ?? null,
+    description: s.description ?? null, removed_at: s.removed ? now.toString() : null,
+    ...(s.capacity === undefined ? {} : { capacity: s.capacity }),
+  }).returning('id').executeTakeFirstOrThrow();
+  return row.id;
+}
+
+/**
+ * `n` live bookings on the seminar, each by a new account named `<prefix> <i>`, without the booking rules (so also
+ * beyond the capacity) and without mail. The cancel tokens are thrown away: no link to these bookings exists.
+ */
+export async function createBookings(db: Database, seminarId: string, n: number, prefix: string, now: Temporal.Instant): Promise<void> {
+  for (let i = 0; i < n; i++) {
+    const name = `${prefix} ${i}`;
+    const accountId = await createAccount(db, { email: `${prefix}-${i}@example.org`.toLowerCase(), password: randomBytes(12).toString('hex'), name }, now);
+    await db.insertInto('bookings').values({
+      seminar_id: seminarId, account_id: accountId, name, dietary: '',
+      cancel_token_hash: createHash('sha256').update(randomBytes(32)).digest(), created_at: now.toString(),
+    }).execute();
+  }
+}
