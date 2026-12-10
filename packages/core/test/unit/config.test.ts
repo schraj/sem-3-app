@@ -23,9 +23,11 @@ describe('[S16] configuration', () => {
     expect(c.testRoutes).toBe(false);
   });
 
-  it.each(['DATABASE_URL', 'SITE_URL', 'SMTP_HOST'])('refuses to start without %s, which has no default', (name) => {
-    expect(problems({ ...base, [name]: undefined }).join('\n')).toContain(name);
-  });
+  for (const name of ['DATABASE_URL', 'SITE_URL', 'SMTP_HOST']) {
+    it(`refuses to start without ${name}, which has no default`, () => {
+      expect(problems({ ...base, [name]: undefined }).join('\n')).toContain(name);
+    });
+  }
 
   it('requires credentials at the default mail level and refuses them at a weaker one', () => {
     expect(problems({ ...base, SMTP_PASS: undefined }).join('\n')).toContain('SMTP_USER and SMTP_PASS are required');

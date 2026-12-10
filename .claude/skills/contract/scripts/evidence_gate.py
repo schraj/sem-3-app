@@ -187,6 +187,18 @@ def test_result(cases: list[dict], path: str, name: str) -> str:
 
 # ---------------------------------------------------------------- gate
 
+def names_in_source(source: str, name: str) -> bool:
+    """Is `name` a test title the source declares? Literally, or as the expansion of a template-literal title
+    (`accessibility: ${p.name}`), where each `${…}` stands for at least one character and the rest is literal."""
+    if name in source:
+        return True
+    for lit in re.findall(r"`((?:[^`\\]|\\.)*\$\{(?:[^`\\]|\\.)*)`", source):
+        parts = re.split(r"\$\{[^}]*\}", lit)
+        if re.fullmatch(".+?".join(re.escape(p) for p in parts), name, re.S):
+            return True
+    return False
+
+
 def evidence_item(item) -> tuple[str, str]:
     if isinstance(item, dict):
         kinds = [k for k in KINDS if k in item]
@@ -207,7 +219,7 @@ def check_item(kind: str, value: str, cases: list[dict] | None) -> str | None:
     path, name = path.strip(), name.strip()
     if not Path(path).is_file():
         return f"test file {path} not found"
-    if name not in Path(path).read_text(encoding="utf-8", errors="replace"):
+    if not names_in_source(Path(path).read_text(encoding="utf-8", errors="replace"), name):
         return f"test {name!r} not found in {path}"
     if cases is not None:
         res = test_result(cases, path, name)
