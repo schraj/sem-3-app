@@ -1,0 +1,1964 @@
+{
+  "system": "Staff Development Seminars (legacy PHP)",
+  "code_commit": "cd6344d",
+  "generated": "2026-12-10",
+  "applies_to": [
+    "*.php",
+    "includes/*.php",
+    "setup/*"
+  ],
+  "roles": [
+    {
+      "name": "Member of staff",
+      "identified_by": "an account in the accounts table, signed in with email and password (session holds account_id). The only role the pages know."
+    },
+    {
+      "name": "Visitor",
+      "identified_by": "anyone not signed in, including a member of staff before signing in and anyone holding a cancel link"
+    },
+    {
+      "name": "Administrator",
+      "identified_by": "whoever has access to the server and its database (the README's 'us'); no account or page; works in SQL"
+    },
+    {
+      "name": "System",
+      "identified_by": "the application acting on its own (sending the confirmation mail, concurrent requests)"
+    }
+  ],
+  "epics": [
+    {
+      "id": "E-01",
+      "title": "Signing in and out",
+      "summary": "A member of staff proves who they are with email and password, stays signed in while using the pages, and signs out. Repeated wrong passwords lock the account for a while.",
+      "features": [
+        {
+          "id": "F-01.01",
+          "title": "Sign in",
+          "summary": "Email and password sign-in, failure message, lockout, return to the page that asked for sign-in.",
+          "stories": [
+            {
+              "id": "S-01.01.01",
+              "title": "Sign in with email and password",
+              "role": "Member of staff",
+              "want": "sign in with my email address and password",
+              "acceptance_criteria": [
+                "When the email address typed, with spaces at either end removed and in small letters, is exactly the address stored on an account, and the password typed is exactly the stored password (capitals count, nothing is trimmed), the member of staff is signed in.",
+                "After signing in, the member of staff is taken to the list of seminars, unless sign-in was asked for by another page (see S-01.01.05).",
+                "While signed in, every page says 'Signed in as {account name}' and offers 'Sign out'.",
+                "Signing in records the time of the sign-in on the account and sets the account's count of wrong passwords to zero."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "login.php:8-36@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "includes/header.php:12-16@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #3)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "so_that": "they can book places in their own name"
+            },
+            {
+              "id": "S-01.01.02",
+              "title": "Failed sign-in",
+              "role": [
+                "Member of staff",
+                "Visitor"
+              ],
+              "want": "be told when my email address and password are not accepted",
+              "acceptance_criteria": [
+                "When the email address is unknown, the password is wrong, or the account is locked, the message is 'Sorry, that email address and password do not match our records.'",
+                "The message is the same in all three cases, so it does not tell whether an email address has an account.",
+                "After a failed attempt the email address typed is kept in the form (trimmed and in small letters) and the password is not.",
+                "A failed attempt with an email address that has no account is not counted anywhere."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "login.php:12-27,38-50@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #12)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in"
+            },
+            {
+              "id": "S-01.01.03",
+              "title": "Lockout after five wrong passwords",
+              "role": "Member of staff",
+              "want": "have my account protected against guessing of my password",
+              "acceptance_criteria": [
+                "Each wrong password for an existing account that is not locked adds one to the account's count of wrong passwords and records the time of the attempt.",
+                "When the count is 5 or more and the last wrong password was less than 15 minutes ago, the account cannot be signed into, even with the right password.",
+                "A sign-in attempt on a locked account is refused with the failed sign-in message and is not counted.",
+                "No message says that the account is locked."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "login.php:17-26@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "config.php:12-13@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #12)"
+                },
+                {
+                  "kind": "doc",
+                  "ref": "sources/md/legacy-repo/README.txt.md"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "related": {
+                "questions": [
+                  "Q-08"
+                ]
+              }
+            },
+            {
+              "id": "S-01.01.04",
+              "title": "End of a lockout",
+              "role": "Member of staff",
+              "want": "be able to sign in again once the lockout has passed",
+              "acceptance_criteria": [
+                "Once 15 minutes have passed since the last wrong password, the right password signs the member of staff in and sets the count to zero.",
+                "Once 15 minutes have passed, a single wrong password locks the account again for 15 minutes, because the count is not set back to zero when the lockout ends.",
+                "An administrator can end a lockout at once by setting the account's count to zero (S-04.01.02)."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "login.php:18-31@cd6344d"
+                },
+                {
+                  "kind": "doc",
+                  "ref": "sources/md/legacy-repo/README.txt.md"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "related": {
+                "questions": [
+                  "Q-08"
+                ],
+                "discrepancies": [
+                  "D-01"
+                ]
+              }
+            },
+            {
+              "id": "S-01.01.05",
+              "title": "Return to the page that asked for sign-in",
+              "role": [
+                "Member of staff",
+                "Visitor"
+              ],
+              "want": "come back to the seminar I was booking after I have signed in",
+              "acceptance_criteria": [
+                "When a visitor who is not signed in opens a page that needs sign-in (only the booking page does), they are sent to sign in, and the address of the page they asked for is carried along.",
+                "The address carried along is kept through failed sign-in attempts.",
+                "After a successful sign-in they are taken to the address carried along.",
+                "The address carried along is not checked: it can be any address, including another web site.",
+                "When a booking is sent after the session has ended, the booking is not made and the seminar is not carried along: after signing in, the member of staff lands on the list of seminars with no message (the consequence of defect B-14)."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "includes/common.php:36-41@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "login.php:6,35,49@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "signup.php:5-9@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #2)"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #11)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "related": {
+                "bugs": [
+                  "B-03",
+                  "B-14"
+                ]
+              }
+            },
+            {
+              "id": "S-01.01.06",
+              "title": "Accounts marked inactive can still sign in",
+              "role": "Member of staff",
+              "want": "sign in whether or not my account is marked inactive",
+              "acceptance_criteria": [
+                "An account marked inactive (active = 0) signs in and books like any other.",
+                "Nothing in the application reads the inactive mark."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "setup/schema.sql:12@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "setup/reset.php:48@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #10)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "related": {
+                "questions": [
+                  "Q-01"
+                ]
+              }
+            },
+            {
+              "id": "S-01.01.07",
+              "title": "No self-service for accounts or passwords",
+              "role": [
+                "Member of staff",
+                "Visitor"
+              ],
+              "want": "know what to do when I have forgotten my password",
+              "acceptance_criteria": [
+                "The sign-in page says 'Forgotten your password? Please email {contact email}.'",
+                "The application offers no way to reset or change a password.",
+                "The application offers no way to create an account."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "login.php:54@cd6344d"
+                },
+                {
+                  "kind": "doc",
+                  "ref": "sources/md/legacy-repo/README.txt.md"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "related": {
+                "questions": [
+                  "Q-09"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "F-01.02",
+          "title": "Sign out and the session",
+          "summary": "Signing out; what a page shows about the signed-in state; how long a session lasts.",
+          "stories": [
+            {
+              "id": "S-01.02.01",
+              "title": "Sign out",
+              "role": "Member of staff",
+              "want": "sign out",
+              "acceptance_criteria": [
+                "Signing out ends the session; the member of staff is then on the list of seminars and the page offers 'Sign in'.",
+                "After signing out, a page that needs sign-in asks for it again."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "logout.php:4-6@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "includes/header.php:14-16@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #13)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in"
+            },
+            {
+              "id": "S-01.02.02",
+              "title": "Staying signed in",
+              "role": "Member of staff",
+              "want": "stay signed in while I move between pages",
+              "acceptance_criteria": [
+                "A member of staff who has signed in stays signed in on every page until they sign out or the session ends.",
+                "(inferred) The code sets no session lifetime. With PHP's defaults the sign-in cookie lasts until the browser is closed, and a session left idle for more than 24 minutes is deleted only when PHP's clean-up happens to run (on about 1 request in 100), so an idle session can last much longer than 24 minutes."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "includes/common.php:4,32-34@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #3)"
+                }
+              ],
+              "confidence": "medium",
+              "scope": "in",
+              "related": {
+                "questions": [
+                  "Q-10"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "F-01.03",
+          "title": "Every page",
+          "summary": "What every page shows regardless of the task: the site's name, the contact address, and the message when the database cannot be reached.",
+          "stories": [
+            {
+              "id": "S-01.03.01",
+              "title": "Site name and contact on every page",
+              "role": [
+                "Member of staff",
+                "Visitor"
+              ],
+              "want": "see whose site this is and whom to ask",
+              "acceptance_criteria": [
+                "Every page shows the site name ('Staff Development Seminars' in the sample data) at the top, linking to the list of seminars, and in the browser title after the page's own title.",
+                "Every page ends with 'Questions about a seminar? Contact {contact email}'.",
+                "The site name and the contact email come from settings an administrator can change (S-04.03.01)."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "includes/header.php:5-10@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "includes/footer.php:3@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "setup/reset.php:26-32@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #1)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in"
+            },
+            {
+              "id": "S-01.03.02",
+              "title": "Database not available",
+              "role": [
+                "Member of staff",
+                "Visitor"
+              ],
+              "want": "be told when the site cannot work",
+              "acceptance_criteria": [
+                "When the database file cannot be opened or created, every page shows only 'Database not available. Please try again later.'",
+                "When the database opens but cannot be read (for example an empty file with no tables, which fails when the settings are read), or when any later query fails, the page is an error page with no message."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "includes/common.php:6-13@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "signup.php:36@cd6344d"
+                }
+              ],
+              "confidence": "medium",
+              "scope": "in"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E-02",
+      "title": "Finding and booking a seminar",
+      "summary": "Anyone can see the coming seminars and how many places are left; a signed-in member of staff books a place, optionally giving dietary needs, and gets a confirmation mail with a link to cancel.",
+      "features": [
+        {
+          "id": "F-02.01",
+          "title": "Seminar list",
+          "summary": "The list of seminars from today on, with places left.",
+          "stories": [
+            {
+              "id": "S-02.01.01",
+              "title": "See the coming seminars",
+              "role": [
+                "Visitor",
+                "Member of staff"
+              ],
+              "want": "see the seminars that are coming up",
+              "acceptance_criteria": [
+                "Anyone can see the list, signed in or not.",
+                "The list holds every seminar dated today or later, in the site's time zone; today's seminars stay listed all day.",
+                "Seminars are ordered by date, then by title (not by start time).",
+                "Each seminar shows its date (as 'Thu 17 Dec 2026'), start time, title, room and places (S-02.01.02), and leads to its booking page.",
+                "When no seminar is dated today or later, the list says 'There are no seminars planned at the moment.'"
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "index.php:4-35@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #1)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "related": {
+                "questions": [
+                  "Q-07"
+                ]
+              }
+            },
+            {
+              "id": "S-02.01.02",
+              "title": "Places left",
+              "role": [
+                "Visitor",
+                "Member of staff"
+              ],
+              "want": "see whether a seminar still has places",
+              "acceptance_criteria": [
+                "Places taken are the bookings for the seminar that have not been cancelled.",
+                "When places taken are fewer than the capacity, the list shows '{capacity minus places taken} left'.",
+                "When places taken are equal to the capacity, the list shows 'Full'.",
+                "A seminar with more bookings than its capacity (possible through S-02.02.06) also shows 'Full'.",
+                "Every seminar in the list leads to its booking page, including full seminars and seminars whose booking has closed."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "index.php:6,23,30-31@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #1)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "related": {
+                "bugs": [
+                  "B-02"
+                ]
+              }
+            },
+            {
+              "id": "S-02.01.03",
+              "title": "A member of staff's own bookings are not shown",
+              "role": "Member of staff",
+              "want": "know which seminars I have booked, and cancel one without the mail",
+              "acceptance_criteria": [
+                "The list of seminars does not mark the seminars the member of staff has booked.",
+                "No page lists a member of staff's bookings.",
+                "The cancel page is reached only through the link in the confirmation mail; without the mail, a member of staff cannot cancel from the application."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "index.php:6-34@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "signup.php:57@cd6344d"
+                },
+                {
+                  "kind": "doc",
+                  "ref": "sources/md/legacy-repo/README.txt.md"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "related": {
+                "questions": [
+                  "Q-12"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "F-02.02",
+          "title": "Booking a place",
+          "summary": "A seminar's details, the closing time, the booking with dietary needs, one booking per person, capacity.",
+          "stories": [
+            {
+              "id": "S-02.02.01",
+              "title": "See a seminar before booking",
+              "role": "Member of staff",
+              "want": "see a seminar's details and my name before I book",
+              "acceptance_criteria": [
+                "Only a signed-in member of staff can open a seminar's booking page; anyone else is sent to sign in (S-01.01.05).",
+                "The page shows the title, the date (as 'Thursday 17 December 2026'), the start time, the room, and the description if there is one, with its line breaks.",
+                "While booking is open, the page shows the member of staff's name, which cannot be changed, an optional field for dietary needs, and 'Sign-up closes at 17:00 the day before.'",
+                "A booking page for a seminar that does not exist sends the member of staff to the list of seminars."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "signup.php:3-10,70-88@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #2)"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #7)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in"
+            },
+            {
+              "id": "S-02.02.02",
+              "title": "Booking closes at 17:00 the day before",
+              "role": "Member of staff",
+              "want": "know when I can no longer book",
+              "acceptance_criteria": [
+                "Booking for a seminar closes at 17:00 (from 17:00:00 exactly) on the day before the seminar's date, in the site's time zone.",
+                "Once booking has closed, the page says 'Sign-up for this seminar has closed.', offers 'Back to the list' and offers no way to book.",
+                "A booking sent after the closing time is not made, and the page shows the same closed message.",
+                "Seminars in the past are closed in the same way.",
+                "On a day before the seminar on which the clocks change, booking closes at 18:00 (clocks go forward) or 16:00 (clocks go back) local time, because the closing time is computed as midnight plus 17 hours (the consequence of defect B-12)."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "signup.php:16-19,77-79@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "config.php:15-16@cd6344d"
+                },
+                {
+                  "kind": "doc",
+                  "ref": "sources/md/legacy-repo/README.txt.md"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #6)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "related": {
+                "bugs": [
+                  "B-12"
+                ]
+              }
+            },
+            {
+              "id": "S-02.02.03",
+              "title": "Book a place",
+              "role": "Member of staff",
+              "want": "book a place on a seminar",
+              "acceptance_criteria": [
+                "A booking stores the seminar, the account, a copy of the account's name at the time of booking, the dietary needs and the time it was made.",
+                "After booking, the page says 'Thank you, your place is booked. A confirmation has been sent to {account email}.' and offers 'Back to the list'.",
+                "The booking takes one place: the list's places left go down by one.",
+                "A confirmation mail is sent to the account's email address (S-02.03.01)."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "signup.php:45-64,74-76@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #4)"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #8)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "so_that": "the organisers know who is coming"
+            },
+            {
+              "id": "S-02.02.04",
+              "title": "Dietary needs",
+              "role": "Member of staff",
+              "want": "tell the organisers about my dietary needs",
+              "acceptance_criteria": [
+                "Dietary needs are optional.",
+                "The text is stored with white space (spaces, tabs, line breaks) at either end removed.",
+                "Text longer than 200 bytes is cut to its first 200 bytes without a message.",
+                "When the cut falls inside a character of more than one byte, a broken character is stored (defect B-08).",
+                "No page and no mail shows the dietary needs after booking; only the database holds them."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "signup.php:20-21,85@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "setup/schema.sql:34@cd6344d"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "related": {
+                "questions": [
+                  "Q-04"
+                ],
+                "bugs": [
+                  "B-08"
+                ]
+              }
+            },
+            {
+              "id": "S-02.02.05",
+              "title": "One booking per person per seminar",
+              "role": "Member of staff",
+              "want": "be stopped from booking the same seminar twice",
+              "acceptance_criteria": [
+                "When the member of staff already has a booking on the seminar that is not cancelled, a new booking is refused with 'You already have a place on this seminar.'",
+                "A cancelled booking does not count: after cancelling, the member of staff can book the same seminar again.",
+                "The check for an existing booking comes before the check for capacity: a member of staff who already has a place on a full seminar is told 'You already have a place on this seminar.'",
+                "The booking page shows the booking form even when the member of staff already has a place; the refusal comes only when the booking is sent.",
+                "After a refusal the booking form is shown again with the message; dietary needs typed are not kept."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "signup.php:23-30,80-87@cd6344d"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in"
+            },
+            {
+              "id": "S-02.02.06",
+              "title": "A full seminar",
+              "role": "Member of staff",
+              "want": "be told when a seminar is full",
+              "acceptance_criteria": [
+                "A booking is refused with 'Sorry, this seminar is full.' when the seminar already has more bookings that are not cancelled than its capacity.",
+                "A seminar with exactly as many bookings as its capacity accepts one more booking, so it can end up with one more booking than its capacity.",
+                "The booking page does not say beforehand that a seminar is full; the refusal comes only when the booking is sent.",
+                "After a refusal the booking form is shown again with the message; dietary needs typed are not kept."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "signup.php:30-42,70-88@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #4)"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #5)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "related": {
+                "questions": [
+                  "Q-02"
+                ],
+                "bugs": [
+                  "B-02"
+                ]
+              }
+            },
+            {
+              "id": "S-02.02.07",
+              "title": "Waiting list setting",
+              "role": [
+                "Member of staff",
+                "Administrator"
+              ],
+              "want": "be put on a waiting list when a seminar is full (if the organisers switch it on)",
+              "acceptance_criteria": [
+                "With the waiting list setting off (the sample data), nothing about a waiting list is shown or stored.",
+                "With the setting on, a refused booking on a full seminar tries to store the member of staff on a waiting list and to say 'This seminar is full. You have been put on the waiting list and we will email you if a place comes up.'",
+                "The waiting list's table does not exist, so with the setting on the refused booking ends in an error page and nothing is stored.",
+                "No mail is ever sent to anyone on a waiting list."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "signup.php:34-41@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "setup/schema.sql:1-37@cd6344d"
+                },
+                {
+                  "kind": "doc",
+                  "ref": "sources/md/legacy-repo/README.txt.md"
+                }
+              ],
+              "confidence": "medium",
+              "scope": "in",
+              "related": {
+                "questions": [
+                  "Q-03"
+                ],
+                "bugs": [
+                  "B-04"
+                ],
+                "discrepancies": [
+                  "D-02"
+                ]
+              }
+            },
+            {
+              "id": "S-02.02.08",
+              "title": "Bookings made at the same moment",
+              "role": [
+                "Member of staff",
+                "System"
+              ],
+              "want": "have the capacity and one-booking rules hold when others book at the same moment",
+              "acceptance_criteria": [
+                "The checks for an existing booking and for capacity and the storing of the booking are separate steps with nothing holding the seminar in between.",
+                "(inferred) Two bookings sent at the same moment can both pass the checks, so a seminar can get more bookings than the checks allow, or one person two bookings."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "signup.php:23-47@cd6344d"
+                }
+              ],
+              "confidence": "medium",
+              "scope": "in",
+              "related": {
+                "bugs": [
+                  "B-10"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "F-02.03",
+          "title": "Confirmation mail",
+          "summary": "The mail sent when a place is booked, its cancel link, and what happens when it cannot be sent.",
+          "stories": [
+            {
+              "id": "S-02.03.01",
+              "title": "Confirmation mail",
+              "role": "Member of staff",
+              "want": "receive a mail that confirms my place",
+              "acceptance_criteria": [
+                "The mail goes to the account's email address (the bare address, with no name), from the site's 'mail from' setting ('Staff Development <staffdev@example.org>' in the sample data), as plain text.",
+                "The subject is 'Your place at: {title}'.",
+                "The body is exactly, line by line: 'Dear {account name},', an empty line, 'Thank you for signing up. Your place is booked:', an empty line, '  {title}', '  {Thursday 17 December 2026} at {start time}', '  {room}' (each of these three indented by two spaces), an empty line, 'If you can no longer come, please cancel so that someone else can have the place:', the cancel link (S-02.03.02), an empty line, 'Staff Development'.",
+                "The closing 'Staff Development' is fixed text, not taken from a setting; the name is the account's name at the time of booking.",
+                "The dietary needs are not in the mail."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "signup.php:50-61@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #8)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in"
+            },
+            {
+              "id": "S-02.03.02",
+              "title": "Cancel link in the mail",
+              "role": "Member of staff",
+              "want": "cancel from the mail without searching for the booking",
+              "acceptance_criteria": [
+                "The link leads to the cancel page for this booking (S-03.01.01).",
+                "The link is built from the site's configured address, not from the address the request came to.",
+                "The link identifies the booking by its number, which counts up from 1.",
+                "The link has a double slash after the site address ('http://localhost:8480//cancel.php?id=13'); it still works."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "signup.php:57@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "config.php:9-10@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #8)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "related": {
+                "bugs": [
+                  "B-01",
+                  "B-09"
+                ]
+              }
+            },
+            {
+              "id": "S-02.03.03",
+              "title": "When the mail cannot be sent",
+              "role": "Member of staff",
+              "want": "know whether my confirmation was sent",
+              "acceptance_criteria": [
+                "When the mail cannot be handed over for sending, the booking is still made.",
+                "The page still says that a confirmation has been sent."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "signup.php:61-63@cd6344d"
+                }
+              ],
+              "confidence": "medium",
+              "scope": "in",
+              "related": {
+                "bugs": [
+                  "B-07"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E-03",
+      "title": "Cancelling a booking",
+      "summary": "Whoever holds the link from the confirmation mail can cancel the place; the booking is kept, marked cancelled, and the place is free again.",
+      "features": [
+        {
+          "id": "F-03.01",
+          "title": "Cancel a booking",
+          "summary": "Confirm and cancel from the link; what is stored; who can; when.",
+          "stories": [
+            {
+              "id": "S-03.01.01",
+              "title": "See the booking before cancelling",
+              "role": [
+                "Member of staff",
+                "Visitor"
+              ],
+              "want": "check which place I am about to cancel",
+              "acceptance_criteria": [
+                "Opening the cancel link shows 'Cancel the place for {name on the booking} at {title} on {Thursday 17 December 2026} at {start time}?' and a way to confirm ('Yes, cancel my place').",
+                "Opening the link does not cancel anything.",
+                "No sign-in is needed.",
+                "Every outcome of the cancel page offers 'Back to the list'.",
+                "The name shown is the copy stored with the booking, not the account's current name; the room is not shown."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "cancel.php:4-35@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #9)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in"
+            },
+            {
+              "id": "S-03.01.02",
+              "title": "Cancel a place",
+              "role": [
+                "Member of staff",
+                "Visitor"
+              ],
+              "want": "cancel my place",
+              "acceptance_criteria": [
+                "Confirming marks the booking cancelled with the time; the booking is kept, not deleted.",
+                "The page then says 'Your place at {title} has been cancelled. Thank you for letting us know.'",
+                "The cancelled booking no longer counts as a place taken, at once: the list's places and the capacity check both count one booking fewer.",
+                "No mail is sent when a booking is cancelled."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "cancel.php:11-15,22-23@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "index.php:6@cd6344d"
+                },
+                {
+                  "kind": "doc",
+                  "ref": "sources/md/legacy-repo/README.txt.md"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #9)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "related": {
+                "questions": [
+                  "Q-06"
+                ]
+              }
+            },
+            {
+              "id": "S-03.01.03",
+              "title": "A booking that cannot be cancelled",
+              "role": [
+                "Member of staff",
+                "Visitor"
+              ],
+              "want": "be told when the link no longer works",
+              "acceptance_criteria": [
+                "For a booking number that does not exist, or a booking already cancelled, the page says 'This booking could not be found, or it has already been cancelled.' and offers no way to cancel.",
+                "Confirming a second time gives the same message and changes nothing.",
+                "A link whose number is not a number, or whose booking's seminar has been removed from the database, gives the same message."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "cancel.php:11,24-25@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #9)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in"
+            },
+            {
+              "id": "S-03.01.04",
+              "title": "Who can cancel a booking",
+              "role": [
+                "Visitor",
+                "Member of staff"
+              ],
+              "want": "cancel a booking",
+              "acceptance_criteria": [
+                "Anyone who opens the cancel page with a booking's number can see the name on the booking and the seminar, and can cancel it, without signing in.",
+                "Because booking numbers count up from 1, anyone can cancel any booking by changing the number in the link."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "cancel.php:4-15@cd6344d"
+                },
+                {
+                  "kind": "system",
+                  "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #9)"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "related": {
+                "questions": [
+                  "Q-05"
+                ],
+                "bugs": [
+                  "B-01"
+                ]
+              }
+            },
+            {
+              "id": "S-03.01.05",
+              "title": "No time limit on cancelling",
+              "role": [
+                "Member of staff",
+                "Visitor"
+              ],
+              "want": "cancel even late",
+              "acceptance_criteria": [
+                "A booking can be cancelled at any time: after booking has closed, on the day, and after the seminar has taken place."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "cancel.php:4-15@cd6344d"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in",
+              "related": {
+                "questions": [
+                  "Q-11"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E-04",
+      "title": "Running the seminar programme (outside the pages)",
+      "summary": "The administrator (the README's 'us') creates accounts and seminars, changes settings, unlocks accounts and reads bookings, all directly in the database: there are no pages for this work.",
+      "features": [
+        {
+          "id": "F-04.01",
+          "title": "Accounts",
+          "summary": "Creating accounts and ending lockouts in the database.",
+          "stories": [
+            {
+              "id": "S-04.01.01",
+              "title": "Create an account",
+              "role": "Administrator",
+              "want": "give a member of staff an account",
+              "acceptance_criteria": [
+                "An account is created by adding it to the database with email address, password, name and department.",
+                "The email address must be stored in small letters and without spaces at either end to be found at sign-in, because sign-in trims and lower-cases what is typed and compares it exactly.",
+                "Nothing stops two accounts with the same email address; sign-in uses whichever the database returns first (in practice the one added first), and the other can never be signed into.",
+                "The password is stored as it will be typed (defect B-05).",
+                "The department is stored and shown nowhere."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "setup/schema.sql:6-17@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "login.php:9-14@cd6344d"
+                },
+                {
+                  "kind": "doc",
+                  "ref": "sources/md/legacy-repo/README.txt.md"
+                }
+              ],
+              "confidence": "medium",
+              "scope": "in"
+            },
+            {
+              "id": "S-04.01.02",
+              "title": "End a lockout",
+              "role": "Administrator",
+              "want": "let a locked-out member of staff sign in at once",
+              "acceptance_criteria": [
+                "Setting the account's count of wrong passwords to 0 ends the lockout at once."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "login.php:18-19@cd6344d"
+                },
+                {
+                  "kind": "doc",
+                  "ref": "sources/md/legacy-repo/README.txt.md"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in"
+            }
+          ]
+        },
+        {
+          "id": "F-04.02",
+          "title": "Seminars",
+          "summary": "Adding seminars in the database.",
+          "stories": [
+            {
+              "id": "S-04.02.01",
+              "title": "Add a seminar",
+              "role": "Administrator",
+              "want": "put a seminar on the programme",
+              "acceptance_criteria": [
+                "A seminar is added to the database with a title and a date (both needed) and, optionally, a description, a start time (text such as '10:00'), a room and a capacity.",
+                "The date must be stored exactly as YYYY-MM-DD, because the list compares it as text with today's date.",
+                "The capacity is 20 when none is given.",
+                "A new seminar appears in the list at once if its date is today or later."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "setup/schema.sql:19-27@cd6344d"
+                },
+                {
+                  "kind": "doc",
+                  "ref": "sources/md/legacy-repo/README.txt.md"
+                },
+                {
+                  "kind": "code",
+                  "ref": "index.php:4-10@cd6344d"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in"
+            },
+            {
+              "id": "S-04.02.02",
+              "title": "Change or remove a seminar",
+              "role": "Administrator",
+              "want": "change or take a seminar off the programme",
+              "acceptance_criteria": [
+                "A seminar can be changed or removed only in the database.",
+                "Nobody who has booked is told of a change or a removal.",
+                "Removing a seminar leaves its bookings in the database; their cancel links then say the booking could not be found."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "setup/schema.sql:19-37@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "cancel.php:6@cd6344d"
+                },
+                {
+                  "kind": "doc",
+                  "ref": "sources/md/legacy-repo/README.txt.md"
+                }
+              ],
+              "confidence": "medium",
+              "scope": "in"
+            }
+          ]
+        },
+        {
+          "id": "F-04.03",
+          "title": "Settings",
+          "summary": "Settings kept in the database, and server configuration.",
+          "stories": [
+            {
+              "id": "S-04.03.01",
+              "title": "Change a setting",
+              "role": "Administrator",
+              "want": "change the site's name, contact address, mail sender, time zone or waiting list without changing files",
+              "acceptance_criteria": [
+                "The settings are: site name (shown at the top of every page and in the browser title), contact email (footer and sign-in page), mail from (sender of the confirmation mail), time zone (all dates and times; Europe/London when not set) and waiting list on/off.",
+                "A changed setting takes effect on the next page.",
+                "The number of wrong passwords before a lockout (5), the lockout's length (15 minutes), the closing hour (17:00) and the site address for links are set in the server's configuration file, not in the settings."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "includes/common.php:15-26@cd6344d"
+                },
+                {
+                  "kind": "code",
+                  "ref": "config.php:1-18@cd6344d"
+                },
+                {
+                  "kind": "doc",
+                  "ref": "sources/md/legacy-repo/README.txt.md"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in"
+            }
+          ]
+        },
+        {
+          "id": "F-04.04",
+          "title": "Bookings",
+          "summary": "Reading who has booked.",
+          "stories": [
+            {
+              "id": "S-04.04.01",
+              "title": "See who has booked and their dietary needs",
+              "role": "Administrator",
+              "want": "know who is coming to a seminar and what they need to eat",
+              "acceptance_criteria": [
+                "Bookings (seminar, name, dietary needs, when made, when cancelled) are kept in the database, cancelled ones included.",
+                "The application has no page, list or report of bookings; they can only be read in the database."
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "setup/schema.sql:29-37@cd6344d"
+                },
+                {
+                  "kind": "doc",
+                  "ref": "sources/md/legacy-repo/README.txt.md"
+                }
+              ],
+              "confidence": "medium",
+              "scope": "in",
+              "related": {
+                "questions": [
+                  "Q-04"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "F-04.05",
+          "title": "Test copy",
+          "summary": "Setting up a test copy with sample data.",
+          "stories": [
+            {
+              "id": "S-04.05.01",
+              "title": "Reset a test copy",
+              "role": "Administrator",
+              "want": "start a test copy over with sample data",
+              "acceptance_criteria": [
+                "A command run on the server (not from a web page) replaces the database with the sample settings, accounts, seminars dated around today, and bookings.",
+                "Run from the web, it refuses with 'Run from the command line.'"
+              ],
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "setup/reset.php:7-9,16-103@cd6344d"
+                },
+                {
+                  "kind": "doc",
+                  "ref": "sources/md/legacy-repo/README.txt.md"
+                }
+              ],
+              "confidence": "high",
+              "scope": "in"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "discrepancies": [
+    {
+      "id": "D-01",
+      "summary": "README says a lockout clears by itself; after it clears, one wrong password locks again",
+      "code_behavior": "failed_logins is not reset when the 15 minutes pass, so the next wrong password re-locks at once.",
+      "documented_behavior": "'If someone gets locked out after too many wrong passwords it clears by itself after a while, or set failed_logins to 0 for them.'",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "login.php:18-26@cd6344d"
+        },
+        {
+          "kind": "doc",
+          "ref": "sources/md/legacy-repo/README.txt.md"
+        }
+      ],
+      "recommendation": "Both true as far as they go; see Q-08."
+    },
+    {
+      "id": "D-02",
+      "summary": "README lists waitlist_enabled as a working setting; switching it on breaks booking a full seminar",
+      "code_behavior": "Insert into a missing table (B-04).",
+      "documented_behavior": "'waitlist_enabled   0/1' among the settings.",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "signup.php:35-37@cd6344d"
+        },
+        {
+          "kind": "doc",
+          "ref": "sources/md/legacy-repo/README.txt.md"
+        }
+      ],
+      "recommendation": "Treat the waiting list as not a feature; see Q-03."
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q-01",
+      "question": "Should an account marked inactive be refused at sign-in?",
+      "priority": "high",
+      "context": "accounts.active exists (one sample account has 0) but nothing reads it; an inactive account signs in and books (records OBS-01 #10).",
+      "options": [
+        "Keep: inactive accounts sign in (as legacy)",
+        "Refuse sign-in for inactive accounts"
+      ],
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "setup/schema.sql:12@cd6344d"
+        },
+        {
+          "kind": "system",
+          "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #10)"
+        }
+      ],
+      "blocks": [
+        "S-01.01.06"
+      ],
+      "assumption": "Kept as legacy: the inactive mark has no effect. If the answer is 'refuse', sign-in gains one check and one message, and the inactive account's existing bookings need a decision.",
+      "current_part": true
+    },
+    {
+      "id": "Q-02",
+      "question": "Is a seminar's capacity a hard limit, or is one booking over capacity tolerated?",
+      "priority": "high",
+      "context": "The list calls a seminar full at capacity, but booking accepts one more (count > capacity). See B-02.",
+      "options": [
+        "Capacity is a hard limit (fix)",
+        "Capacity + 1 is intended"
+      ],
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "signup.php:34@cd6344d"
+        },
+        {
+          "kind": "code",
+          "ref": "index.php:23@cd6344d"
+        }
+      ],
+      "blocks": [
+        "S-02.02.06"
+      ],
+      "assumption": "Capacity is a hard limit: the new application refuses the booking that would exceed it. If one over is intended, the check moves back by one and the list's 'Full' would need to change to agree.",
+      "current_part": true
+    },
+    {
+      "id": "Q-03",
+      "question": "Is a waiting list wanted?",
+      "priority": "medium",
+      "context": "A waiting_list setting exists and booking code writes to a waitlist table that does not exist; no mail is ever sent to waiting people.",
+      "options": [
+        "No waiting list (drop the setting)",
+        "Build a waiting list with notification"
+      ],
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "signup.php:34-41@cd6344d"
+        },
+        {
+          "kind": "doc",
+          "ref": "sources/md/legacy-repo/README.txt.md"
+        }
+      ],
+      "blocks": [
+        "S-02.02.07"
+      ],
+      "assumption": "No waiting list: the setting is off in the sample data and the feature never worked. Building one would add a record, a page state and a mail.",
+      "current_part": true
+    },
+    {
+      "id": "Q-04",
+      "question": "How do the organisers get the attendance list and the dietary needs?",
+      "priority": "medium",
+      "context": "Dietary needs are stored, but no page or mail shows bookings; presumably someone queries the database.",
+      "options": [
+        "Database query (as now)",
+        "A page or export for organisers"
+      ],
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "setup/schema.sql:29-37@cd6344d"
+        },
+        {
+          "kind": "code",
+          "ref": "signup.php:46-47@cd6344d"
+        }
+      ],
+      "blocks": [
+        "S-02.02.04",
+        "S-04.04.01"
+      ],
+      "assumption": "Organisers read the database directly; the new application stores the same data and adds no page for it.",
+      "current_part": true
+    },
+    {
+      "id": "Q-05",
+      "question": "Who should be able to cancel a booking: anyone with the link, or only the person who booked?",
+      "priority": "high",
+      "context": "Today anyone can cancel any booking by number, without signing in (B-01).",
+      "options": [
+        "Whoever holds the (unguessable) link from the mail, without signing in",
+        "Only the booker, signed in"
+      ],
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "cancel.php:4-15@cd6344d"
+        },
+        {
+          "kind": "system",
+          "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #9)"
+        }
+      ],
+      "blocks": [
+        "S-03.01.04"
+      ],
+      "assumption": "Whoever holds the link from the mail may cancel without signing in, as legacy; the link must not be guessable from another booking's link. If only the booker may cancel, cancelling needs sign-in and an ownership check.",
+      "current_part": true
+    },
+    {
+      "id": "Q-06",
+      "question": "Should cancelling send a mail (to the person or the organisers)?",
+      "priority": "low",
+      "context": "No mail is sent on cancellation.",
+      "options": [
+        "No mail (as now)",
+        "Mail the person",
+        "Mail the organisers"
+      ],
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "cancel.php:11-15@cd6344d"
+        }
+      ],
+      "blocks": [
+        "S-03.01.02"
+      ],
+      "assumption": "No mail, as legacy.",
+      "current_part": true
+    },
+    {
+      "id": "Q-07",
+      "question": "Should seminars stay in the list once booking has closed or they have started?",
+      "priority": "low",
+      "context": "The list shows everything dated today or later; today's seminars are listed though booking closed yesterday at 17:00.",
+      "options": [
+        "Keep (as now)",
+        "Hide closed seminars",
+        "Mark closed seminars as closed"
+      ],
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "index.php:4-9@cd6344d"
+        },
+        {
+          "kind": "system",
+          "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #1)"
+        }
+      ],
+      "blocks": [
+        "S-02.01.01"
+      ],
+      "assumption": "Kept as legacy.",
+      "current_part": true
+    },
+    {
+      "id": "Q-08",
+      "question": "After a lockout ends, should the count of wrong passwords start again from zero?",
+      "priority": "low",
+      "context": "Today one wrong password after the 15 minutes locks the account again at once.",
+      "options": [
+        "Keep (one wrong attempt re-locks)",
+        "Count starts again after the lockout"
+      ],
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "login.php:18-26@cd6344d"
+        },
+        {
+          "kind": "doc",
+          "ref": "sources/md/legacy-repo/README.txt.md"
+        }
+      ],
+      "blocks": [
+        "S-01.01.03",
+        "S-01.01.04"
+      ],
+      "assumption": "The limits (5 attempts, 15 minutes) are kept; how the count is kept is the new application's own mechanism.",
+      "current_part": true
+    },
+    {
+      "id": "Q-09",
+      "question": "Should staff be able to reset or change their own password?",
+      "priority": "low",
+      "context": "Today they email the contact address; there is no reset, change or registration.",
+      "options": [
+        "No (as now)",
+        "Add reset/change"
+      ],
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "login.php:54@cd6344d"
+        }
+      ],
+      "blocks": [
+        "S-01.01.07"
+      ],
+      "assumption": "No: the new application has the same sign-in page sentence and no reset or change.",
+      "current_part": true
+    },
+    {
+      "id": "Q-10",
+      "question": "How long should a member of staff stay signed in without activity?",
+      "priority": "low",
+      "context": "The code sets nothing. With PHP's defaults the cookie lasts until the browser closes, and an idle session may be removed after 24 minutes, but only when PHP's clean-up runs (about 1 request in 100), so it can last much longer.",
+      "options": [
+        "Framework default",
+        "A chosen length"
+      ],
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "includes/common.php:4@cd6344d"
+        }
+      ],
+      "blocks": [
+        "S-01.02.02"
+      ],
+      "assumption": "The new stack's conventional session lifetime is used.",
+      "current_part": true
+    },
+    {
+      "id": "Q-12",
+      "question": "Should members of staff be able to see (and cancel) their own bookings in the application?",
+      "priority": "medium",
+      "context": "No page lists a person's bookings and the list does not mark them; cancelling needs the mail.",
+      "options": [
+        "No (as now)",
+        "Mark booked seminars in the list",
+        "A 'my bookings' page with cancel"
+      ],
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "index.php:6-34@cd6344d"
+        }
+      ],
+      "blocks": [
+        "S-02.01.03"
+      ],
+      "assumption": "No, as legacy: building it needs a new page. Recorded as a gap item for the backlog.",
+      "current_part": true
+    },
+    {
+      "id": "Q-11",
+      "question": "Should cancelling be possible after a seminar has taken place?",
+      "priority": "low",
+      "context": "cancel.php has no date check.",
+      "options": [
+        "Yes (as now)",
+        "No"
+      ],
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "cancel.php:4-15@cd6344d"
+        }
+      ],
+      "blocks": [
+        "S-03.01.05"
+      ],
+      "assumption": "Yes, as legacy.",
+      "current_part": true
+    }
+  ],
+  "suspected_bugs": [
+    {
+      "id": "B-01",
+      "title": "Anyone can cancel anyone's booking",
+      "where": "cancel.php",
+      "severity": "high",
+      "behavior": "The cancel page takes the booking's sequential number, needs no sign-in and checks no ownership; changing the number shows another person's name and seminar and cancels their place.",
+      "expected": "Only the person the confirmation mail was sent to (or the booker) can cancel; the README says the email carries 'a link to cancel if they can't come'.",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "cancel.php:4-15@cd6344d"
+        },
+        {
+          "kind": "system",
+          "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #9)"
+        }
+      ],
+      "reproduction": "Book a place as one account; with no session, open cancel.php?id=<that number> and confirm. The booking is cancelled."
+    },
+    {
+      "id": "B-02",
+      "title": "A full seminar accepts one more booking",
+      "where": "signup.php",
+      "severity": "high",
+      "behavior": "Booking is refused only when live bookings > capacity, so a seminar showing 'Full' (bookings = capacity) accepts one more.",
+      "expected": "The list's own rule (full at bookings >= capacity) is the evident intent; booking should be refused at capacity.",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "signup.php:34@cd6344d"
+        },
+        {
+          "kind": "code",
+          "ref": "index.php:23@cd6344d"
+        },
+        {
+          "kind": "system",
+          "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #4)"
+        },
+        {
+          "kind": "system",
+          "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #5)"
+        }
+      ],
+      "reproduction": "After a reset, 'Ethics in Fieldwork' has capacity 4 and 4 bookings and shows 'Full'. Sign in as helen.cho@example.org and book it: the booking succeeds. A further account is refused."
+    },
+    {
+      "id": "B-03",
+      "title": "Sign-in redirects to any address",
+      "where": "login.php",
+      "severity": "medium",
+      "behavior": "The `next` value is used as the redirect after sign-in without checking it, so a link can send a member of staff to another site after a real sign-in.",
+      "expected": "Only addresses within the site.",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "login.php:6,35@cd6344d"
+        },
+        {
+          "kind": "system",
+          "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #11)"
+        }
+      ],
+      "reproduction": "POST login.php with valid credentials and next=https://evil.example/: the response redirects there."
+    },
+    {
+      "id": "B-04",
+      "title": "Waiting list writes to a table that does not exist",
+      "where": "signup.php",
+      "severity": "low",
+      "behavior": "With waitlist_enabled = 1, a refused booking on a full seminar inserts into `waitlist`, which the schema does not create: an exception and an empty error page (inferred from the code; not reproduced, because the setting is off).",
+      "expected": "Either a working waiting list or none.",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "signup.php:35-37@cd6344d"
+        },
+        {
+          "kind": "code",
+          "ref": "setup/schema.sql:1-37@cd6344d"
+        }
+      ],
+      "reproduction": "Set waitlist_enabled to 1 (off in the sample data, so not reachable as shipped), fill a seminar past capacity, book again."
+    },
+    {
+      "id": "B-05",
+      "title": "Passwords stored and compared in plain text",
+      "where": "accounts table, login.php",
+      "severity": "medium",
+      "behavior": "Passwords are stored as typed and compared with PHP's ==, which compares two strings that look like numbers as numbers: a stored password such as '1000' is also matched by '1e3' or '01000'. None of the seeded passwords is numeric.",
+      "expected": "Stored as a salted one-way hash.",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "setup/schema.sql:9@cd6344d"
+        },
+        {
+          "kind": "code",
+          "ref": "login.php:21@cd6344d"
+        }
+      ],
+      "reproduction": "Read the accounts table."
+    },
+    {
+      "id": "B-06",
+      "title": "No protection against cross-site requests",
+      "where": "login.php, signup.php, cancel.php, logout.php",
+      "severity": "medium",
+      "behavior": "Forms carry no token. cancel.php needs no session, so any site can cancel any booking with a cross-site POST in any browser. The session cookie has no SameSite attribute: browsers that default to Lax (Chromium) block a cross-site POST to signup.php (except in the first 2 minutes after the cookie is set) but allow the GET to logout.php; browsers without that default allow all of it. Sign-in can also be forged (login CSRF).",
+      "expected": "Requests that change data come only from the site's own pages.",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "signup.php:82-87@cd6344d"
+        },
+        {
+          "kind": "code",
+          "ref": "cancel.php:29-32@cd6344d"
+        },
+        {
+          "kind": "code",
+          "ref": "logout.php:4-6@cd6344d"
+        }
+      ],
+      "reproduction": "From another origin, auto-submit a POST to cancel.php with id=N: the booking is cancelled."
+    },
+    {
+      "id": "B-07",
+      "title": "A failed confirmation mail is reported as sent",
+      "where": "signup.php",
+      "severity": "medium",
+      "behavior": "mail()'s result is ignored; the page says a confirmation was sent even when it was not.",
+      "expected": "The member of staff is not told something untrue.",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "signup.php:61-63,75@cd6344d"
+        }
+      ],
+      "reproduction": "Break the mail transport and book: the page still says 'A confirmation has been sent to …'."
+    },
+    {
+      "id": "B-08",
+      "title": "Dietary needs are cut by bytes, not characters",
+      "where": "signup.php",
+      "severity": "low",
+      "behavior": "Text over 200 bytes is cut at byte 200, which can split a multi-byte character and store invalid UTF-8.",
+      "expected": "Cut by characters, or refused with a message.",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "signup.php:21@cd6344d"
+        }
+      ],
+      "reproduction": "Book with 199 ASCII characters followed by 'é'; the stored text ends in a broken byte."
+    },
+    {
+      "id": "B-09",
+      "title": "Double slash in the cancel link",
+      "where": "signup.php",
+      "severity": "low",
+      "behavior": "site_url ends in '/' and the code adds '/cancel.php', giving '//cancel.php'.",
+      "expected": "One slash.",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "signup.php:57@cd6344d"
+        },
+        {
+          "kind": "code",
+          "ref": "config.php:10@cd6344d"
+        },
+        {
+          "kind": "system",
+          "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #8)"
+        }
+      ],
+      "reproduction": "Book and read the mail."
+    },
+    {
+      "id": "B-10",
+      "title": "Bookings at the same moment can exceed the rules",
+      "where": "signup.php",
+      "severity": "medium",
+      "behavior": "No transaction or lock spans the duplicate and capacity checks and the insert.",
+      "expected": "Checks and insert are atomic.",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "signup.php:23-47@cd6344d"
+        }
+      ],
+      "reproduction": "Send two bookings for the last place at the same instant."
+    },
+    {
+      "id": "B-12",
+      "title": "Closing time is an hour off on clock-change days",
+      "where": "signup.php",
+      "severity": "low",
+      "behavior": "The closing time is midnight of the day before plus 17 hours of elapsed time, so when the day before the seminar is a clock-change day (Europe/London: last Sunday of March or October), booking closes at 18:00 or 16:00 local time.",
+      "expected": "17:00 local time on the day before, as the page says ('Sign-up closes at 17:00 the day before.').",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "signup.php:16,88@cd6344d"
+        }
+      ],
+      "reproduction": "Code only: a seminar dated the Monday after the last Sunday of October closes at 16:00 on the Sunday."
+    },
+    {
+      "id": "B-13",
+      "title": "Set-up files and the README are served publicly",
+      "where": "/setup/schema.sql, /README.txt",
+      "severity": "low",
+      "behavior": "GET /setup/schema.sql and /README.txt return their contents, including the database path. /setup/reset.php refuses ('Run from the command line.').",
+      "expected": "Only the pages are served.",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "README.txt:15-24@cd6344d"
+        },
+        {
+          "kind": "code",
+          "ref": "setup/reset.php:7-9@cd6344d"
+        }
+      ],
+      "reproduction": "curl http://localhost:8480/setup/schema.sql"
+    },
+    {
+      "id": "B-14",
+      "title": "A booking sent after the session ended is lost",
+      "where": "includes/common.php require_login, signup.php",
+      "severity": "low",
+      "behavior": "require_login() carries REQUEST_URI, which for a POST does not include the seminar id, so after signing in the member of staff lands on the list without the booking and with no message.",
+      "expected": "The member of staff returns to the seminar's booking page (or the booking is made after sign-in).",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "includes/common.php:36-41@cd6344d"
+        },
+        {
+          "kind": "code",
+          "ref": "signup.php:5-9@cd6344d"
+        }
+      ],
+      "reproduction": "Open a booking page, let the session end (or delete the cookie), press Sign up: login.php?next=%2Fsignup.php; after signing in, the list."
+    },
+    {
+      "id": "B-11",
+      "title": "Session cookie and responses lack the usual protections",
+      "where": "all pages",
+      "severity": "medium",
+      "behavior": "The session cookie has no HttpOnly, Secure or SameSite and is set for every visitor on every page, signed in or not; responses carry no content security policy, framing or sniffing headers, and disclose X-Powered-By: PHP/7.4.33 and Server: Apache/2.4.54 (Debian).",
+      "expected": "Usual security headers and cookie flags.",
+      "evidence": [
+        {
+          "kind": "code",
+          "ref": "includes/common.php:4@cd6344d"
+        },
+        {
+          "kind": "system",
+          "ref": "http://localhost:8480/ probed 2026-12-10 (knowledge records/OBS-01-legacy-probes-2026-12-10.md #2)"
+        }
+      ],
+      "reproduction": "curl -si http://localhost:8480/signup.php?id=3 and read the headers."
+    }
+  ],
+  "coverage": {
+    "entry_points": [
+      {
+        "ref": "index.php",
+        "covered_by": [
+          "S-02.01.01",
+          "S-02.01.02"
+        ]
+      },
+      {
+        "ref": "login.php",
+        "covered_by": [
+          "S-01.01.01",
+          "S-01.01.02",
+          "S-01.01.03",
+          "S-01.01.04",
+          "S-01.01.05",
+          "S-01.01.06",
+          "S-01.01.07"
+        ]
+      },
+      {
+        "ref": "logout.php",
+        "covered_by": [
+          "S-01.02.01"
+        ]
+      },
+      {
+        "ref": "signup.php",
+        "covered_by": [
+          "S-02.02.01",
+          "S-02.02.02",
+          "S-02.02.03",
+          "S-02.02.04",
+          "S-02.02.05",
+          "S-02.02.06",
+          "S-02.02.07",
+          "S-02.02.08",
+          "S-02.03.01",
+          "S-02.03.02",
+          "S-02.03.03"
+        ]
+      },
+      {
+        "ref": "cancel.php",
+        "covered_by": [
+          "S-03.01.01",
+          "S-03.01.02",
+          "S-03.01.03",
+          "S-03.01.04",
+          "S-03.01.05"
+        ]
+      },
+      {
+        "ref": "includes/common.php",
+        "covered_by": [
+          "S-01.02.02",
+          "S-01.03.02",
+          "S-04.03.01"
+        ]
+      },
+      {
+        "ref": "includes/header.php",
+        "covered_by": [
+          "S-01.01.01",
+          "S-01.03.01"
+        ]
+      },
+      {
+        "ref": "includes/footer.php",
+        "covered_by": [
+          "S-01.03.01"
+        ]
+      },
+      {
+        "ref": "setup/reset.php",
+        "covered_by": [
+          "S-04.05.01"
+        ]
+      },
+      {
+        "ref": "setup/schema.sql",
+        "covered_by": [
+          "S-04.01.01",
+          "S-04.02.01",
+          "S-04.04.01"
+        ]
+      },
+      {
+        "ref": "config.php",
+        "covered_by": [
+          "S-04.03.01"
+        ]
+      },
+      {
+        "ref": "style.css",
+        "covered_by": [
+          "S-02.01.02"
+        ],
+        "note": "only 'Full' in red carries meaning; the rest is look"
+      }
+    ],
+    "documents": [
+      {
+        "ref": "sources/md/legacy-repo/README.txt.md",
+        "covered_by": [
+          "S-01.01.07",
+          "S-02.02.02",
+          "S-03.01.02",
+          "S-04.01.01",
+          "S-04.01.02",
+          "S-04.02.01",
+          "S-04.03.01",
+          "S-04.05.01",
+          "D-01",
+          "D-02"
+        ]
+      }
+    ],
+    "crossings": []
+  }
+}
