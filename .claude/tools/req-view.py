@@ -8,7 +8,10 @@ Usage: req-view.py <app-checkout> <out.html> [--repo owner/name]
 
 Reads <app>/requirements/requirements.json (epics > features > stories, with
 questions, suspected bugs and discrepancies) and the Playwright specs under
-<app>/e2e/specs (to count the tests that name each story). With --repo it also
+<app>/e2e/specs and <app>/e2e/pending (to count the tests that name each story;
+pending tests are counted apart). When <app>/docs/criteria-classes.tsv exists, each
+criterion shows its class; when <app>/docs/quality-requirements.md exists, its
+QR-… rows get a tab of their own. With --repo it also
 reads the issue list with `gh` so each item links to its issue.
 
 Treat the page as private: it carries whatever the requirements carry, which
@@ -30,8 +33,10 @@ req = json.loads((app / "requirements" / "requirements.json").read_text())
 # ---- tests naming each story ------------------------------------------------
 ID = re.compile(r"\[((?:S|B|Q|D)-[\d.]+)\]")
 TEST = re.compile(r"^\s*test(?:\.describe)?\(\s*([`'\"])(.*)")
-tests = {}  # story id -> {"both": n, "legacy": n, "new": n}
-for spec in sorted((app / "e2e" / "specs").rglob("*.spec.ts")):
+tests = {}  # story id -> {"both": n, "legacy": n, "new": n, "pending": n}
+specs = sorted((app / "e2e" / "specs").rglob("*.spec.ts")) + sorted((app / "e2e" / "pending").rglob("*.spec.ts"))
+for spec in specs:
+    pending = "pending" in spec.relative_to(app / "e2e").parts[:1]
     story = None
     for line in spec.read_text(errors="replace").splitlines():
         m = TEST.match(line)
@@ -43,8 +48,10 @@ for spec in sorted((app / "e2e" / "specs").rglob("*.spec.ts")):
             story = ids[0] if ids else story
             continue
         for sid in ids or ([story] if story else []):
-            t = tests.setdefault(sid, {"both": 0, "legacy": 0, "new": 0})
-            if "@legacy-only" in title:
+            t = tests.setdefault(sid, {"both": 0, "legacy": 0, "new": 0, "pending": 0})
+            if pending:
+                t["pending"] += 1
+            elif "@legacy-only" in title:
                 t["legacy"] += 1
             elif "@new-only" in title:
                 t["new"] += 1
@@ -62,6 +69,38 @@ if repo:
         m = re.match(r"\[((?:E|F|S|B|Q|D)-[\d.]+)\]", i["title"])
         if m:
             issues.setdefault(m.group(1), (i["number"], i["state"]))  # newest wins
+
+# ---- classes of criteria (docs/criteria-classes.tsv) -----------------------------
+import csv
+classes = {}  # (story id, position) -> [(suffix, class, text)]
+cls_file = app / "docs" / "criteria-classes.tsv"
+cls_rows = list(csv.DictReader(cls_file.open(), delimiter="\t")) if cls_file.exists() else []
+for r in cls_rows:
+    m = re.match(r"(\d+)([a-z]?)$", r["criterion"])
+    if m:
+        classes.setdefault((r["story"], int(m.group(1))), []).append((m.group(2), r["class"], r["text"]))
+qr_cls = {}
+for r in cls_rows:
+    if r["story"] == "QR":
+        qr_cls.setdefault(re.sub(r"[a-z]$", "", r["criterion"]), []).append((r["criterion"][-1] if r["criterion"][-1].isalpha() else "", r["class"], r["text"]))
+
+# ---- quality requirements (docs/quality-requirements.md) --------------------------
+qrs = []
+qr_file = app / "docs" / "quality-requirements.md"
+if qr_file.exists():
+    for line in qr_file.read_text().splitlines():
+        cells = [c.strip() for c in re.split(r"(?<!\\)\s\|\s", line.strip().strip("|"))]  # a cell may hold an escaped \\|
+        if len(cells) >= 4 and re.match(r"QR-\d+$", cells[0]):
+            qrs.append(cells[:4])
+
+_crit = {(s["id"], i) for ep in req["epics"] for f in ep["features"] for s in f["stories"]
+         for i in range(1, len(s["acceptance_criteria"]) + 1)}
+_stray = sorted(k for k in classes if k not in _crit)
+if _stray:
+    print(f"warning: {len(_stray)} rows of {cls_file} match no criterion: {_stray[:5]}", file=sys.stderr)
+_unclassed = sorted(k for k in _crit if cls_rows and k not in classes)
+if _unclassed:
+    print(f"warning: {len(_unclassed)} criteria have no class: {_unclassed[:5]}", file=sys.stderr)
 
 questions = {q["id"]: q for q in req["questions"]}
 bugs = {b["id"]: b for b in req["suspected_bugs"]}
@@ -137,6 +176,8 @@ def story_html(s):
         chips.append(chip("out of scope", "out"))
     if t:
         chips.append(chip(f'{t["both"]} both', "ok") if t["both"] else "")
+        if t.get("pending"):
+            chips.append(chip(f'{t["pending"]} pending', "warn"))
         if t["legacy"] or t["new"]:
             chips.append(chip(f'{t["legacy"]} legacy-only / {t["new"]} new-only', "warn"))
     elif s["scope"] == "in":
@@ -147,7 +188,15 @@ def story_html(s):
         chips.append(chip(f"{len(bs)} legacy bug" + ("s" if len(bs) > 1 else ""), "b"))
     if s["confidence"] != "high":
         chips.append(chip(f'confidence {s["confidence"]}', "warn"))
-    ac = "".join(f"<li>{e(a)}</li>" for a in s["acceptance_criteria"])
+    def crit(i, a):
+        parts = classes.get((sid, i), [])
+        if not parts:
+            return f"<li>{e(a)}</li>"
+        if len(parts) == 1 and not parts[0][0]:
+            return f"<li>{e(a)} {chip(parts[0][1], 'c-' + parts[0][1])}</li>"
+        sub = "".join(f"<li>{e(suf)}: {e(txt)} {chip(c, 'c-' + c)}</li>" for suf, c, txt in parts)
+        return f'<li>{e(a)}<ul class="split">{sub}</ul></li>'
+    ac = "".join(crit(i, a) for i, a in enumerate(s["acceptance_criteria"], 1))
     so = f' so that {e(s["so_that"])}' if s.get("so_that") else ""
     extra = ""
     if qs:
@@ -193,6 +242,16 @@ all_d = "".join(
     f'<i>Documented:</i> {e(x["documented_behavior"])}<br><i>Recommendation:</i> {e(x["recommendation"])}</div></li>'
     for x in req["discrepancies"])
 
+def qr_html(cells):
+    qid, text, observed, test = cells
+    cl = "".join(f" {chip((suf + ': ' if suf else '') + c, 'c-' + c)}" for suf, c, _ in qr_cls.get(qid, []))
+    return (f'<li><b>{e(qid)}</b>{cl} {e(re.sub(r"[*`]", "", text))}<div class="ctx"><i>Observed:</i> {e(re.sub(r"[*`]", "", observed))}<br>'
+            f'<i>Test:</i> {e(re.sub(r"[*`]", "", test))}</div></li>')
+all_qr = "".join(qr_html(c) for c in qrs)
+from collections import Counter
+cls_count = Counter(r["class"] for r in cls_rows)
+cls_note = (" · classes: " + ", ".join(f"{k} {cls_count[k]}" for k in ["required", "convention", "gap", "leave"] if k in cls_count)) if cls_rows else ""
+
 page = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -229,14 +288,18 @@ a.iss {{ font-size:12px; color:var(--acc); text-decoration:none; margin-left:4px
 .ctx {{ color:var(--mut); font-size:13px; margin:2px 0; }} ul.opts {{ font-size:13px; }}
 ul.rel, ul.flat {{ list-style:none; padding-left:0; }} ul.rel li, ul.flat li {{ margin:6px 0; padding:6px 8px; border:1px solid var(--line); border-radius:6px; }}
 .hide {{ display:none; }}
+.chip.c-required {{ background:var(--badb); color:var(--bad); }} .chip.c-convention {{ background:var(--qb); color:var(--acc); }}
+.chip.c-gap {{ background:var(--warnb); color:var(--warn); }} .chip.c-leave {{ background:var(--card); color:var(--mut); border:1px solid var(--line); }}
+ul.split {{ list-style:none; padding-left:12px; font-size:13px; }}
 </style></head><body><main>
 <h1>Requirements tree</h1>
 <div class="meta">{e(req["system"])} · requirements generated {e(req["generated"])} · {len(req["epics"])} epics,
 {n_story} stories ({n_in} in scope, {n_tested} named by at least one end-to-end test) · {len(req["questions"])} questions ·
-{len(req["suspected_bugs"])} suspected legacy bugs · {len(req["discrepancies"])} discrepancies. Private: do not share.</div>
+{len(req["suspected_bugs"])} suspected legacy bugs · {len(req["discrepancies"])} discrepancies · {len(qrs)} quality requirements{cls_note}. Private: do not share.</div>
 <nav class="tabs">
 <button data-tab="tree" class="on">Tree</button><button data-tab="qs">Questions ({len(req["questions"])})</button>
 <button data-tab="bugs">Legacy bugs ({len(req["suspected_bugs"])})</button><button data-tab="disc">Discrepancies ({len(req["discrepancies"])})</button>
+<button data-tab="qr">Quality requirements ({len(qrs)})</button>
 </nav>
 <section id="tree">
 <div class="bar"><input type="search" id="find" placeholder="Search stories (id, title, text)">
@@ -250,11 +313,12 @@ ul.rel, ul.flat {{ list-style:none; padding-left:0; }} ul.rel li, ul.flat li {{ 
 <section id="qs" class="hide"><p class="sum">Questions for the owner, highest priority first. The context gives the builders' assumption.
 {len(loose_q)} are not tied to a story.</p><ul class="flat">{all_q}</ul></section>
 <section id="bugs" class="hide"><p class="sum">Defects the builders suspect in the legacy application, most severe first.</p><ul class="flat">{all_b}</ul></section>
+<section id="qr" class="hide"><p class="sum">Quality requirements (docs/quality-requirements.md), with their classes.</p><ul class="flat">{all_qr}</ul></section>
 <section id="disc" class="hide"><p class="sum">Where the legacy documentation or owner notes disagree with what the code does.</p><ul class="flat">{all_d}</ul></section>
 </main><script>
 const $=s=>document.querySelectorAll(s);
 $('nav.tabs button').forEach(b=>b.onclick=()=>{{$('nav.tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  ['tree','qs','bugs','disc'].forEach(id=>document.getElementById(id).classList.toggle('hide',id!==b.dataset.tab));}});
+  ['tree','qs','bugs','disc','qr'].forEach(id=>document.getElementById(id).classList.toggle('hide',id!==b.dataset.tab));}});
 function apply(){{
   const q=document.getElementById('find').value.trim().toLowerCase();
   const need=[...$('.flt')].filter(c=>c.checked).map(c=>c.value); let n=0;
