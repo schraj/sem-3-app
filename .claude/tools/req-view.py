@@ -89,9 +89,18 @@ qrs = []
 qr_file = app / "docs" / "quality-requirements.md"
 if qr_file.exists():
     for line in qr_file.read_text().splitlines():
-        cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
+        cells = [c.strip() for c in re.split(r"(?<!\\)\s\|\s", line.strip().strip("|"))]  # a cell may hold an escaped \\|
         if len(cells) >= 4 and re.match(r"QR-\d+$", cells[0]):
             qrs.append(cells[:4])
+
+_crit = {(s["id"], i) for ep in req["epics"] for f in ep["features"] for s in f["stories"]
+         for i in range(1, len(s["acceptance_criteria"]) + 1)}
+_stray = sorted(k for k in classes if k not in _crit)
+if _stray:
+    print(f"warning: {len(_stray)} rows of {cls_file} match no criterion: {_stray[:5]}", file=sys.stderr)
+_unclassed = sorted(k for k in _crit if cls_rows and k not in classes)
+if _unclassed:
+    print(f"warning: {len(_unclassed)} criteria have no class: {_unclassed[:5]}", file=sys.stderr)
 
 questions = {q["id"]: q for q in req["questions"]}
 bugs = {b["id"]: b for b in req["suspected_bugs"]}
