@@ -1,0 +1,19 @@
+name: legacy-up
+description: >
+  Starts the legacy application (PHP 7.4 on Apache, SQLite, Mailpit) on this runner, seeded with its sample data, at
+  the commit this rewrite was made from. Outputs the addresses the legacy target uses.
+outputs:
+  base-url:
+    description: The legacy application.
+    value: ${{ steps.env.outputs.base-url }}
+  mail-url:
+    description: Its mail catcher (Mailpit web UI and API).
+    value: ${{ steps.env.outputs.mail-url }}
+runs:
+  using: composite
+  steps:
+    - id: env
+      uses: schraj/seminars-legacy-env@v1
+      with:
+        legacy-repository: schraj/seminars-legacy
+        legacy-ref: cd6344d90891c11e9aa7c3d4e1a80ed7cc62a61c

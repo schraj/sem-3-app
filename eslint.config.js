@@ -1,0 +1,70 @@
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+import globals from 'globals';
+
+// The design's rules that a lint can hold (docs/system-design.md §5.5). Each is proved on code that breaks it by
+// packages/core/test/unit/lint-rules.test.ts.
+
+// S4: the current instant comes from the one clock (packages/core/src/clock.ts), never the system's or the database's.
+const clockReads = [
+  { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: 'S4: take the current instant from the injected clock, not new Date().' },
+  { selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']", message: 'S4: take the current instant from the injected clock, not Date.now().' },
+  { selector: "MemberExpression[object.name='Temporal'][property.name='Now']", message: 'S4: take the current instant from the injected clock, not Temporal.Now.' },
+  { selector: 'TemplateElement[value.raw=/\\b(now\\s*\\(|current_(timestamp|date|time)\\b|localtime(stamp)?\\b|clock_timestamp|statement_timestamp|transaction_timestamp)/i]', message: "S4: SQL must not read the database's clock; pass the instant from the injected clock." },
+];
+
+// S8: nothing reads the host, origin or forwarded headers a client sent, and the server trusts no proxy header.
+const hostReads = [
+  { selector: "MemberExpression[object.property.name='headers'][property.name=/^(host|origin|forwarded)$/i]", message: 'S8: links and redirects come from the configured site address, never the request.' },
+  { selector: "MemberExpression[object.property.name='headers'][property.value=/^(host|origin|forwarded|x-forwarded-.*)$/i]", message: 'S8: links and redirects come from the configured site address, never the request.' },
+  { selector: "CallExpression[callee.property.name=/^(get|header|getHeader)$/][arguments.0.value=/^(host|origin|forwarded|x-forwarded-.*)$/i]", message: 'S8: links and redirects come from the configured site address, never the request.' },
+  { selector: "MemberExpression[property.name=/^(hostname|host|ip|ips|subdomains)$/][object.name=/^req(uest)?$/]", message: 'S8: links and redirects come from the configured site address, never the request.' },
+  { selector: "CallExpression[callee.property.name='set'][arguments.0.value='trust proxy'][arguments.1.value!=false]", message: 'S8: the server trusts no proxy header.' },
+];
+
+// S16: configuration is read and checked in one place, so no other module can give a setting a default.
+const envReads = [
+  { selector: "MemberExpression[object.name='process'][property.name='env']", message: 'S16: read settings through loadServerConfig/loadDatabaseConfig (packages/core/src/config.ts), which allow no unsafe default.' },
+];
+
+// S1: the web layer reaches the core through its entry point only and opens no database or mail itself; the core
+// knows nothing of the web layer or its frameworks.
+const webImports = {
+  paths: [
+    { name: 'kysely', message: 'S1: the web layer reaches the database only through the core.' },
+    { name: 'pg', message: 'S1: the web layer reaches the database only through the core.' },
+    { name: 'nodemailer', message: 'S1: the web layer sends mail only through the core.' },
+  ],
+  patterns: [
+    { group: ['@sem3/core/*', '!@sem3/core/testing', '**/packages/core/**'], message: 'S1: import the core from @sem3/core, its one entry point.' },
+    { group: ['kysely/*'], message: 'S1: the web layer reaches the database only through the core.' },
+  ],
+};
+const coreImports = {
+  patterns: [
+    { group: ['react', 'react/*', 'react-dom', 'react-dom/*', 'react-router', 'react-router/*', '@react-router/*', 'express', 'express/*'], message: 'S1: the core does not know the web framework.' },
+    { group: ['@sem3/web', '@sem3/web/*', '**/apps/web/**'], message: 'S1: the core does not know the web layer.' },
+  ],
+};
+
+const app = ['packages/core/src/**/*.ts', 'apps/web/app/**/*.{ts,tsx}', 'apps/web/server/**/*.ts'];
+
+export default tseslint.config(
+  { ignores: ['**/node_modules/**', '**/build/**', '**/.react-router/**', 'reports/**', 'test-results/**', '.agentic/**', '.claude/**', 'ci/**'] },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  { languageOptions: { globals: { ...globals.node, ...globals.browser, Temporal: 'readonly' } } },
+  {
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
+  },
+  { files: app, rules: { 'no-restricted-syntax': ['error', ...clockReads, ...hostReads, ...envReads] } },
+  // The modules whose job is the thing the rule keeps elsewhere.
+  { files: ['packages/core/src/clock.ts'], rules: { 'no-restricted-syntax': ['error', ...hostReads, ...envReads] } },
+  { files: ['apps/web/server/site-request.ts'], rules: { 'no-restricted-syntax': ['error', ...clockReads, ...envReads] } },
+  { files: ['packages/core/src/config.ts', 'packages/core/src/testing.ts', 'packages/core/src/cli/db-types.ts', 'apps/web/server/main.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...clockReads, ...hostReads] } },
+  { files: ['apps/web/app/**/*.{ts,tsx}', 'apps/web/server/**/*.ts'], rules: { 'no-restricted-imports': ['error', webImports] } },
+  { files: ['packages/core/src/**/*.ts'], rules: { 'no-restricted-imports': ['error', coreImports] } },
+);

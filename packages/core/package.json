@@ -1,0 +1,27 @@
+{
+  "name": "@sem3/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "test:ci": "vitest run --reporter=default --reporter=junit --outputFile.junit=\"$JUNIT_OUTPUT\"",
+    "db:migrate": "node src/cli/db-migrate.ts",
+    "db:seed": "node src/cli/db-seed.ts",
+    "db:types": "node src/cli/db-types.ts"
+  },
+  "dependencies": {
+    "kysely": "0.29.9",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "kysely-codegen": "0.20.0",
+    "vitest": "5.1.2"
+  }
+}

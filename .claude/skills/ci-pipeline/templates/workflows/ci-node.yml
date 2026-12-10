@@ -36,19 +36,22 @@ env:
   E2E_FILE_BUDGET_S: "120"
   PARITY_EPICS: ""          # comma-separated epic ids being built (empty: all)
   PARITY_NOT_BUILT: ""      # feature/story ids recorded as not built
-  # A throwaway, test-only database credential for the service containers below: repo secret CI_DB_PASSWORD.
-  DB_PASSWORD: ${{ secrets.CI_DB_PASSWORD }}
-  DATABASE_URL: "sqlserver://localhost:1433;database=appdb;user=sa;password=${{ secrets.CI_DB_PASSWORD }};trustServerCertificate=true"
+  # LEGACY_EVERY_PR: "on"   # when legacy starts in seconds: the whole legacy suite on every pull request and push to main
+  # The PostgreSQL service container of each job accepts connections from the runner without a password (it holds
+  # only test data and lives as long as the job), so the pipeline needs no database secret.
+  DB_SERVER_URL: "postgres://postgres@localhost:5432/postgres"
+  TEST_DATABASE_URL: "postgres://postgres@localhost:5432/postgres"
+  DATABASE_URL: "postgres://postgres@localhost:5432/postgres"
 
 jobs:
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
-      mssql:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-        env: { ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "${{ secrets.CI_DB_PASSWORD }}", MSSQL_COLLATION: SQL_Latin1_General_CP1_CI_AS }
-        ports: ["1433:1433"]
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ["5432:5432"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -105,6 +108,10 @@ jobs:
             CHANGED=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | select(.status != "removed") | .filename')
             export CHANGED
           fi
+          if [ "$EVENT" = schedule ]; then    # nothing to run when main has not moved since the last scheduled pass
+            LAST=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=schedule&branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""')
+            if [ "$LAST" = "$GITHUB_SHA" ]; then export SCHEDULE_UNCHANGED=1; fi
+          fi
           node ci/e2e-plan.mjs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -122,13 +129,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
-      mssql:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-        env: { ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "${{ secrets.CI_DB_PASSWORD }}", MSSQL_COLLATION: SQL_Latin1_General_CP1_CI_AS }
-        ports: ["1433:1433"]
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ["5432:5432"]
       mail:
-        image: rnwood/smtp4dev:v3
-        ports: ["5000:80", "25:25"]
+        image: axllent/mailpit:v1.27
+        ports: ["8025:8025", "1025:1025"]
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }    # the diff since the pull request's base
@@ -182,6 +189,12 @@ jobs:
         env:
           GREP: ${{ steps.select.outputs.grep }}
           PLAYWRIGHT_JUNIT_OUTPUT_FILE: "${{ github.workspace }}/reports/e2e/junit.xml"
+      # The checks of the new application alone (e2e/checks/): few and quick, so every pull request runs them.
+      - name: browser checks of the new application
+        if: ${{ !cancelled() && steps.app.outcome == 'success' && hashFiles(format('{0}/playwright.checks.config.ts', env.E2E_DIR)) != '' }}
+        run: npx playwright test -c playwright.checks.config.ts --forbid-only --reporter list,junit
+        working-directory: ${{ env.E2E_DIR }}
+        env: { PLAYWRIGHT_JUNIT_OUTPUT_FILE: "${{ github.workspace }}/reports/e2e/checks.xml" }
       - if: ${{ !cancelled() }}
         run: node ci/time-budget.mjs reports/e2e/junit.xml
       - if: ${{ failure() && (steps.browsers.outcome == 'failure' || steps.browser-packages.outcome == 'failure' || steps.db.outcome == 'failure' || steps.app.outcome == 'failure') }}
@@ -207,13 +220,13 @@ jobs:
       fail-fast: false
       matrix: { shard: "${{ fromJSON(needs.e2e-plan.outputs.shards) }}" }   # E2E_SHARDS
     services:
-      mssql:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-        env: { ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "${{ secrets.CI_DB_PASSWORD }}", MSSQL_COLLATION: SQL_Latin1_General_CP1_CI_AS }
-        ports: ["1433:1433"]
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ["5432:5432"]
       mail:
-        image: rnwood/smtp4dev:v3
-        ports: ["5000:80", "25:25"]
+        image: axllent/mailpit:v1.27
+        ports: ["8025:8025", "1025:1025"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -270,7 +283,8 @@ jobs:
       # shard; outside the suite, so the comparison with legacy never sees them. Zero tests fails.
       - name: accessibility scan
         if: ${{ matrix.shard == 1 && hashFiles(format('{0}/playwright.checks.config.ts', env.E2E_DIR)) != '' }}
-        run: npx playwright test -c playwright.checks.config.ts --reporter list
+        run: npx playwright test -c playwright.checks.config.ts --forbid-only --reporter list,junit
+        env: { PLAYWRIGHT_JUNIT_OUTPUT_FILE: "${{ github.workspace }}/reports/e2e-full/checks.xml" }
         working-directory: ${{ env.E2E_DIR }}
       - if: ${{ !cancelled() }}
         run: node ci/time-budget.mjs reports/e2e-full/new-${{ matrix.shard }}.xml
@@ -391,8 +405,9 @@ jobs:
         if: ${{ failure() }}
         with: { name: "traces-parity-legacy-${{ matrix.shard }}", path: "${{ env.E2E_DIR }}/test-results", retention-days: 7 }
 
-  # The comparison, when the whole legacy suite ran. The new side is e2e-full's reports from this run: the new-target
-  # suite runs once per event.
+  # When the whole legacy suite ran: the reviewer's approval of every exception and pending allowance, always; the
+  # comparison when the whole new suite ran too (with tiers on, a pull request runs its tier, and the comparison runs
+  # on main). The new side is e2e-full's reports from this run: the new-target suite runs once per event.
   parity:
     needs: [e2e-plan, parity-legacy, e2e-full]
     if: ${{ !cancelled() && needs.e2e-plan.outputs.legacy == 'all' }}
@@ -404,8 +419,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { pattern: parity-legacy-*, path: reports/parity, merge-multiple: true }
       - uses: actions/download-artifact@v4
+        if: ${{ needs.e2e-plan.outputs.full == 'true' }}
         with: { pattern: junit-e2e-full-*, path: reports, merge-multiple: true }
       - name: Merge the legacy shards and the new shards
+        if: ${{ needs.e2e-plan.outputs.full == 'true' }}
         env:
           LEGACY_SHARDS: ${{ needs.e2e-plan.outputs.legacy-shards }}
           NEW_SHARDS: ${{ needs.e2e-plan.outputs.shards }}
@@ -431,6 +448,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REVIEWER_LOGINS: ${{ secrets.REVIEWER_LOGINS }}   # the secret alone: a variable can be set by more accounts
       - name: Compare legacy and new
+        if: ${{ needs.e2e-plan.outputs.full == 'true' }}
         run: |
           test -f reports/parity/legacy.xml || { echo "legacy results missing (parity-legacy: ${{ needs.parity-legacy.result }})"; exit 1; }
           test -f reports/parity/new.xml || { echo "new results missing (e2e-full: ${{ needs.e2e-full.result }})"; exit 1; }
@@ -439,8 +457,29 @@ jobs:
             --exceptions e2e/parity-exceptions.yaml --pending-allowed e2e/pending-allowed.yaml \
             --requirements requirements/requirements.json \
             --epics "$PARITY_EPICS" --exclude "$PARITY_NOT_BUILT" --summary parity-summary.md
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && needs.e2e-plan.outputs.full == 'true' }}
         run: cat parity-summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      # Without the comparison, the one rule of it that needs only the legacy reports: every test of e2e/pending/ that
+      # the legacy job ran is named by the allow-list, as parity.py compare decides it.
+      - name: Every pending test is on the allow-list
+        if: ${{ needs.e2e-plan.outputs.full != 'true' }}
+        run: |
+          uv run --quiet --with 'pyyaml>=6' python3 - <<'PY'
+          import glob, os, sys
+          sys.path.insert(0, '.agentic/skills/parity-e2e/scripts')
+          import parity
+          files = sorted(glob.glob('reports/parity/legacy-*.xml'))
+          if not files: sys.exit('no legacy results')
+          ran = {k for f in files for k in parity.read_junit(f)}
+          allowed, errs = parity.load_pending_allowed(os.path.join(os.environ['E2E_DIR'], 'e2e/pending-allowed.yaml'))
+          if errs: sys.exit('\n'.join(errs))
+          names = {str(e.get('test')) for e in allowed}
+          missing = sorted(k for k in ran if k.startswith('pending/') and k not in names)
+          if missing: sys.exit('pending tests the allow-list does not name:\n' + '\n'.join(missing))
+          print(f"{sum(k.startswith('pending/') for k in ran)} pending tests, all on the allow-list")
+          PY
+      - if: ${{ needs.e2e-plan.outputs.full != 'true' }}
+        run: echo "The new-target suite ran its tier only, so nothing is compared here; the whole suite is compared on main." >> "$GITHUB_STEP_SUMMARY"
 
   # A commit that changes the design after its approval needs an entry in docs/design-changes.md naming it and the part
   # it changes (ci/design-change-check.mjs). With the repository variable DESIGN_CLASSES_REQUIRED = on (from the end of

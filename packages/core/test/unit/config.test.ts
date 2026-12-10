@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { checkSiteUrl, ConfigError, loadDatabaseConfig, loadServerConfig } from '../../src/config.ts';
+
+const base = {
+  DATABASE_URL: 'postgres://app@db.example/app',
+  SITE_URL: 'https://seminars.example.org',
+  SMTP_HOST: 'relay.example.org',
+  SMTP_USER: 'mailer',
+  SMTP_PASS: 'a-secret-value',
+};
+
+const problems = (env: Record<string, string | undefined>) => {
+  try { loadServerConfig(env); return []; } catch (e) { if (e instanceof ConfigError) return e.problems; throw e; }
+};
+
+describe('[S16] configuration', () => {
+  it('accepts a complete configuration and takes the safe mail level by default', () => {
+    const c = loadServerConfig(base);
+    expect(c.mail.security).toBe('starttls-auth');
+    expect(c.mail.auth).toEqual({ user: 'mailer', pass: 'a-secret-value' });
+    expect(c.mail.port).toBe(587);
+    expect(c.port).toBe(3000);
+    expect(c.testRoutes).toBe(false);
+  });
+
+  for (const name of ['DATABASE_URL', 'SITE_URL', 'SMTP_HOST']) {
+    it(`refuses to start without ${name}, which has no default`, () => {
+      expect(problems({ ...base, [name]: undefined }).join('\n')).toContain(name);
+    });
+  }
+
+  it('requires credentials at the default mail level and refuses them at a weaker one', () => {
+    expect(problems({ ...base, SMTP_PASS: undefined }).join('\n')).toContain('SMTP_USER and SMTP_PASS are required');
+    expect(problems({ ...base, SMTP_SECURITY: 'none' }).join('\n')).toContain('refused');
+    expect(loadServerConfig({ ...base, SMTP_SECURITY: 'none', SMTP_USER: '', SMTP_PASS: '' }).mail.auth).toBeUndefined();
+    expect(problems({ ...base, SMTP_SECURITY: 'plain' }).join('\n')).toContain('SMTP_SECURITY must be one of');
+  });
+
+  it('enables test-only routes only when the switch is exactly on', () => {
+    expect(loadServerConfig({ ...base, TEST_ROUTES: 'on' }).testRoutes).toBe(true);
+    for (const v of ['ON', 'true', '1', 'yes', '']) expect(loadServerConfig({ ...base, TEST_ROUTES: v }).testRoutes).toBe(false);
+  });
+
+  it('never puts a value in a problem it reports [S18]', () => {
+    const all = problems({ ...base, DATABASE_URL: 'mysql://u:hunter2-secret@h/d', SMTP_SECURITY: 'none', SMTP_PORT: 'hunter3' }).join('\n');
+    expect(all).not.toContain('hunter2-secret');
+    expect(all).not.toContain('a-secret-value');
+    expect(all).not.toContain('hunter3');
+  });
+
+  it('the commands need only the database address', () => {
+    expect(loadDatabaseConfig({ DATABASE_URL: base.DATABASE_URL })).toEqual({ databaseUrl: base.DATABASE_URL });
+    expect(() => loadDatabaseConfig({})).toThrow(ConfigError);
+  });
+});
+
+describe('[S8] the site address', () => {
+  it.each(['http://localhost:3000', 'https://seminars.example.org', 'https://example.org/seminars'])('accepts %s', (v) => {
+    expect(checkSiteUrl(v)).toBeNull();
+  });
+  it.each([
+    ['https://seminars.example.org/', 'slash'],
+    ['ftp://example.org', 'http'],
+    ['https://example.org?x=1', 'query'],
+    ['https://u:p@example.org', 'password'],
+    ['https://EXAMPLE.org', 'plain form'],
+    ['seminars.example.org', 'not an address'],
+  ])('refuses %s', (v, why) => {
+    expect(checkSiteUrl(v)).toContain(why);
+  });
+});

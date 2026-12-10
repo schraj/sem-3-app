@@ -8,3 +8,6 @@ playwright-report/
 .env.*
 !.env.example
 .DS_Store
+apps/web/build/
+.react-router/
+__pycache__/

@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2024", "DOM"], "module": "ESNext", "moduleResolution": "bundler" },
+  "include": [".", "../playwright.config.ts", "../playwright.checks.config.ts"]
+}

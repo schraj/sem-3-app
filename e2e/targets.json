@@ -1,0 +1,19 @@
+{
+  "baseline": "legacy",
+  "targets": {
+    "legacy": {
+      "baseURL": "http://localhost:8480",
+      "baseURLEnv": "LEGACY_BASE_URL",
+      "driver": "legacy",
+      "reset": "",
+      "accounts": {}
+    },
+    "new": {
+      "baseURL": "http://localhost:3000",
+      "baseURLEnv": "NEW_BASE_URL",
+      "driver": "new",
+      "reset": "",
+      "accounts": {}
+    }
+  }
+}
