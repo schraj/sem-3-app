@@ -1,7 +1,9 @@
 #!/bin/sh
 # Creates the walkthrough data of docs/domain-briefing.md on a running legacy copy.
 #
-#   WALKTHROUGH_PASSWORD   the password the walkthrough accounts get (required; choose your own)
+#   WALKTHROUGH_PASSWORD   the password the walkthrough accounts get (choose your own). When it is
+#                          not set, the script asks for it on the terminal, so it appears in no
+#                          command line, log or process list.
 #   LEGACY_CONTAINER       the legacy application's container (default: sem-3-legacy-app)
 #
 # It adds, and never changes or deletes anything else:
@@ -13,10 +15,22 @@
 #   one booking    Kim on "sem-3-walk Writing for the Web" (so it is full)
 # Run it after a reset; run it twice and it refuses, so nothing is doubled.
 set -eu
-: "${WALKTHROUGH_PASSWORD:?set WALKTHROUGH_PASSWORD to the password you chose for the walkthrough accounts}"
+if [ -z "${WALKTHROUGH_PASSWORD:-}" ]; then
+    if ! { : < /dev/tty; } 2>/dev/null; then
+        echo "Set WALKTHROUGH_PASSWORD, or run this from a terminal so that it can ask." >&2
+        exit 2
+    fi
+    stty -echo < /dev/tty
+    printf 'Walkthrough password (not shown): ' > /dev/tty
+    IFS= read -r WALKTHROUGH_PASSWORD < /dev/tty || true
+    stty echo < /dev/tty
+    printf '\n' > /dev/tty
+    [ -n "$WALKTHROUGH_PASSWORD" ] || { echo "No password given." >&2; exit 2; }
+fi
+export WALKTHROUGH_PASSWORD
 LEGACY_CONTAINER="${LEGACY_CONTAINER:-sem-3-legacy-app}"
 
-docker exec -i -e WALKTHROUGH_PASSWORD="$WALKTHROUGH_PASSWORD" "$LEGACY_CONTAINER" php <<'PHP'
+docker exec -i -e WALKTHROUGH_PASSWORD "$LEGACY_CONTAINER" php <<'PHP'
 <?php
 require '/var/www/html/config.php';
 $db = new PDO('sqlite:' . $config['db_file']);

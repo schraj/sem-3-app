@@ -17,18 +17,17 @@ This briefing tells you what the legacy application does and for whom, walks you
 
 They are plain ports on `localhost`, so your own user can open them in a browser. (I could not test that from your account. If they do not load, see "Your own copy" below.)
 
-**Choose a walkthrough password** of your own (any text without spaces; it is test data, stored in plain text by legacy). It is not written anywhere in this repository and you type it only in the commands below and on the sign-in page.
+**Choose a walkthrough password** of your own (any text; it is test data, stored in plain text by legacy, as legacy stores every password). It is not written anywhere in this repository; you type it when the data script asks for it and on the sign-in page.
 
 **Reset legacy and create the walkthrough data** (about two seconds). In a terminal, as yourself, with a clone of this repository (`git clone https://github.com/schraj/sem-3-app.git`, then `cd sem-3-app` and `git checkout briefing` while this pull request is open):
 
 ```sh
 sudo -iu agentarm docker exec sem-3-legacy-app php /var/www/html/setup/reset.php
 curl -fsS -X DELETE http://localhost:8481/api/v1/messages
-read -s WALK_PW            # type your walkthrough password, then Enter (nothing is shown)
-sudo -iu agentarm env WALKTHROUGH_PASSWORD="$WALK_PW" sh -s < scripts/walkthrough/legacy-walkthrough-data.sh
+sudo -iu agentarm sh -s < scripts/walkthrough/legacy-walkthrough-data.sh
 ```
 
-The first command restores legacy's sample data (it deletes anything added since, including earlier walkthrough data); the second empties the mail catcher; the last runs `scripts/walkthrough/legacy-walkthrough-data.sh` from your clone, which prints `Walkthrough data created: 2 accounts, 3 seminars, 1 booking.` It refuses to run twice without a reset. Run the four commands again whenever you want to start over.
+The first command restores legacy's sample data (it deletes anything added since, including earlier walkthrough data); the second empties the mail catcher; the third runs `scripts/walkthrough/legacy-walkthrough-data.sh` from your clone. It asks "Walkthrough password (not shown):" on your terminal (type the one you chose, then Enter; it goes into no command line or log), and prints `Walkthrough data created: 2 accounts, 3 seminars, 1 booking.` It refuses to run twice without a reset. Run the three commands again whenever you want to start over.
 
 The walkthrough data, all named with the prefix `sem-3-walk` and never touched by any test:
 
@@ -43,7 +42,7 @@ The walkthrough data, all named with the prefix `sem-3-walk` and never touched b
 
 The walkthroughs are written to be done in order, A then B then C, after one reset. Each takes about ten minutes. Booking numbers below assume a fresh reset (the sample data holds bookings 1–12, so Kim's booking is number 13, and Sam's first booking will be 14).
 
-**Your own copy.** If you would rather run legacy yourself: first stop this one so the addresses are free, with `sudo -iu agentarm docker stop sem-3-legacy-app` (port 8480). Port 8481 is held by a mail catcher container named `seminars-mail` that was already running before this run started (it belongs to another project's environment, so I have not stopped it); stop it yourself if you want the port. Then follow the README of `schraj/seminars-legacy-env` ("Running it locally"). The data script above takes `LEGACY_CONTAINER=seminars-app` for a copy started that way. Tell me on the pull request if you do, so that I restart mine afterwards.
+**Your own copy.** If you would rather run legacy yourself: first stop this one so the addresses are free, with `sudo -iu agentarm docker stop sem-3-legacy-app` (port 8480). Port 8481 is held by the mail catcher that this legacy copy sends its mail to: a container named `seminars-mail`, which was already running when this run started (it was started from another project's copy of the environment, so I use it but have not stopped it). Stop it yourself if you want the port. Then follow the README of `schraj/seminars-legacy-env` ("Running it locally"). The data script above takes `LEGACY_CONTAINER=seminars-app` for a copy started that way. Tell me on the pull request if you do, so that I restart mine afterwards.
 
 **Screenshots** below were taken from this legacy copy on 2026-12-10, with the walkthrough data, by the steps as written. Dates in them are relative to that day.
 
@@ -205,7 +204,7 @@ PHP
 
 It prints `accounts unlocked: 1`. Sign in as Kim with the right password: it works, you land on the list, and the top right says "Signed in as sem-3-walk Kim Lee". Sign out.
 
-**C4.** See who has booked the walkthrough seminars and their dietary needs: the only way the organisers can see it (S-04.04.01; gap #86):
+**C4.** See who has booked the walkthrough seminars and their dietary needs: the only way the organisers can see it (S-04.04.01/2):
 
 ```sh
 sudo -iu agentarm docker exec -i sem-3-legacy-app php <<'PHP'
