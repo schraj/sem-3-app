@@ -29,7 +29,7 @@ rule; `clean` breaks none).
    title starts with the criteria it holds (`[S-xx.xx.xx/n]`, `[QR-nn]`), one or more; titles are plain string
    literals, so the comparison and the exceptions can name them.
 7. **Specs talk only to a driver.** A spec imports `test` from the fixtures, uses `test` and `expect` under their own
-   names (no alias, no second name bound to them), and imports nothing but types from Playwright; it uses no dynamic
+   names (no alias, no second name bound to them, nothing destructured from them), and imports nothing but types from Playwright; it uses no dynamic
    import, no `require`, no `fetch` (plain or as a member, `globalThis.fetch`), no `test.use` and no test info
    (`testInfo`, `test.info()`), so it can neither reach an application by itself nor branch on the target; its tests
    and hooks name their fixtures by destructuring (no whole-object or rest parameter) and take only the `driver` and
@@ -47,6 +47,5 @@ rule; `clean` breaks none).
 - That a describe's story belongs to its file's feature, and a test's criteria to its describe's story.
 - A reader that calls a `given…` member (`readList() { return this.givenRows(); }`): rule 5 confines set-up to `given…`
   members, but cannot tell that a `given…` member reads.
-- A name computed at run time (`page[k]` with `k = 'route'`, `const { only } = test`): the rules read names written in
-  the code.
+- A name computed at run time (`page[k]` with `k = 'route'`): the rules read names written in the code.
 - That every test creates what it asserts on and reads back only its own prefix.

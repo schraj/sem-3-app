@@ -114,6 +114,9 @@ const CASES = {
   "spec-playwright": {
     "e2e/specs/F-01.01-sign-in.spec.ts": "import { test } from '@playwright/test';\ntest('[S-01.01.01/1] x', async () => {});\n",
   },
+  "spec-destructure-test": {
+    "e2e/specs/F-01.01-sign-in.spec.ts": "import { test, expect } from '../fixtures.ts';\nconst { only } = test;\nonly('[S-01.01.01/1] x', async ({ driver }) => { await driver.openList(); });\n",
+  },
   "spec-rebind": {
     "e2e/specs/F-01.01-sign-in.spec.ts": "import { test, expect } from '../fixtures.ts';\nconst t = test;\nt('[S-01.01.01/1] x', async ({ driver }) => { await driver.openList(); });\n",
   },
@@ -205,3 +208,4 @@ expectOne('retries-cts-config', /no retries/);
 expectOne('spec-require', /no `require`/);
 expectOne('spec-global-fetch', /no `fetch`/);
 expectOne('spec-rebind', /under its own name/);
+expectOne('spec-destructure-test', /under its own name/);
