@@ -284,7 +284,7 @@ These are the rows whose class decides something about data, permissions, what i
 
 | Criterion | What legacy does | Mine | Other | What the other answer would mean |
 |---|---|---|---|---|
-| S-01.01.06/1, /2 | An account marked inactive signs in and books like any other; nothing reads the mark (Q-01, #2). | required | required, gap | Kept as legacy. If inactive accounts should be refused, sign-in gains one check and one message. |
+| S-01.01.06/1, /2 | An account marked inactive signs in and books like any other; nothing reads the mark (Q-01, #2). | required | required, gap | Kept as legacy. If inactive accounts should be refused, sign-in gains one check and one message. **Answered at the briefing review: refused, `convention` (section 10).** |
 | S-01.01.03/3b, QR-02b | Sign-in attempts on a locked account are not counted, so the lock lasts 15 minutes from the last counted wrong password. | required | required | Both agree. Counting them would let anyone keep an account locked indefinitely. |
 | S-01.01.01/4b | A successful sign-in sets the count of wrong passwords to zero. | convention | required | The count's bookkeeping is the new application's own; the values 5 and 15 minutes are kept (`required`). As `required`, the count would be stored and reset exactly as legacy does. |
 | S-01.01.04/3a | The administrator can end a lockout at once (legacy: by setting the count to 0 in the database). | required | convention | Kept: the new application gives the administrator a command to unlock an account. As `convention`, unlocking would be left to the mechanism. |
@@ -364,7 +364,7 @@ I know what the code and the screens show, not why the organisation works this w
 
 | Question | Issue | What the build assumes |
 |---|---|---|
-| Q-01 Should an account marked inactive be refused at sign-in? | #2 | No: as legacy, the mark has no effect. |
+| Q-01 Should an account marked inactive be refused at sign-in? | #2 | No: as legacy, the mark has no effect. **Answered at the briefing review: refused at sign-in (section 10).** |
 | Q-02 Is capacity a hard limit, or is one over tolerated? | #3 | A hard limit (defect B-02 fixed). |
 | Q-05 Who may cancel a booking: anyone with the link, or only the booker? | #6 | Anyone with the link, which can no longer be guessed. |
 | Q-04 How do the organisers get the attendance list and the dietary needs? | #5 | From the database, as now; gap #86. |
@@ -374,7 +374,7 @@ I know what the code and the screens show, not why the organisation works this w
 | Q-07 Should seminars stay listed after booking has closed? | #8 | Yes, as now. |
 | Q-08 After a lockout ends, should the count start again? | #9 | The values (5, 15 minutes) are kept; the bookkeeping is the new application's. |
 | Q-09 Should staff be able to reset or change their password? | #10 | No, as now; gap #83. |
-| Q-10 How long should a member of staff stay signed in when idle? | #11 | The new stack's usual session length. |
+| Q-10 How long should a member of staff stay signed in when idle? | #11 | The new stack's usual session length. **Answered at the briefing review: a session times out after a period without activity, set in the design (section 10).** |
 | Q-11 Should cancelling be possible after the seminar has taken place? | #12 | Yes, as now. |
 
 Also unknown: who the administrator is and how accounts and passwords reach staff; whether anyone relies on the sample of 12 accounts, 8 seminars and the department field; and whether the seminar list is meant to be public (today anyone can see it without signing in, and the build keeps that).
@@ -389,7 +389,7 @@ The owner's review of this pull request marked all 20 sampled rows, answered Q-0
 
 | # | Row | Given | His mark | My reason for the class given | Settled |
 |---|---|---|---|---|---|
-| 1 | QR-02a: while locked, the message does not say the account is locked | required | convention | Not saying "locked" was read as a protection (it does not reveal that the account exists) | convention: how the refusal is worded is the new application's to decide |
+| 1 | QR-02a: while locked, the message does not say the account is locked | required | convention | Not saying "locked" was read as a protection (it does not reveal that the account exists) | convention for QR-02a itself, which gets no comparison of its own. The same behaviour is also stated by S-01.01.02/1-2 and S-01.01.03/3a, /4, which stay `required` and compared (doubt rule: what a refusal reveals); question #92 asks whether his mark extends to them |
 | 7 | S-01.01.05/2: the address carried along survives failed sign-ins | convention | required | Forms and navigation are convention | required: compared on both applications |
 | 10 | S-02.01.01/3b: seminars on the same day are ordered by title, not time | leave | required | The order within a day looked like an accident of the query | required: compared on both applications |
 | 13 | S-02.02.05/3: "You already have a place" wins over "full" | leave | required | Which of two refusals shows first looked like page behaviour | required: compared on both applications |
