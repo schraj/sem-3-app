@@ -1,0 +1,297 @@
+# System design
+
+True at the requirements of `main` at commit `1c32029` (briefing merged, PR #90) and the legacy code at `schraj/seminars-legacy` `cd6344d`. Status: proposed in the design pull request; not yet reviewed by the operator.
+
+Read with `docs/domain-briefing.md` (who and what, the walkthroughs, the owner's table), `docs/quality-requirements.md` (QR-01…QR-24) and `docs/criteria-classes.tsv` (each criterion's class). Every decision costly to reverse has a record in `docs/decisions/` with its alternatives and the attack on them. The numbered statements (§17) are the rules the build must keep; **commitments** are marked ★ and are what the operator approves.
+
+## Contents
+
+1. Context and constraints
+2. The requirements it answers
+3. Decisions
+4. Parts and boundaries
+5. Data model
+6. Interfaces
+7. Appearance
+8. Security
+9. Build, CI and local run
+10. Test strategy, and what parity cannot cover
+11. Fit with the organisation's standards
+12. Risks
+13. Spikes
+14. What is deferred or not built
+15. Decisions about pages that are cheap to change later
+16. Assumptions
+17. Numbered statements
+
+## 1. Context and constraints
+
+Staff of one organisation book places on its staff-development seminars. Legacy (`schraj/seminars-legacy`, PHP 7.4, SQLite, 474 lines) has five pages: the seminar list, sign in, sign out, the booking page of one seminar (which sends the confirmation mail), and the cancel page reached from the link in that mail. An administrator does everything else (accounts, seminars, settings, reading bookings) directly in the database (briefing §2).
+
+Fixed by the operator and not reopened here:
+
+- TypeScript at both ends, React in front, Node behind, PostgreSQL.
+- Organisation standard 1: React Router in framework mode when the web pages are the only client; an API with a single-page application when there is more than one. Standard 2: domain rules apart from page code (§11 says how each is met).
+- No address carries `.php`; what an old address gets is in §6.3.
+- First priority: the same people do the same work with the same results (`required` criteria kept exactly), in an architecture right for the new stack; where a legacy page's look or behaviour pulls against either, the page gives way.
+- The floor (QR-11…QR-19) and one default styling approach (§7).
+- Economy: build only what a story, a quality requirement or a statement here asks for; use the conventional choice unless this document says why not; solve a problem one way.
+- Out of scope: migrating legacy data, deploying anywhere.
+
+## 2. The requirements it answers
+
+- **Stories of the build scope:** epics E-01 (signing in and out, the frame of every page), E-02 (the list, booking, the confirmation mail), E-03 (cancelling), and the parts of E-04 (administration in the database) that the build scope's foundation needs: accounts, seminars, settings and bookings as the administrator keeps them (`requirements/requirements.json`, published as issues #2–#82).
+- **172 classed rows** (`docs/criteria-classes.tsv`): 87 `required` (after the correction in §16, A-note 1), 63 `convention`, 14 `gap`, 8 `leave`. The design is built from the `required` rows; `convention` rows are done the stack's way and held by the new application's own tests; `gap` rows are left as legacy has them (backlog #83–#88, #91); `leave` rows keep legacy's behaviour.
+- **Quality requirements** QR-01…QR-24, of which QR-11…QR-19 are the floor.
+- **The owner's table** (briefing §7) as accepted at the briefing review, with Q-01 answered (inactive accounts refused, QR-24) and Q-10 answered (a session timeout, DR-05).
+- **The defects to fix** (briefing §7): B-01, B-02, B-03, B-05, B-06, B-07, B-08, B-09, B-10, B-11, B-12, B-14 and duplicate email addresses; and one found in this stage, legacy's loose password comparison (DR-13), to be agreed by the reviewer as a `legacy-bug`.
+
+## 3. Decisions
+
+Ranked by cost of reversal, then by how unsure the choice was. Each record gives the decision, a summary for a non-specialist, the briefing sections to read, and in its appendix the three alternatives (each written by a separate subagent, "as legacy does" always one of them) and the attack on them. ★ = commitment.
+
+| Rank | Record | Decision | Cost of reversal | Unsure | ★ |
+|---|---|---|---|---|---|
+| 1 | [DR-01](decisions/DR-01-shape-of-the-application-react-router-framework.md) | React Router framework mode (server-rendered, hydrated) on an Express server | very high | low | ★ |
+| 2 | [DR-02](decisions/DR-02-domain-rules-in-a-separate-core-package.md) | Domain rules, use cases, data access and mail in a separate `packages/core` | high | low | ★ |
+| 3 | [DR-03](decisions/DR-03-data-model-foreign-keys-a-removed-mark-on-semina.md) | Foreign keys that refuse deletion, a removed mark on seminars, hashed cancel tokens, unique emails | high | medium | ★ |
+| 4 | [DR-04](decisions/DR-04-data-access-kysely-on-node-postgres-with-kysely.md) | Kysely on `pg`, Kysely's migrator, generated types | high | medium | |
+| 5 | [DR-05](decisions/DR-05-sessions-a-postgresql-session-table-30-minute-id.md) | Sessions in a PostgreSQL table; 30-minute idle timeout; no session for visitors | medium-high | medium | ★ |
+| 6 | [DR-06](decisions/DR-06-booking-concurrency-lock-the-seminar-row-then-ch.md) | Lock the seminar row, check in order, insert; partial unique index | medium | low | ★ |
+| 7 | [DR-07](decisions/DR-07-confirmation-mail-sent-in-the-booking-request-af.md) | Mail sent in the request after commit, Nodemailer, STARTTLS, truthful page | medium | medium | ★ |
+| 8 | [DR-08](decisions/DR-08-dates-and-the-site-time-zone-rules-in-typescript.md) | Date rules as pure functions on `Temporal`; dates as SQL `DATE` | medium | medium | |
+| 9 | [DR-09](decisions/DR-09-site-settings-a-typed-single-row-table-in-the-da.md) | Settings as a typed single-row table, read per request | medium | low | |
+| 10 | [DR-10](decisions/DR-10-sign-in-attempt-limiting-a-count-and-a-time-on-t.md) | Lockout count and time on the account, conditional updates, 5 / 15 minutes | medium | medium | ★ |
+| 11 | [DR-11](decisions/DR-11-administrator-s-tools-three-account-commands-doc.md) | Three account commands; documented SQL for the rest | low-medium | medium | |
+| 12 | [DR-12](decisions/DR-12-cross-site-request-protection-an-origin-check-ag.md) | Origin / Fetch-Metadata check against the configured site address | low-medium | medium | ★ |
+| 13 | [DR-13](decisions/DR-13-passwords-argon2id-from-node-s-own-crypto.md) | Argon2id from `node:crypto`, one hash per attempt | medium | low | ★ |
+
+Not decisions (fixed by the constraints, or cheap): the stack, Playwright for end-to-end and parity tests (the kit), GitHub Actions, the styling approach (§7), the answers to old addresses (§6.3), the runtime version (Node 26, §9, which DR-08 and DR-13 rely on).
+
+## 4. Parts and boundaries
+
+```mermaid
+flowchart LR
+  B[Browser] -->|HTTP| X[Express server<br/>apps/web/server]
+  X -->|headers, origin check,<br/>old addresses, /healthz,<br/>test-only routes if on| X
+  X --> RR[React Router request handler<br/>apps/web/app: route modules]
+  RR -->|context: session, clock, settings| RR
+  RR -->|calls use cases| C[packages/core]
+  CLI[Administrator commands<br/>packages/core/src/cli] --> C
+  C -->|Kysely / pg| DB[(PostgreSQL)]
+  C -->|Nodemailer SMTP| M[Mail relay]
+```
+
+- **`packages/core`** (npm workspace `@sem3/core`; the CI kit's back-end directory). Pure rules (`src/rules/`: dates and closing time, "offered", "full" and places left, dietary-needs limit, email normalisation, lockout decision, mail text, cancel-token format), use cases (`src/use-cases/`: sign in, resolve a session, sign out, list seminars, open and book a seminar, open and cancel a booking, read settings, health), data access (`src/db/`: Kysely, migrations, generated types), mail transport (`src/mail/`), the password hash (`src/password.ts`), configuration (`src/config.ts`) and the administrator's commands (`src/cli/`). It exports one entry (`@sem3/core`) and a test entry (`@sem3/core/testing`: setup helpers for the test-only routes and tests). It imports no React, React Router or Express.
+- **`apps/web`** (workspace `@sem3/web`; the kit's front-end directory). `app/` holds the React Router app: `routes.ts` (the route table, configured, not file-based), one route module per page, the root layout (header, footer, error boundary), `middleware/` (session resolution, which puts the member of staff and the settings in the request context). `server/` holds the Express server: security headers, the origin check (DR-12), static assets, `/healthz`, answers to old addresses, the test-only router when switched on, then the React Router request handler. Route modules parse the form, call one use case, and render its outcome; they contain no rule and import nothing from `src/db` or `src/mail` of the core (S1, S2).
+- **`e2e/`** at the root: the parity suite (`specs/`, `pending/`, `drivers/legacy.ts`, `drivers/new.ts`) and the new application's own browser checks (`checks/`: accessibility, headers, assets, keyboard, old addresses, origin check).
+- **Who calls whom:** browser → Express → React Router → core → PostgreSQL / relay. Commands → core. Nothing calls the web app but the browser. The core never calls back into the web app.
+
+## 5. Data model
+
+PostgreSQL 17. All instants are `timestamptz` written from the application's clock (S4); dates are `date`, read as `YYYY-MM-DD` strings (DR-04, DR-08). Identifiers are `bigint` identities, read as strings (the `pg` default).
+
+```mermaid
+erDiagram
+  ACCOUNTS ||--o{ BOOKINGS : "makes (RESTRICT)"
+  SEMINARS ||--o{ BOOKINGS : "has (RESTRICT)"
+  ACCOUNTS ||--o{ SESSIONS : "signed in as (CASCADE)"
+  SETTINGS
+```
+
+| Table | Columns (constraints) | Notes |
+|---|---|---|
+| `settings` | `id smallint PK DEFAULT 1 CHECK (id = 1)`; `site_name text NOT NULL CHECK (site_name <> '')`; `contact_email text NOT NULL CHECK (contact_email <> '' AND no CR/LF)`; `mail_from text NOT NULL CHECK (mail_from <> '' AND no CR/LF)`; `time_zone text NOT NULL DEFAULT 'Europe/London' CHECK (a zone PostgreSQL knows)` | One row (DR-09). No waiting-list column (#94). Created by the reference-data script with legacy's sample values (S11). |
+| `accounts` | `id`; `email text NOT NULL UNIQUE CHECK (email = lower(email) AND no white space at either end)`; `password_hash text NOT NULL CHECK (password_hash LIKE '$argon2id$%')`; `name text NOT NULL`; `department text`; `active boolean NOT NULL DEFAULT true`; `failed_logins integer NOT NULL DEFAULT 0`; `last_failed_at timestamptz`; `last_login_at timestamptz`; `created_at timestamptz NOT NULL` | Created only by `account:create` (DR-11). `active = false` is the inactive mark (QR-24). |
+| `seminars` | `id`; `title text NOT NULL`; `description text`; `seminar_date date NOT NULL`; `start_time text`; `room text`; `capacity integer NOT NULL DEFAULT 20 CHECK (capacity >= 0)`; `removed_at timestamptz` | Added by the administrator's `INSERT` (S-04.02.01); `start_time` stays text, shown as stored. Removed by setting `removed_at` (DR-03). |
+| `bookings` | `id`; `seminar_id bigint NOT NULL REFERENCES seminars ON DELETE RESTRICT`; `account_id bigint NOT NULL REFERENCES accounts ON DELETE RESTRICT`; `name text NOT NULL` (copy at booking); `dietary text NOT NULL DEFAULT '' CHECK (char_length(dietary) <= 200)`; `cancel_token_hash bytea NOT NULL UNIQUE`; `created_at timestamptz NOT NULL`; `cancelled_at timestamptz`. Partial unique index `(seminar_id, account_id) WHERE cancelled_at IS NULL`; index `(seminar_id) WHERE cancelled_at IS NULL`. | Never deleted (S6). |
+| `sessions` | `id_hash bytea PK`; `account_id bigint NOT NULL REFERENCES accounts ON DELETE CASCADE`; `created_at`, `last_seen_at timestamptz NOT NULL`; `data jsonb NOT NULL DEFAULT '{}'` | DR-05. Expired rows are swept at each sign-in. |
+| `kysely_migration`, `kysely_migration_lock` | Kysely's own. | Migrations applied are never edited. |
+
+**The life of each record** (briefing §2): a booking is made live, then may be cancelled once (`cancelled_at` set), and is kept; a seminar is added, offered while its date is today or later and it is not removed, open for booking until 17:00 the day before, and removed by its mark; an account is created by command, may be locked by wrong passwords (5 / 15 minutes) and unlocked by time or command, and may be marked inactive. Legacy's waiting-list table never existed and is not created.
+
+**Reference data:** `npm run db:seed` inserts the settings row (`Staff Development Seminars`, `staffdev@example.org`, `Staff Development <staffdev@example.org>`, `Europe/London`, from legacy `setup/reset.php:27-30`) if there is none, and does nothing else (S11, QR-14). Accounts, seminars and bookings for tests come from test-only routes and the test helpers, never from the seed.
+
+## 6. Interfaces
+
+### 6.1 Pages (all server-rendered; forms work without scripts)
+
+| Address | GET | POST | Story |
+|---|---|---|---|
+| `/` | The seminar list ("Upcoming seminars"), for anyone. | — | S-02.01.01–02 |
+| `/sign-in?next=<path>` | The sign-in form; the `next` path is carried in a hidden field. | Sign in; on success go to `next` if it is a path on this site (S9), else `/`; on refusal show the form again with the message and the typed address. | S-01.01.01–07 |
+| `/sign-out` | Redirect to `/` (nothing changes). | Sign out, then go to `/`. The page header's "Sign out" is a button in a form. | S-01.02.01 |
+| `/seminars/:id` | The booking page: needs sign-in (else `/sign-in?next=/seminars/:id`); an unknown or removed seminar goes to `/`. | Book. The outcome (booked, refused with its message, closed) is rendered by this response; a booking sent after the session ended goes to `/sign-in?next=/seminars/:id` (fixes B-14). | S-02.02.01–08, S-02.03 |
+| `/cancel/:token` | The question "Cancel the place for … ?" and the confirm button; changes nothing. Any token that does not name a live booking of an offered seminar gets the not-found message. | Cancel; the outcome is rendered by this response. | S-03.01.01–05 |
+| `/cancel` | The not-found message (a link with no token). | — | S-03.01.03/3a |
+
+Messages classed `required` are the legacy wording, exactly (for example "Sorry, that email address and password do not match our records."). The one new message is the B-07 fix: "Thank you, your place is booked. The confirmation could not be sent to {email}." Status codes: 200 for pages and refusals shown on a page; 404 for the not-found cancel message; 403 for a refused origin; 503 for "not available".
+
+### 6.2 Mail
+
+One mail, the booking confirmation, plain text UTF-8, from the settings' `mail_from` to the account's bare address, subject `Your place at: {title}`, body exactly as S-02.03.01/3 with the cancel link `{SITE_URL}/cancel/{token}` (one slash, no `.php`: B-09 and the approved change of addresses).
+
+### 6.3 Old addresses (QR-19)
+
+| Request | Answer |
+|---|---|
+| `/index.php` | 301 to `/` |
+| `/login.php`, `/login.php?next=…` | 301 to `/sign-in`, keeping `next` (it is checked at sign-in, S9) |
+| `/logout.php` | 301 to `/`; signs nobody out (sign-out needs a POST from this site, DR-12) |
+| `/signup.php?id=n` | 301 to `/seminars/n` |
+| `/cancel.php?id=n` | 301 to `/cancel`: the not-found message. An old link carries a number, which no longer names a booking (B-01; no data is migrated) |
+| any other path ending in `.php`, `/style.css`, `/setup/…`, `/README.txt` | 404 |
+
+### 6.4 Server endpoints and commands
+
+- `GET /healthz`: 200 `ok` when a database query and a relay check both succeed within their bounds (DR-07); else 503 naming which failed. Outside React Router; no session; no settings read.
+- Test-only routes under `/test-only/` (S16): mounted only when `TEST_ROUTES=on`; they create accounts, seminars (including removed and dated ones), mark an account inactive, and return only the identifiers needed to address what they made; they never return a cancel token, a password or a page's result. With the setting absent every such path answers 404.
+- Commands (DR-11), run on the server: `npm run admin -w @sem3/core -- account:create --email … --name … [--department …]` (asks for the password twice at a hidden prompt, or `--password-stdin`), `account:set-password --email …`, `account:unlock --email …`. Seminars, settings, marking inactive and reading bookings: the SQL in `docs/administration.md`, each statement run by a test.
+
+### 6.5 Configuration (environment, validated at start-up, S15)
+
+`DATABASE_URL` (no default), `SITE_URL` (no default; the origin of every link and of the origin check), `SESSION_SECRET` (no default; signs the session cookie), `SMTP_HOST`, `SMTP_PORT` (default 587), `SMTP_USER` and `SMTP_PASS` (both or neither, no default), `SMTP_TLS_CA_FILE` (optional), `PORT` (default 3000), `TEST_ROUTES` (only `on` enables). Values set by the organisation and classed `required` are not configuration: 5 wrong passwords, 15 minutes, 17:00 the day before, 200 characters, capacity 20 when none is given; they are constants of the core.
+
+## 7. Appearance
+
+One small stylesheet of our own (`apps/web/app/styles.css`, imported by the root route so Vite fingerprints it), used on every page; no component library, no web fonts, no images, nothing loaded from another host. System font, a readable measure, visible focus outlines, colours that pass WCAG 2.1 AA contrast. Where legacy uses colour to mean something (the red "Full", the green and red messages), the new page says it in words, which it already does ("Full", the messages' text); colour is decoration only. The new look is one `approved-change` line in `docs/differences.md`. QR-18's check fails on any failed stylesheet, image or font request.
+
+## 8. Security
+
+- **Access.** One role. Signing in is needed for the booking page and booking only; the list is public (S-02.01.01/1); the cancel page needs only the link (S-03.01.04/1a, Q-05 #6 assumption). The session is resolved on every request by one middleware (S10); the account is re-read each time, so an inactive account is signed out at its next request (QR-24).
+- **Secrets.** Passwords: Argon2id only (DR-13, S12). Cancel tokens: 256 random bits, only the SHA-256 hash stored (S7). Session ids: 256 random bits, only the hash stored (DR-05). No secret has a default in the repository (S15). Nothing logs a password, token, session id or dietary needs (S18).
+- **Attempts.** Per-account lockout, 5 / 15 minutes (DR-10, S11-sign-in), the floor's limit (QR-11). No per-address limit (DR-10 says why).
+- **Requests.** Origin check on every state-changing request (DR-12, S13); no change of state on `GET`; post-only sign-out.
+- **Responses.** CSP with a per-request nonce, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, on every response (S14). Cookie `HttpOnly`, `SameSite=Lax`, `Secure` when `SITE_URL` is `https`.
+- **Links.** Built only from `SITE_URL` (S8); Express `trust proxy` off.
+- **Mail.** STARTTLS whenever offered, no clear-text fallback, certificate verified, AUTH and TLS required when credentials are set (DR-07, S15).
+- **Data protection.** Bookings, seminars and accounts with bookings cannot be deleted (S6). Malformed input (ids, tokens) is rejected before any query (S7).
+
+## 9. Build, CI and local run
+
+- **Runtime:** Node 26 (LTS), pinned in `.nvmrc` and `engines`; npm workspaces (`packages/core`, `apps/web`); TypeScript 6.0.x (the lint parser does not yet support 7); ESLint with `typescript-eslint`; Vitest; Playwright.
+- **Scripts (root):** `build`, `test`, `test:ci`, `lint`, `db:migrate`, `db:seed`, `dev`, `start`, `admin`. `ci/start-app.sh` honours `APP_PORT`, `DB_NAME` and `APP_PIDFILE` (the kit's "splittable start"): it creates the database, migrates, seeds the settings, starts the built server with `TEST_ROUTES=on`, and waits for `/healthz`.
+- **Local:** `docker run` of `postgres:17` and `axllent/mailpit` (the same catcher legacy uses), then `npm ci`, `npm run db:migrate`, `npm run db:seed`, `npm run dev`. The README gives the commands and how to create a first account with `account:create`.
+- **CI:** the `ci-pipeline` skill's Node variant (`--backend node --backend-dir packages/core --frontend-dir apps/web --node-version 26`), with the kit's jobs and gates unchanged. Two template changes, made in the scaffold's gate pull request and listed as process changes: the database service is PostgreSQL 17 (the template has SQL Server), and the mail catcher is Mailpit (the template has smtp4dev), so that one mail reader serves both targets. The `backend` job runs the core's unit and integration tests against the PostgreSQL service and checks that the generated database types match the migrated schema; the `frontend` job builds the web app and runs its tests that need no database; the new application's HTTP-level checks run in the E2E shards (§10).
+- **The legacy job** runs the whole comparison suite on every pull request and push to `main` and on the schedule (CLAUDE.md, scope rules), on the composite action `schraj/seminars-legacy-env@v1`.
+
+## 10. Test strategy, and what parity cannot cover
+
+| Layer | Where | Holds |
+|---|---|---|
+| Unit | `packages/core/test/unit` | Every pure rule: dates and closing time (including seminars dated 30 March and 26 October 2026), "offered", "full", places left, dietary limit, email normalisation, lockout decision, mail text, token format, configuration validation. |
+| Integration (database, relay) | `packages/core/test/integration`, real PostgreSQL; a local SMTP server (`smtp-server`) for transport | Use cases with a controlled clock: lockout timing (14 and 15 minutes), session idle expiry, inactive accounts, booking order and concurrency (a test that forces the interleaving, and 20 concurrent bookings for 1 place), cancel once, bookings never deleted, foreign keys, settings constraints, seed creates only settings, mail over STARTTLS/AUTH and with the relay down, links under a forged `Host`, administrator commands and the SQL of `docs/administration.md`. |
+| Web, no database | `apps/web/test` | Server wiring with a stub core: test-only routes 404 when off, origin check table, header set, old-address table, 503 page needs no settings. |
+| Browser checks, new only | `e2e/checks` (in every E2E shard) | Accessibility scan of every page (`pages.ts`), keyboard-only booking and cancelling, security headers on every page, no failed asset request, origin check refusals in a real browser, old addresses. |
+| Parity | `e2e/specs` on legacy and new | Every `required` criterion a page or the mail can show: same specs, one driver per application, compared by the kit. |
+
+**What parity cannot cover** (held on the new side only, each listed as `one-side-only` or held by a new-side test, with its reason): the end of a 15-minute lockout (QR-01, a wait too long for a comparison); a removed seminar's bookings and their links (S-04.02.02/3a, /3b, S-03.01.03/3b: legacy has no page that removes a seminar); the stored booking fields and dietary needs (S-02.02.03/1, S-02.02.04, QR-07: no page shows them); a failed mail (S-02.03.03/1: legacy's relay cannot be failed from a spec); concurrent bookings (QR-05); what the administrator does in the database (S-04.01.01/1a, S-04.03.01/1b, S-04.04.01/1); the inactive mark (QR-24, a `convention`). How specs set up data on legacy depends on question #95.
+
+## 11. Fit with the organisation's standards
+
+1. **React Router framework mode, because the web pages are the only client.** Staff use a browser; the administrator works on the server (commands and SQL), not through a client; the cancel link opens a page of the same application; no other system calls it (briefing §2, DR-01). If a second client appears, the core already holds every rule and becomes an API's back end (DR-01, revisit).
+2. **Domain rules apart from page code.** Every rule is in `packages/core`, which any page and the administrator's commands call; pages contain none. Held by package exports and lint rules proved on a fixture, and by the reviewer's audit for rules recomputed inline (DR-02, S1, S2).
+
+## 12. Risks
+
+| Risk | What would show it early |
+|---|---|
+| React Router's majors move quickly (v7 to v8 in about a year). | Deprecation warnings at build or type generation; pinned exact versions; the scaffold's smoke spec. |
+| A strict CSP breaks hydration if a nonce is missed. | The spike (§13); thereafter the header check and the console check in `e2e/checks`. |
+| Specs that depend on the clock flake near 17:00 or midnight London. | A spec failing only at certain hours; specs use dates away from the boundaries; clock-sensitive rules are proved by unit tests. |
+| Node 26 and `Temporal`, `crypto.argon2` on CI runners. | The scaffold's first CI run (`setup-node` 26); the spike ran them locally. |
+| Kysely is 0.x. | A breaking release; pinned exactly; generated types fail to match. |
+| A flood of sign-in attempts with unknown addresses costs a hash each (about 19 MiB, tens of milliseconds). | Health check latency; then a per-address limit, an owner decision (DR-10). |
+| Legacy test data: specs cannot create accounts or seminars through legacy's pages. | Stage 7 proving specs on legacy; question #95. |
+| The administrator's habits change (refused `DELETE`, commands for accounts). | The README and `docs/administration.md` are run by the newcomer test; lines in `docs/not-carried-over.md`. |
+| The waiting-list setting is dropped from a `required` row. | The owner's answer to #94. |
+
+## 13. Spikes
+
+**S-1: the stack's assumptions** (branch `spike/stack-check`, a scratch repository, never merged; limit about 90 minutes). Questions: does a React Router 8.5 framework-mode app on Express 5 with Helmet's strict CSP (per-request nonce) render, hydrate and post a form with no CSP violation, and with scripts off; does React Router's own origin check let a plain form post through under `Referrer-Policy: strict-origin-when-cross-origin` and refuse a foreign `Origin`; does Node 26 provide `Temporal` and does TypeScript 6.0 type it; does Node 26 provide a stable `crypto.argon2`. What each result changes: no clean CSP → DR-01 without hydration (alternative a2); no `Temporal` → DR-08 on Luxon; no stable Argon2 → DR-13 on the `argon2` package. **Result (2026-12-10, Node 26.13.0, TypeScript 6.0.3, React 19.3.1, React Router 8.5.4, Express 5.3.0, Helmet 9.0.0, Playwright 1.66.0 with Chromium):**
+- CSP and hydration: one nonce made per request by Express, passed through the request context to the server renderer (`ServerRouter` and `renderToPipeableStream`), covers every inline script and preload: no CSP violation on load, on a hydrated form post, or on a plain form post with scripts off; a wrong nonce produces violations, so the detector bites. DR-01 stands as chosen.
+- React Router's own origin check: a plain form post under `strict-origin-when-cross-origin` passes; `Origin: https://evil.example` and `Origin: null` get 400; a missing `Origin` passes; a forged `Host` matching a foreign `Origin` passes. This confirms why DR-12 adds a check against the configured address. `Referrer-Policy: no-referrer` breaks every plain form (Chromium sends `Origin: null`).
+- Helmet's defaults include HSTS, `upgrade-insecure-requests` and `X-Frame-Options: SAMEORIGIN`: DR-01 sets `DENY` and sends the first two only when the site address is `https`.
+- `Temporal` is in Node 26 without a flag; TypeScript 6.0 types it with `lib: esnext.temporal`, except `Intl` formatting of `Temporal` values (one declaration covers it). The closing instants for seminars dated 30 March and 26 October 2026 (16:00Z and 17:00Z the day before), "today" at 23:30Z on 1 July (2 July), and the formats "Thu 17 Dec 2026", "Thursday 17 December 2026", "Mon 7 Sep 2026" all came out as expected. DR-08 stands.
+- `crypto.argon2` is stable in Node 26 (no warning; typed): about 13 ms per verification here; Node has no encoder for the standard hash string, so the core writes one (about 20 lines; a Python Argon2 library verified its output). DR-13 stands.
+
+## 14. What is deferred or not built
+
+- **Not built, by feature:** none. The whole build scope (signing in and out, the list, booking with its confirmation mail, cancelling) is built.
+- **Not built because classed `gap`** (backlog items): password reset or change (#83), account creation in the application (#84), a member of staff's own bookings (#85), the organisers' view of bookings and dietary needs (#86), a waiting list (#87), changing or removing seminars from a page and telling those who booked (#88), saying on the booking page that a seminar is full (#91).
+- **Not built because nothing asks for it:** administration pages, a cancellation mail (S-03.01.02/4 `required`: none is sent), retries of a failed confirmation (DR-07), a per-address sign-in limit (DR-10), an absolute session lifetime (DR-05), deployment.
+
+## 15. Decisions about pages that are cheap to change later
+
+Cheap, because each page is a thin route module over one use case, the parity drivers name what a user does rather than what a page looks like, and no rule lives in a page: the layout and look of every page (one stylesheet); the order of fields and buttons; where "Sign out" sits; the wording of anything not classed `required` (the not-available page, the 403 page, headings); whether the booking and cancel pages redirect after success; how a refused form is shown again; the order of columns in the list. Changing any of these touches one route module and, at most, the new driver.
+
+Not cheap, and therefore decided here: the addresses (they are in mails already sent: the cancel link's form `/cancel/{token}` must stay answerable); the `required` wording and date formats (compared with legacy); whether a page needs sign-in (access); what a GET may change (nothing).
+
+## 16. Assumptions
+
+| # | Assumption | Item |
+|---|---|---|
+| 1 | S-03.01.03/3b is re-classed `required` (from `convention`): it states the same behaviour as S-04.02.02/3b, which the owner marked `required`; the earlier reason ("the new stack's constraints prevent orphans") was wrong (attack on DR-03). | this pull request; `docs/criteria-classes.tsv` |
+| 2 | The idle timeout is 30 minutes. | #93 |
+| 3 | The waiting-list switch is dropped. | #94 |
+| 4 | Specs may set up prefixed accounts and seminars on legacy by a script in its container. | #95 |
+| 5 | The lockout count starts again after a lockout ends (`convention`). | Q-08 #9 |
+| 6 | Anyone holding a cancel link may cancel that booking, without signing in. | Q-05 #6 |
+| 7 | Capacity is a hard limit (B-02 fixed). | Q-02 #3 |
+| 8 | The locked refusal keeps legacy's message (S-01.01.03/4 stays `required`). | #92 |
+| 9 | Cancelling sends no mail and is possible at any time. | Q-06 #7, Q-11 #12 |
+| 10 | Seminars stay listed until the end of their date, also after booking closed. | Q-07 #8 |
+| 11 | The administrator has a shell on the server (for commands and `psql`). | not based on a fact: legacy's README assumes database access on the server ("Seminars are added straight into the database") |
+| 12 | QR-11's "account creation, password reset and password change are not built" means on the web; the server commands of DR-11 are not web pages. | this pull request; `docs/quality-requirements.md` |
+
+## 17. Numbered statements
+
+Each is a rule the build must keep everywhere; it names what it protects and the kind of check that will hold it. The trace (`docs/trace.md`, stage 9) names the tests. ★ = commitment.
+
+**S1 ★ Rules live in the core.** Every decision a page or command shows or acts on (who may book, whether a seminar is offered, open or full, places left, what is stored with a booking, what the mail says, whether a sign-in succeeds or an account is locked, whether a session is valid) is made by a function of `packages/core`; route modules and commands only parse input, call one use case and present its outcome. Web code imports no database, SQL or mail module; core code imports no React, React Router or Express. Protects standard 2, S-02.01.02/2-4 and S-02.02.06/1a agreeing (B-02). *Check:* lint proved on a fixture that breaks each import rule; the audit reads loaders and actions for rules recomputed inline (no lint can).
+
+**S2 One rule per fact.** "Offered" (dated today or later in the site's zone, not removed), "open for booking", "full" and "places left" are each one core function, used by the list, the booking page, the booking use case and the cancel page alike. Protects S-02.01.01/2, S-02.01.02/1-4, S-02.02.02/1-4, S-02.02.06/1a. *Check:* unit; audit.
+
+**S3 ★ A booking is made only under the seminar's lock.** A live booking is created only inside one READ COMMITTED transaction that first locks the seminar's row, then decides in this order: the seminar is offered and booking is open at the request's instant; the account has no live booking on it; live bookings are fewer than the capacity; then inserts. Any code that creates a live booking takes that lock first. The database separately refuses a second live booking for one account on one seminar. A lock wait beyond the limit in DR-06 ends as "not available" with nothing stored. Protects QR-05, S-02.02.05/1-3, S-02.02.06/1a, S-02.02.02/3. *Check:* integration (forced interleaving; concurrent bookings), unit for the order.
+
+**S4 One clock per request.** The current instant is read once per request (or command) from the one injected clock and passed to every rule and every stored time; no rule or query reads the system clock or the database's clock. Protects QR-01 and QR-10 (testable timing), QR-03, S-02.02.02/1. *Check:* lint (no clock reads outside the clock module; no `now()` or `current_date` in SQL); unit.
+
+**S5 Dates in the site's zone, by wall clock.** Every date the application shows, compares or decides on is computed in the time zone of the settings read for that request, never the server's; instants are built from a calendar date and a wall-clock time in that zone, never by adding elapsed hours to a midnight. Formats are produced only by the core's date functions, with English month and day names as DR-08 fixes. Protects QR-03, S-02.01.01/2, S-02.02.02/1, B-12, S-02.01.01/4b, S-02.02.01/2b, S-02.03.01/3. *Check:* unit (including the days after the clock changes) with the server's zone set to another zone in CI; parity for the formats.
+
+**S6 ★ Bookings are kept.** No code deletes a booking; cancelling sets the cancellation time once, by one conditional update that applies only to a live booking whose seminar is not removed; the database refuses to delete a seminar or an account that has bookings. Protects QR-04, S-03.01.02/1, S-03.01.03/2, S-04.02.02/3a, S-04.04.01/1. *Check:* integration; lint (no delete on the bookings table in code).
+
+**S7 ★ A cancel link is a capability.** A booking is named in a link only by a token of 256 bits from a cryptographic random source, made once when the booking is stored and placed only in its confirmation mail; only its SHA-256 hash is stored; a request's token is looked up only if it has the token's exact form, and every other case (malformed, unknown, cancelled, seminar removed) gets the one not-found answer, the same on GET and POST. Protects QR-23, B-01, S-03.01.03/1-3a, S-04.02.02/3b, S-03.01.03/3b. *Check:* unit (format); integration (each case, GET and POST).
+
+**S8 ★ Links come from configuration.** Every absolute link the application writes (in mail) starts with the configured site address; every redirect is to a path on this site; nothing reads the request's host or origin to build either; Express's proxy trust is off. Protects QR-08, QR-13, S-02.03.02/2, QR-22. *Check:* integration (a forged `Host`); lint.
+
+**S9 Where sign-in returns.** The address carried to sign-in is used only if it is a path that starts with one `/` and not `//` or `/\`; otherwise the member of staff goes to the list. A booking sent without a valid session carries its seminar's page. Protects QR-22, S-01.01.05/2-3, B-03, B-14. *Check:* unit; integration; parity for S-01.01.05/2.
+
+**S10 ★ Sessions.** A session is created only by a successful sign-in, with a new id (any session the browser had is destroyed); a visitor who is not signed in has no stored session; a session ends at sign-out (deleted on the server), at the first request after the idle limit of DR-05, or at the first request after its account is marked inactive; every page request and action resolves the session through one middleware that re-reads the account, and no route opts out of it. Protects QR-10, QR-24, S-01.02.01/1a, /2, QR-15. *Check:* integration with a controlled clock.
+
+**S11 ★ Sign-in.** One core use case decides a sign-in; it runs exactly one password-hash verification per attempt (against a fixed dummy hash when the address is unknown); it reports only "signed in" or "refused", with one refusal for an unknown address, a wrong password, a locked account and an inactive account; counting a wrong password and recording a sign-in are each one conditional update that takes effect only if the account is not locked at that moment, with the values of DR-10. Protects S-01.01.01/1, /4a, S-01.01.02/1-2, S-01.01.03/1-4, S-01.01.04/1, QR-01, QR-02b, QR-24. *Check:* unit (decision); integration (timing with a controlled clock, concurrency, call count of the hash); parity (messages, lockout).
+
+**S12 ★ Passwords.** A password is stored only as an Argon2id hash with the parameters of DR-13, compared exactly as typed; parameters read from a stored hash are used only within fixed bounds, else the attempt is refused; a hash with older parameters is replaced at the next successful sign-in. Protects QR-20, B-05, S-01.01.01/1. *Check:* unit; integration.
+
+**S13 ★ Requests from this site only.** Every request that is not GET, HEAD or OPTIONS passes the origin check of DR-12 before any route, test-only route or action runs; no GET or HEAD changes stored data; the referrer policy is never one that makes a form's origin `null`. Protects QR-21, B-06, S-03.01.01/2. *Check:* unit (the header table); integration (each action refused from another origin and with no origin, nothing changed); browser check; audit of loaders.
+
+**S14 ★ Security headers on every response.** Pages, assets, redirects, errors and `/healthz` carry the CSP (scripts only from this site or with the request's nonce; no inline script without it; `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`; HSTS and `upgrade-insecure-requests` are sent only when the site address is `https`; the session cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` when the site address is `https`. Protects QR-15, B-11. *Check:* browser check over `pages.ts`; integration for assets, errors and cookies.
+
+**S15 ★ The confirmation mail.** The mail is composed by one core function from the booking as stored (the name copied at booking), its seminar, the settings' sender and the configured site address; it is sent only after the booking has committed, within the overall deadline of DR-07, and a failure never undoes or delays the booking beyond that deadline; the transport uses STARTTLS whenever offered, never falls back to clear text after a failed upgrade, verifies the certificate, and requires both TLS and authentication when credentials are configured; the page reports the actual result of the send. Protects S-02.03.01/1-5, S-02.02.03/2, /4, S-02.03.03/1, QR-06, QR-12, B-07. *Check:* unit (text); integration (local SMTP server: STARTTLS and AUTH, refused upgrade, relay down); parity (subject, body, link works).
+
+**S16 ★ Safe defaults.** Configuration is read and validated once at start-up; the site address, database address, session secret and mail credentials have no default in the repository, and start-up fails without them; test-only routes exist only when `TEST_ROUTES` is exactly `on` (otherwise their paths answer 404) and they create data only, never return a cancel token, a password or what a page would show. Protects QR-13. *Check:* unit (configuration); web test (routes off); lint (no default for secrets).
+
+**S17 ★ Failure is shown and reported.** Any failure to reach the database while serving a page or action ends in status 503 with the "not available" page, which is rendered without reading the database; `/healthz` answers 200 only when both a database query and a relay check succeed within their bounds, else 503. Protects QR-09, QR-16. *Check:* integration; web test.
+
+**S18 What is never logged.** No log line contains a password, a cancel token, a session id or a booking's dietary needs; errors are logged with their code and the record's id. Protects QR-20, QR-23. *Check:* none can prove an absence in every log line; audited at stage 9, and a unit test on the error-logging function's redaction.
+
+**S19 Reference data.** The reference-data script creates the settings row only if none exists, never changes an existing one, and creates no account, seminar or booking. Protects QR-14, S-04.03.01/1b. *Check:* integration.
+
+**S20 ★ Removed seminars.** A seminar with the removed mark is treated everywhere as absent: not listed, its booking page goes to the list, nothing can book it, and its bookings' cancel links get the not-found answer; its bookings stay stored. Protects S-04.02.02/3a, /3b, S-03.01.03/3b, S-02.02.01/4. *Check:* integration (new side; `one-side-only` for the comparison).
+
+**S21 Text limits and normal forms.** Dietary needs are trimmed of white space at both ends and kept to their first 200 Unicode characters (code points, never a broken character) by one core rule before storage, and the database refuses a longer value; an email address is trimmed and lower-cased by one core function both when an account is created and when a sign-in is attempted, and the database refuses an address not in that form or already used. Protects QR-07, S-02.02.04/2-3a, B-08, S-01.01.01/1, S-04.01.01/1a. *Check:* unit; integration.
+
+**S22 Settings per request.** The settings row is read once per request and that one read serves the header, the footer, the mail and every date rule of the request; a changed setting shows on the next request. Protects S-01.03.01/1a, /2, S-04.03.01/1b, /2. *Check:* integration.
+
+**S23 Old addresses.** Each legacy address gets the answer in §6.3, and no address of the new application ends in `.php`. Protects QR-19. *Check:* web test; browser check.
+
+**S24 Pages are accessible as built.** Every page is server-rendered HTML whose controls are native links, buttons and form fields with visible labels; each page has one main heading, a language and a title "{page} - {site name}"; after a navigation in the browser, focus moves to the main heading; only the stylesheet of §7 styles pages, and nothing is loaded from another host. Protects QR-17, QR-18, S-01.03.01/1b. *Check:* accessibility scan; keyboard browser check; asset check.

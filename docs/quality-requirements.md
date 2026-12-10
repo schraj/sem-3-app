@@ -26,7 +26,7 @@ Each requirement says how it was observed (code at `cd6344d`, the running legacy
 
 | Id | Requirement | Source | Test that will hold it |
 |---|---|---|---|
-| QR-11 | **Repeated sign-in attempts are limited** (the values of QR-01 apply). Account creation, password reset and password change are not built (legacy has none, S-01.01.07), so they have no limit to keep. | Brief, floor | The tests of QR-01 and QR-02. |
+| QR-11 | **Repeated sign-in attempts are limited** (the values of QR-01 apply). Account creation, password reset and password change are not built on the web (legacy has none, S-01.01.07), so they have no limit to keep; the administrator's server commands for accounts (DR-11) are not web pages. | Brief, floor | The tests of QR-01 and QR-02. |
 | QR-12 | **Mail is sent over an encrypted, authenticated connection where the relay offers one**: STARTTLS is used whenever the relay offers it, and the configured credentials are used for authentication when set; a relay that offers TLS but fails the upgrade gets no mail in clear. | Brief, floor | Integration (new): against a local SMTP server that offers STARTTLS and requires AUTH, the message arrives over TLS, authenticated. |
 | QR-13 | **No unsafe default.** Test-only routes answer only when switched on by a setting that is off by default; links are never built from a request's `Host` header; no secret has a default in the repository. | Brief, floor | Integration (new): with the setting absent, every test-only route answers 404. QR-08's test. A lint/unit check that configuration has no default for secrets. |
 | QR-14 | **The reference-data script creates no test accounts.** It creates the settings only. | Brief, floor | Integration (new): run it on an empty database → no accounts, no seminars, no bookings; settings present. |
@@ -43,6 +43,6 @@ These are protections legacy lacks; they are `convention` (how a protection work
 | Id | Requirement | Legacy evidence | Test that will hold it |
 |---|---|---|---|
 | QR-20 | **Passwords are stored only as a salted one-way hash.** | B-05: schema.sql:9, login.php:21 | Integration (new): the stored value is not the password and verifies with the hash function. |
-| QR-21 | **Requests that change data are accepted only from the application's own pages** (cross-site request protection on sign-in, sign-out, booking, cancelling). | B-06 | Integration (new): a POST without the page's token, or from another origin, is refused and changes nothing. |
+| QR-21 | **Requests that change data are accepted only from the application's own pages** (cross-site request protection on sign-in, sign-out, booking, cancelling). | B-06 | Integration (new): a POST from another origin, or with neither `Origin` nor `Sec-Fetch-Site: same-origin`, is refused and changes nothing (the mechanism is DR-12's origin check; there is no form token). |
 | QR-22 | **After sign-in, the browser goes only to an address on this site.** | B-03: login.php:6, 35; OBS-01 #11 | Integration (new): `next=https://evil.example/` → redirect to the list. |
 | QR-23 | **A cancel link cannot be guessed from another.** It carries a random token of at least 128 bits; knowing one booking's link gives no way to another's. | B-01: cancel.php:4-15; OBS-01 #9 | Integration (new): the cancel page refuses a booking number without its token, and a token of another booking. |
