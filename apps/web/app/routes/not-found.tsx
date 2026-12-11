@@ -4,7 +4,13 @@ import { pageTitle } from '../root.tsx';
 
 // Any address no other route answers: the not-found page, with status 404, in the site's own frame and with its
 // title (S24). As a route of its own, it has what the root loader read for the request, which an error page has not.
+// It answers every method so: a form posted to an address no page answers, a switched-off test-only route among them
+// (S16), is not found, not refused as a method the page does not take.
 export function loader() {
+  return data(null, { status: 404 });
+}
+
+export function action() {
   return data(null, { status: 404 });
 }
 

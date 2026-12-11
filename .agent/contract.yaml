@@ -12,7 +12,8 @@ criteria:
   - id: AC1
     text: >-
       [S24] An address no route answers gets the not-found page with status 404, its title "Page not found - {site
-      name}", and the site's header (site name, sign-in link) and footer; it is in the accessibility scan.
+      name}", and the site's header (site name, sign-in link) and footer, whatever the method of the request (S16: a
+      switched-off test-only route among them); it is in the accessibility scan.
     tests:
       - kind: integration
         plan: "apps/web/test/not-found.test.ts on the served application; e2e/checks/pages.ts adds the page to the scan."
