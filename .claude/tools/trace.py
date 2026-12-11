@@ -80,6 +80,44 @@ def skip_string(text, i):
     return i
 
 
+# A `/` starts a regular expression, not a division, after one of these characters or words (enough for test files).
+REGEX_AFTER_CHARS = "(,=:[!&|?{};+-*%<>~^"
+REGEX_AFTER_WORDS = ("return", "typeof", "case", "in", "of", "new", "delete", "void", "throw", "else", "do", "yield", "await")
+
+
+def starts_regex(text, i):
+    """Whether the `/` at text[i] (not `//` or `/*`) opens a regular-expression literal."""
+    j = i - 1
+    while j >= 0 and text[j] in " \t":
+        j -= 1
+    if j < 0 or text[j] in "\r\n" or text[j] in REGEX_AFTER_CHARS:
+        return True
+    word = re.search(r"([A-Za-z_$][\w$]*)$", text[:j + 1])
+    return bool(word) and word.group(1) in REGEX_AFTER_WORDS
+
+
+def skip_regex(text, i):
+    """Index just past the regular-expression literal that starts at text[i], flags included; a quote inside it is
+    part of the pattern. It never runs past the end of its line."""
+    i, in_class = i + 1, False
+    while i < len(text) and text[i] not in "\r\n":
+        c = text[i]
+        if c == "\\":
+            i += 2
+            continue
+        if c == "[":
+            in_class = True
+        elif c == "]":
+            in_class = False
+        elif c == "/" and not in_class:
+            i += 1
+            while i < len(text) and (text[i].isalnum() or text[i] == "_"):
+                i += 1
+            return i
+        i += 1
+    return i
+
+
 def match_close(text, i):
     """Index of the bracket that closes the one at text[i], skipping strings and comments."""
     pairs = {"(": ")", "{": "}", "[": "]"}
@@ -97,6 +135,9 @@ def match_close(text, i):
         if text.startswith("/*", i):
             i = text.find("*/", i)
             i = len(text) if i < 0 else i + 2
+            continue
+        if c == "/" and starts_regex(text, i):
+            i = skip_regex(text, i)
             continue
         if c in pairs:
             stack.append(pairs[c])
@@ -120,7 +161,7 @@ def read_title(text, i):
 
 
 def code_mask(text):
-    """For each index, whether it is code (not inside a comment or a string literal)."""
+    """For each index, whether it is code (not inside a comment, a string literal or a regular-expression literal)."""
     mask = [True] * len(text)
     i = 0
     while i < len(text):
@@ -132,6 +173,8 @@ def code_mask(text):
             j = len(text) if j < 0 else j + 2
         elif text[i] in "'\"`":
             j = skip_string(text, i)
+        elif text[i] == "/" and starts_regex(text, i):
+            j = skip_regex(text, i)
         else:
             i += 1
             continue
@@ -175,15 +218,27 @@ def tags(title):
     return set(re.findall(r"\[([A-Z]+-?\d+[a-z]?′?)\]", title))
 
 
+# A line that opens with a test or describe call: each must be read as one, or be reported as not read.
+LINE_CALL = re.compile(r"^[ \t]*(?:it|test|describe)(?:\.(?:only|skip|todo|fixme|fails|concurrent|sequential|serial|each|parallel|describe))*[ \t]*\(", re.M)
+
+
 def find_tests(repo, ids):
-    """For each id, the tests whose own title or an enclosing describe's title carries `[id]`."""
+    """For each id, the tests whose own title or an enclosing describe's title carries `[id]`; and the lines that open
+    with a test or describe call the reader did not read (a title it cannot read, or a call its masking hid)."""
     hits = {k: [] for k in ids}
+    unread = []
     for pat in TEST_GLOBS:
         for f in sorted(repo.glob(pat)):
             if "node_modules" in f.parts:
                 continue
             text = f.read_text(errors="replace")
             found = calls(text)
+            starts = {start for _, _, start, _, _ in found}
+            code = code_mask(text)
+            for m in LINE_CALL.finditer(text):
+                at = m.start() + len(m.group(0)) - len(m.group(0).lstrip())
+                if code[at] and at not in starts:
+                    unread.append(f"{f.relative_to(repo)}:{text.count(chr(10), 0, at) + 1}")
             describes = [(s, e, t) for k, t, s, e, _ in found if k == "describe"]
             for kind, title, start, _, line in found:
                 if kind == "describe":
@@ -196,7 +251,7 @@ def find_tests(repo, ids):
                     entry = (f"{f.relative_to(repo)}:{line}", title, str(f.relative_to(repo)), tuple(around))
                     if sid in hits and entry not in hits[sid]:
                         hits[sid].append(entry)
-    return hits
+    return hits, unread
 
 
 def main(argv=None):
@@ -219,7 +274,7 @@ def main(argv=None):
             for r in csv.DictReader(fh, delimiter="\t"):
                 bites.setdefault(r["id"], []).append(r)
     results = junit_results(a.junit)
-    hits = find_tests(repo, rows)
+    hits, unread = find_tests(repo, rows)
 
     def pattern(text):
         # a template literal's ${…} stands for one value, as does an each-table's %s or $name
@@ -262,9 +317,12 @@ def main(argv=None):
     not_bitten = [s for s in rows if s not in bites or not any(r["result"] == "bites" for r in bites[s])]
     out += [f"## Without a test ({len(none)})", ""] + [f"- **{s}**: {rows[s][:120]}" for s in none] + [""]
     out += [f"## Not shown to bite ({len(not_bitten)})", ""] + [f"- **{s}**" for s in not_bitten] + [""]
+    out += [f"## Calls the tool could not read ({len(unread)})", "",
+            "Lines that open with a test or describe call that was not read as one; their tags are not counted above.", ""]
+    out += [f"- `{u}`" for u in unread] + [""]
     (repo / a.out).write_text("\n".join(out))
     print(f"{len(stmts)} statements and {len(qrs)} quality requirements; {len(rows) - len(none)} with tests, "
-          f"{len(none)} without; {len(rows) - len(not_bitten)} shown to bite")
+          f"{len(none)} without; {len(rows) - len(not_bitten)} shown to bite; {len(unread)} calls not read")
 
 
 if __name__ == "__main__":

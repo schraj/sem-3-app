@@ -40,11 +40,18 @@ it('[S2] twin', () => {});
 """
 SPEC = """
 import { test } from '../fixtures.ts';
+const nonce = (csp: string) => /'nonce-([^']+)'/.exec(csp)?.[1];
+const half = 4 / 2, other = half / 1; // a division is not a pattern
 test.describe('[S1] a page', () => {
   test.use({ javaScriptEnabled: false });
   test.beforeEach(async () => {});
   test(`shows ${'x'}`, async () => {});
 });
+test.describe('[S2] after a pattern with a quote', () => {
+  test('is read', async () => {});
+});
+const title = 'from a variable';
+test(title, async () => {});
 """
 JUNIT = """<testsuites>
 <testsuite name="test/a.test.ts"><testcase classname="test/a.test.ts" name="[S1] outer &gt; inner &gt; same title"/>
@@ -106,6 +113,13 @@ class TraceTest(unittest.TestCase):
     def test_playwright_describe_and_template_titles(self):
         self.assertIn("shows ${'x'} — **pass**", self.row("S1"))
         self.assertNotIn("javaScriptEnabled", self.out)
+
+    def test_a_quote_inside_a_pattern_hides_nothing(self):
+        self.assertIn("p.spec.ts:11` is read", self.row("S2"))
+
+    def test_a_call_whose_title_cannot_be_read_is_reported(self):
+        self.assertIn("Calls the tool could not read (1)", self.out)
+        self.assertIn("`e2e/checks/p.spec.ts:14`", self.out)
 
     def test_split_part_counts_for_its_row(self):
         self.assertIn("a split part — **pass**", self.row("QR-02"))
