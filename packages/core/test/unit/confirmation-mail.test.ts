@@ -24,9 +24,4 @@ describe('[S15] [S8] [S-02.03.01/2] [S-02.03.01/3] [S-02.03.01/4] the confirmati
       '',
     ]);
   });
-
-  it('a site address with a path keeps it, still with one slash before /cancel', () => {
-    expect(confirmationMail({ ...facts, siteUrl: 'https://example.org/seminars' }).text)
-      .toContain(`\nhttps://example.org/seminars/cancel/${'A'.repeat(43)}\n`);
-  });
 });

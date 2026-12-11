@@ -32,7 +32,7 @@ type Shown = { data: { state: string; message?: string; question?: unknown }; in
 const shown = (r: unknown) => r as Shown;
 
 describe('[S7] [S25] opening a cancel link', () => {
-  it('[S-03.01.01/1] asks the core with the token, and shows whose place at which seminar, in the long date form', async () => {
+  it('[S-03.01.01/1] [S13] asks the core with the token, and shows whose place at which seminar, in the long date form', async () => {
     vi.mocked(findCancellable).mockResolvedValue({ kind: 'live', booking: { name: 'Ann', title: 'sem-3-T', date: '2026-07-20', start: '10:00' } });
     const r = shown(await loader(argsFor(TOKEN)));
     expect(findCancellable).toHaveBeenCalledWith(db, TOKEN);

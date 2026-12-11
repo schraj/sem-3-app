@@ -21,7 +21,7 @@ function expectHeaders(res: Response) {
 }
 const nonceOf = (res: Response) => /'nonce-([^']+)'/.exec(res.headers.get('content-security-policy') ?? '')?.[1];
 
-describe('[S14] [S-01.02.01] every response carries the security headers (site address http)', () => {
+describe('[S14] [QR-15] [S-01.02.01] every response carries the security headers (site address http)', () => {
   const { db } = scriptedDatabase(settingsOnly);
   let app: Served;
   beforeAll(async () => {

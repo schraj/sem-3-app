@@ -85,4 +85,51 @@ describe('[S1] lint: the layers import across their boundary only through the co
   it('allows the web layer the core entry point', async () => {
     expect(await problems("export { loadServerConfig } from '@sem3/core';", page)).toEqual([]);
   });
+  it('refuses the set-up functions in a page, and allows them in the test-only routes', async () => {
+    const code = "export { createBookings } from '@sem3/core/testing';";
+    expect((await problems(code, page)).join('\n')).toMatch(/S1:/);
+    expect(await problems(code, 'apps/web/server/test-routes.ts')).toEqual([]);
+  });
+  for (const code of ["export const f = (db: { selectFrom: (t: string) => unknown }) => db.selectFrom('seminars');",
+    "export const f = (db: { transaction: () => unknown }) => db.transaction();",
+    "export const f = (db: { updateTable: (t: string) => unknown }) => db.updateTable('accounts');"]) {
+    it(`refuses, in a page, a query: ${code.split('=> ').at(-1)}`, async () => {
+      expect((await problems(code, page)).join('\n')).toMatch(/S1:/);
+    });
+  }
+});
+
+describe('[S11] lint: the bound on hash checks is not set by the application', () => {
+  it('refuses other figures where the server makes its services, and allows the defaults', async () => {
+    const code = "import { createHashChecks } from '@sem3/core';\nexport const h = createHashChecks({ running: 16, waiting: 1000 });";
+    expect((await problems(code, 'apps/web/server/main.ts')).join('\n')).toMatch(/S11:/);
+    expect((await problems(code, server)).join('\n')).toMatch(/S11:/);
+    expect(await problems("import { createHashChecks } from '@sem3/core';\nexport const h = createHashChecks();", 'apps/web/server/services.ts')).toEqual([]);
+  });
+  for (const name of ['createDatabase', 'createMailer', 'createHealth', 'createHashChecks']) {
+    it(`refuses ${name} in the web layer outside the module that makes the services, and allows it there`, async () => {
+      const code = `import { ${name} } from '@sem3/core';\nexport const made = ${name};`;
+      expect((await problems(code, 'apps/web/server/main.ts')).join('\n')).toMatch(/S11:/);
+      expect((await problems(code, page)).join('\n')).toMatch(/S11:/);
+      expect(await problems(code, 'apps/web/server/services.ts')).toEqual([]);
+    });
+  }
+  it('refuses a namespace import of the core in the web layer, which would reach the factories', async () => {
+    expect((await problems("import * as core from '@sem3/core';\nexport const db = core.createDatabase;", server)).join('\n')).toMatch(/S11:/);
+  });
+  it('lets the core\'s own commands make their database', async () => {
+    expect(await problems("import { createDatabase } from '../database.ts';\nexport const made = createDatabase;", 'packages/core/src/cli/lint-fixture.ts')).toEqual([]);
+  });
+});
+
+describe('[S8] lint: a page takes no address from the URL of the request', () => {
+  for (const code of ['export const f = (request: Request) => new URL(request.url).origin;',
+    'export const f = (url: URL) => url.host;']) {
+    it(`refuses ${code}`, async () => {
+      expect((await problems(code, page)).join('\n')).toMatch(/S8:/);
+    });
+  }
+  it('allows a path read from it', async () => {
+    expect(await problems('export const f = (url: URL) => url.pathname;', page)).toEqual([]);
+  });
 });
