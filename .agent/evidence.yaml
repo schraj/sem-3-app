@@ -19,7 +19,9 @@ criteria:
   - test: "packages/core/test/integration/sign-in.test.ts::an attempt while locked records nothing, so it does not extend the lock"
   - test: "packages/core/test/integration/sign-in.test.ts::once a lockout has ended, the count starts again: one wrong password does not lock again (DR-10)"
   - test: "packages/core/test/integration/sign-in.test.ts::wrong passwords sent at once are each counted"
-  - test: "packages/core/test/integration/sign-in.test.ts::five wrong passwords sent at once beside the right one never leave the account signed in after a full count"
+  - test: "packages/core/test/integration/sign-in.test.ts::after five wrong passwords, six right ones sent at once are all refused and record nothing"
+  - test: "packages/core/test/integration/sign-in.test.ts::a right password whose check ends after the account was locked meanwhile is refused and records nothing"
+  - test: "packages/core/test/integration/sign-in.test.ts::a wrong password whose check ends after the account was locked meanwhile is not counted"
   - test: "e2e/specs/F-01.01-sign-in.spec.ts::[S-01.01.03/2] [QR-01] four wrong passwords do not lock the account; five do, and then the right password is refused"
   - test: "e2e/specs/F-01.01-sign-in.spec.ts::[S-01.01.03/3a] [S-01.01.03/4] a locked account is refused with the failed sign-in message, which does not say it is locked"
 - id: AC4
