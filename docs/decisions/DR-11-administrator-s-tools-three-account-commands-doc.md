@@ -1,6 +1,6 @@
 # DR-11: Administrator's tools: three account commands, documented SQL for the rest
 
-- **Status:** proposed in the design pull request; not yet reviewed by the operator.
+- **Status:** approved by the operator in PR #101 (review 6289480504).
 - **Commitment:** yes.
 - **Replaces:** none.
 
@@ -400,3 +400,4 @@ Facts from the requirements that the findings below rely on:
 ## Change log
 
 - 2026-12-10: proposed.
+- 2026-12-11: status line corrected to approved (PR #101, review 6289480504); entry 3 of `docs/design-changes.md`.

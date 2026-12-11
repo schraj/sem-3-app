@@ -1,6 +1,6 @@
 # DR-04: Data access: Kysely on node-postgres, with Kysely's migrator
 
-- **Status:** proposed in the design pull request; not yet reviewed by the operator.
+- **Status:** approved by the operator in PR #101 (review 6289480504).
 - **Commitment:** no (the builder’s choice, recorded for a newcomer).
 - **Replaces:** none.
 
@@ -438,3 +438,4 @@ Not tested, because they do not bear on data access: QR-08, QR-11, QR-12, QR-15,
 ## Change log
 
 - 2026-12-10: proposed.
+- 2026-12-11: status line corrected to approved (PR #101, review 6289480504); entry 3 of `docs/design-changes.md`.

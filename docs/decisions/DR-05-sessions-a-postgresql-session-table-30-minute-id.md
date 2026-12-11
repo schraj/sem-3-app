@@ -1,6 +1,6 @@
 # DR-05: Sessions: a PostgreSQL session table, 30-minute idle timeout
 
-- **Status:** proposed in the design pull request; not yet reviewed by the operator.
+- **Status:** approved by the operator in PR #101 (review 6289480504).
 - **Commitment:** yes.
 - **Replaces:** none.
 
@@ -351,3 +351,4 @@ All three alternatives meet standard (1): sessions use React Router's own sessio
 ## Change log
 
 - 2026-12-10: proposed.
+- 2026-12-11: status line corrected to approved (PR #101, review 6289480504); entry 3 of `docs/design-changes.md`.
