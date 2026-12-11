@@ -1,5 +1,5 @@
 import express, { type Request, type Response, type Router } from 'express';
-import { createAccount, createBookings, createSeminar } from '@sem3/core/testing';
+import { createAccount, createBookings, createSeminar, moveSeminar, removeSeminar } from '@sem3/core/testing';
 import type { Services } from '../app/context.ts';
 
 // Test-only routes (design §6.4, statement S16): mounted only when TEST_ROUTES is exactly `on`. They make data for
@@ -36,6 +36,20 @@ export function testRoutes({ db, clock }: Services): Router {
     if (!Number.isInteger(n) || n < 1 || n > 50 || !text(prefix)) throw new Error('n (1 to 50) and prefix are needed');
     if (!/^\d+$/.test(String(req.params.id))) throw new Error('no such seminar');
     await createBookings(db, String(req.params.id), n, prefix, clock());
+    return {};
+  }));
+
+  r.post('/seminars/:id/move', handle(async (req) => {
+    const { date } = req.body ?? {};
+    if (!text(date) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('date (YYYY-MM-DD) is needed');
+    if (!/^\d+$/.test(String(req.params.id))) throw new Error('no such seminar');
+    await moveSeminar(db, String(req.params.id), date);
+    return {};
+  }));
+
+  r.post('/seminars/:id/remove', handle(async (req) => {
+    if (!/^\d+$/.test(String(req.params.id))) throw new Error('no such seminar');
+    await removeSeminar(db, String(req.params.id), clock());
     return {};
   }));
 

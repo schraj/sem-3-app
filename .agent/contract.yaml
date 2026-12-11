@@ -30,6 +30,8 @@ criteria:
         plan: "e2e/specs/F-02.02-booking.spec.ts [S-02.02.01/1]; e2e/specs/F-01.01-sign-in.spec.ts [S-01.01.05/2]; e2e/specs/F-01.02-sign-out.spec.ts, on both applications."
       - kind: e2e
         plan: "e2e/checks/booking.spec.ts (B-14; unknown and removed seminars go to the list)."
+      - kind: unit
+        plan: "apps/web/test/booking.test.tsx (the route with a stub core: sign-in is asked before the core is; a booking without a session goes to sign-in carrying the seminar)."
     evidence: [test]
   - id: AC2
     text: >-
@@ -77,7 +79,9 @@ criteria:
       - kind: integration
         plan: "book.test.ts (the order; at capacity; above capacity; cancelled bookings not counted)."
       - kind: e2e
-        plan: "e2e/specs/F-02.02-booking.spec.ts [S-02.02.05/1], [S-02.02.05/3], [S-02.02.06/1a] [S-02.02.07/1], and the B-02 test with its legacy-bug exception."
+        plan: "e2e/specs/F-02.02-booking.spec.ts [S-02.02.05/1], [S-02.02.05/3], [S-02.02.06/1a] [S-02.02.07/1], on both applications."
+      - kind: e2e
+        plan: "e2e/checks/booking.spec.ts (B-02: a seminar whose bookings equal its capacity refuses a booking). Held on the new side, not compared: S-02.02.06/1b and /2 are `convention` (the defect fixed), and a comparison test that legacy fails would fail the legacy job on every pull request."
     evidence: [test]
   - id: AC6
     text: >-
@@ -109,6 +113,8 @@ criteria:
     tests:
       - kind: integration
         plan: "packages/core/test/integration/mail-transport.test.ts with a local SMTP server (smtp-server) offering and refusing STARTTLS and AUTH, refusing the message, and never answering; book.test.ts (the booking stands when the mail fails)."
+      - kind: unit
+        plan: "apps/web/test/booking.test.tsx (the page's words for a confirmation sent and one not sent)."
     evidence: [test]
   - id: AC9
     text: >-

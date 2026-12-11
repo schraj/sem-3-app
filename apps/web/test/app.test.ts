@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { request as httpRequest, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { createHashChecks, fixedClock, type Database, type ServerConfig } from '@sem3/core';
+import { createHashChecks, fixedClock, type Database, type Mailer, type ServerConfig } from '@sem3/core';
 import { createApp } from '../server/app.ts';
 
 // The server as main.ts builds it, with a probe in place of the browser's files: what the probe sees is what React
@@ -14,7 +14,7 @@ let port: number;
 beforeAll(async () => {
   const app = createApp({
     config,
-    services: { db: {} as Database, clock: fixedClock('2026-12-10T12:00:00Z'), hashChecks: createHashChecks(), siteUrl: config.siteUrl },
+    services: { db: {} as Database, clock: fixedClock('2026-12-10T12:00:00Z'), hashChecks: createHashChecks(), siteUrl: config.siteUrl, mailer: {} as Mailer },
     build: () => Promise.reject(new Error('not reached')),
     assets: (req, res) => {
       seen = { host: req.headers.host, protocol: req.protocol, forwardedHost: req.get('x-forwarded-host'), forwardedProto: req.get('x-forwarded-proto') };

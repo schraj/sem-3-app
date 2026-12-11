@@ -18,11 +18,14 @@
   },
   "dependencies": {
     "kysely": "0.29.9",
+    "nodemailer": "10.6.6",
     "pg": "8.23.1"
   },
   "devDependencies": {
     "@types/pg": "8.23.1",
+    "@types/smtp-server": "3.5.13",
     "kysely-codegen": "0.20.0",
+    "smtp-server": "3.21.11",
     "vitest": "5.1.2"
   }
 }

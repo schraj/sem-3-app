@@ -5,4 +5,5 @@ export default [
   index('routes/list.tsx'),
   route('sign-in', 'routes/sign-in.tsx'),
   route('sign-out', 'routes/sign-out.ts'),
+  route('seminars/:id', 'routes/booking.tsx'),
 ] satisfies RouteConfig;

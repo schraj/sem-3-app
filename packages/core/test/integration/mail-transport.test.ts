@@ -1,0 +1,128 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer as createTcpServer, type Server as TcpServer } from 'node:net';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { SMTPServer, type SMTPServerOptions } from 'smtp-server';
+import { createMailer } from '../../src/mail/transport.ts';
+import type { ServerConfig } from '../../src/config.ts';
+
+// The transport against a local SMTP server (design §10): what each security level demands of the relay, and what a
+// failure gives. A certificate for "localhost" is made for the run, and given to the client as its trusted authority.
+
+let dir: string, key: Buffer, cert: Buffer, caFile: string;
+beforeAll(() => {
+  dir = mkdtempSync(path.join(tmpdir(), 'sem3-smtp-'));
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=localhost',
+    '-addext', 'subjectAltName=DNS:localhost', '-keyout', path.join(dir, 'key.pem'), '-out', path.join(dir, 'cert.pem')],
+    { stdio: 'ignore' });
+  key = readFileSync(path.join(dir, 'key.pem'));
+  cert = readFileSync(path.join(dir, 'cert.pem'));
+  caFile = path.join(dir, 'cert.pem');
+});
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+type Seen = { messages: string[]; users: string[]; secure: boolean[] };
+
+async function relay(opts: Partial<SMTPServerOptions>): Promise<{ port: number; seen: Seen; close: () => Promise<void> }> {
+  const seen: Seen = { messages: [], users: [], secure: [] };
+  const server = new SMTPServer({
+    key, cert, logger: false, disableReverseLookup: true,
+    onAuth(auth, _session, cb) {
+      seen.users.push(auth.username ?? '');
+      cb(auth.username === 'sem3' && auth.password === 'test-pass' ? null : new Error('bad'), { user: auth.username });
+    },
+    onData(stream, session, cb) {
+      let body = '';
+      stream.on('data', (d) => { body += d; });
+      stream.on('end', () => { seen.messages.push(body); seen.secure.push(session.secure); cb(); });
+    },
+    ...opts,
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const port = (server.server.address() as AddressInfo).port;
+  return { port, seen, close: () => new Promise((r) => server.close(() => r())) };
+}
+
+const mail = { from: 'Staff Development <staffdev@example.org>', to: 'anna@example.org', subject: 'Your place at: X', text: 'Dear Anna,\n' };
+const level = (port: number, security: ServerConfig['mail']['security'], extra: Partial<ServerConfig['mail']> = {}): ServerConfig['mail'] => ({
+  host: 'localhost', port, security, ...(security === 'starttls-auth' ? { auth: { user: 'sem3', pass: 'test-pass' } } : {}),
+  tlsCaFile: caFile, ...extra,
+});
+
+describe('[S15] [QR-12] [DR-07] the mail transport', () => {
+  it('by default upgrades with STARTTLS, authenticates, and sends', async () => {
+    const r = await relay({});
+    try {
+      expect(await createMailer(level(r.port, 'starttls-auth')).send(mail)).toBe('sent');
+      expect(r.seen.users).toEqual(['sem3']);
+      expect(r.seen.secure).toEqual([true]);
+      expect(r.seen.messages[0]).toContain('Subject: Your place at: X');
+      expect(r.seen.messages[0]).toMatch(/Content-Type: text\/plain; charset=utf-8/i);
+    } finally { await r.close(); }
+  });
+
+  it('a relay that does not offer STARTTLS gets nothing, by default and at the starttls level: no fall back to clear text', async () => {
+    const r = await relay({ hideSTARTTLS: true, disabledCommands: ['STARTTLS'], allowInsecureAuth: true });
+    try {
+      expect(await createMailer(level(r.port, 'starttls-auth')).send(mail)).toBe('failed');
+      expect(await createMailer(level(r.port, 'starttls')).send(mail)).toBe('failed');
+      expect(r.seen.messages).toEqual([]);
+      expect(r.seen.users).toEqual([]);
+    } finally { await r.close(); }
+  });
+
+  it('a certificate the client does not trust gets nothing', async () => {
+    const r = await relay({});
+    try {
+      expect(await createMailer(level(r.port, 'starttls-auth', { tlsCaFile: undefined })).send(mail)).toBe('failed');
+      expect(r.seen.messages).toEqual([]);
+    } finally { await r.close(); }
+  });
+
+  it('by default, a relay that does not offer authentication gets nothing', async () => {
+    const r = await relay({ authOptional: true, disabledCommands: ['AUTH'] });
+    try {
+      expect(await createMailer(level(r.port, 'starttls-auth')).send(mail)).toBe('failed');
+      expect(r.seen.messages).toEqual([]);
+    } finally { await r.close(); }
+  });
+
+  it('the starttls level sends over TLS without authenticating, to a relay that offers none', async () => {
+    const r = await relay({ authOptional: true, disabledCommands: ['AUTH'] });
+    try {
+      expect(await createMailer(level(r.port, 'starttls')).send(mail)).toBe('sent');
+      expect(r.seen.secure).toEqual([true]);
+    } finally { await r.close(); }
+  });
+
+  it('wrong credentials, a refused message, and a relay that is down each give "failed"', async () => {
+    const r = await relay({ onData(_s, _session, cb) { _s.resume(); _s.on('end', () => cb(Object.assign(new Error('no'), { responseCode: 550 }))); } });
+    try {
+      expect(await createMailer({ ...level(r.port, 'starttls-auth'), auth: { user: 'sem3', pass: 'wrong' } }).send(mail)).toBe('failed');
+      expect(await createMailer(level(r.port, 'starttls-auth')).send(mail)).toBe('failed');
+    } finally { await r.close(); }
+    expect(await createMailer(level(r.port, 'starttls-auth')).send(mail)).toBe('failed');
+  });
+
+  it('a relay that never answers gives "failed" at the deadline', async () => {
+    const silent: TcpServer = createTcpServer(() => { /* accepts and says nothing */ });
+    await new Promise<void>((r) => silent.listen(0, '127.0.0.1', r));
+    const port = (silent.address() as AddressInfo).port;
+    try {
+      const started = Date.now();
+      expect(await createMailer(level(port, 'starttls-auth'), { deadlineMs: 400 }).send(mail)).toBe('failed');
+      expect(Date.now() - started).toBeLessThan(3000);
+    } finally { silent.close(); }
+  });
+
+  it('the none level, for a local mail catcher only, sends in clear when set explicitly', async () => {
+    const r = await relay({ hideSTARTTLS: true, disabledCommands: ['STARTTLS', 'AUTH'], authOptional: true });
+    try {
+      expect(await createMailer(level(r.port, 'none')).send(mail)).toBe('sent');
+      expect(r.seen.secure).toEqual([false]);
+    } finally { await r.close(); }
+  });
+});
