@@ -1,151 +1,159 @@
-item: w2-sign-in-out
-stories: [S-01.01.01, S-01.01.02, S-01.01.03, S-01.01.04, S-01.01.05, S-01.01.06, S-01.01.07, S-01.02.01, S-01.02.02, S-02.01.01]
-design: [S1, S4, S8, S9, S10, S11, S12, S13, S14, S16, S21, S25]
-title: Signing in and out, the session, and the account command that makes a member of staff
+item: w3-booking-and-mail
+stories: [S-02.02.01, S-02.02.02, S-02.02.03, S-02.02.04, S-02.02.05, S-02.02.06, S-02.02.07, S-02.03.01, S-02.03.02, S-02.03.03, S-01.01.01, S-01.01.05, S-01.02.01, S-04.03.01]
+design: [S1, S2, S3, S4, S5, S7, S8, S9, S15, S16, S18, S20, S21, S24, S25]
+title: The booking page, booking a place, and the confirmation mail with its cancel link
 tier: full
 design_approval: "#101"
 tier_reason: >-
-  Access to the application: the sign-in use case with its lockout and its bound on hash checks (DR-10), the
-  normal form of an email address (S21), the session table, the cookie and the one middleware that resolves the
-  session on every request (DR-05, S10), sign-out, the return path after sign-in (S9), the header's sign-in state,
-  the test-only route that makes an account, and the administrator's command that creates one (DR-11). It decides
-  who is signed in and what an attempt records, so it is a commitment of the design throughout: full tier, signed
-  off by the operator's approval of the design (PR #101). No migration: the accounts and sessions tables exist
-  since the scaffold. Rollback is a revert of this one squashed commit; nothing it stores outlives it except
-  session rows and account counters, which the previous code ignores.
+  What the application stores and sends: the booking page (signed-in only, checked before the seminar is looked up),
+  the booking use case (one transaction that locks the seminar's row, then the checks in legacy's order: not removed,
+  open, no live booking, below capacity; DR-06), the closing time at 17:00 the day before in the site's zone (DR-08),
+  dietary needs trimmed and kept to 200 code points (S21), the cancel token (256 random bits, its hash stored, S7), the
+  mail transport (Nodemailer; STARTTLS and authentication by default; a 15-second deadline; DR-07) and the
+  confirmation mail's text (S15). It writes bookings and sends mail, so it is full tier, signed off by the operator's
+  approval of the design (PR #101). No migration: the bookings table exists since the scaffold.
 rollback: >-
-  Revert the squashed commit. The previous code reads no session row and no attempt counter; session rows left
-  behind are harmless and are deleted with `DELETE FROM sessions` if wanted. No schema change to undo.
+  Revert the squashed commit. Bookings made meanwhile stay in the table (the previous code shows them only as places
+  taken on the list); their cancel links then answer 404 until the cancel page (W4) is back. No schema change.
 data_checks: >-
-  None: the change adds no migration. The integration tests run against a fresh database built by the migrations
-  on main, and check what each attempt stores (count, times, session rows).
+  None beyond the tests: no migration. The integration tests run on a fresh database migrated from main and check
+  each row a booking stores (seminar, account, name copied, dietary needs, time, token hash, no cancellation).
 criteria:
   - id: AC1
     text: >-
-      A sign-in succeeds when the address typed, trimmed of legacy's trim characters (space, tab, line feed,
-      carriage return, NUL, vertical tab) and with ASCII capitals made small, is an account's address and the
-      password is exactly the stored one; non-ASCII letters and Unicode spaces stay as typed; success records the
-      time of the sign-in and sets the count of wrong passwords to zero, and the member of staff goes to the list.
+      Only a signed-in, active account may open a booking page or book; that is checked before the seminar is looked
+      up; a visitor is sent to sign in with the seminar's page carried along, and after signing in lands on it; a
+      booking sent without a valid session goes to sign-in with the seminar's page carried (fixes B-14); an unknown or
+      removed seminar sends a signed-in member of staff to the list.
     tests:
-      - kind: unit
-        plan: packages/core/test/unit/text.test.ts (the trim set, ASCII-only lower-casing).
-      - kind: integration
-        plan: packages/core/test/integration/sign-in.test.ts (success records the time and zeroes the count).
       - kind: e2e
-        plan: e2e/specs/F-01.01-sign-in.spec.ts [S-01.01.01/1], on both applications.
+        plan: "e2e/specs/F-02.02-booking.spec.ts [S-02.02.01/1]; e2e/specs/F-01.01-sign-in.spec.ts [S-01.01.05/2]; e2e/specs/F-01.02-sign-out.spec.ts, on both applications."
+      - kind: e2e
+        plan: "e2e/checks/booking.spec.ts (B-14; unknown and removed seminars go to the list)."
     evidence: [test]
   - id: AC2
     text: >-
-      An unknown address, a wrong password, a locked account and an inactive account get one refusal, "Sorry, that
-      email address and password do not match our records.", on the sign-in page, which keeps the address typed in
-      its normal form and not the password; an unknown address is counted nowhere.
+      The page shows the title, the long date, the start time, the room and the description with its line breaks;
+      while booking is open, the member of staff's name (not editable), an optional dietary needs field, a "Sign up"
+      button and "Sign-up closes at 17:00 the day before."; the frame says who is signed in.
     tests:
-      - kind: integration
-        plan: sign-in.test.ts (the four refusals are one outcome; nothing stored for an unknown address); e2e/checks/sign-in.spec.ts (the form after a refusal).
       - kind: e2e
-        plan: e2e/specs/F-01.01-sign-in.spec.ts [S-01.01.02/1] [S-01.01.02/2], on both applications.
+        plan: "e2e/specs/F-02.02-booking.spec.ts [S-02.02.01/2a], [S-02.02.01/3a] [S-02.02.01/3b]; e2e/specs/F-01.01-sign-in.spec.ts [S-01.01.01/3], on both applications."
     evidence: [test]
   - id: AC3
     text: >-
-      Each wrong password for an account that is not locked adds one to its count and records the time; with 5 or
-      more and the last less than 15 minutes ago the account is locked and the right password is refused; an
-      attempt on a locked account records nothing; at 15 minutes the right password signs in; once a lockout has
-      ended the count starts again (DR-10). Two attempts at once never lose a count, and an attempt that finds the
-      account locked never extends the lock.
+      Booking closes at 17:00:00 on the day before the seminar's date by the wall clock in the site's zone, also on
+      the days after a clock change; once closed (and for a past seminar) the page says "Sign-up for this seminar has
+      closed.", offers no way to book and offers "Back to the list"; a booking sent after closing stores nothing and
+      sends nothing.
     tests:
+      - kind: unit
+        plan: "packages/core/test/unit/closing.test.ts (16:59:59 and 17:00:00; 30 March and 26 October 2026; the server's zone far from London)."
       - kind: integration
-        plan: sign-in.test.ts with a controlled clock (the count of 4 and 5; 14:59 and 15:00 after the last wrong password; QR-02b; S-01.01.04/1; concurrent attempts).
+        plan: "packages/core/test/integration/book.test.ts (closed at the request's instant: nothing stored)."
       - kind: e2e
-        plan: e2e/specs/F-01.01-sign-in.spec.ts [S-01.01.03/2] [QR-01], [S-01.01.03/3a] [S-01.01.03/4], on both applications.
+        plan: "e2e/specs/F-02.02-booking.spec.ts [S-02.02.02/1] [S-02.02.02/2a], [S-02.02.02/3], [S-02.02.02/4], on both applications."
     evidence: [test]
   - id: AC4
     text: >-
-      Each attempt runs exactly one password-hash verification, against a fixed dummy hash when the address is
-      unknown; no more than 2 run and 20 wait at once, and an attempt beyond that answers "not available"
-      without verifying.
+      A booking stores the seminar, the account of the session (never one from the request), a copy of the account's
+      name, the dietary needs trimmed of legacy's trim characters and kept to 200 code points, the time, and the hash
+      of a new 256-bit token; the page then says "Thank you, your place is booked. A confirmation has been sent to
+      {email}." and offers "Back to the list"; the list shows one place fewer.
     tests:
+      - kind: unit
+        plan: "packages/core/test/unit/text.test.ts (the dietary rule: 200 code points, never a split character)."
       - kind: integration
-        plan: sign-in.test.ts (call count of the verification per case; the bound with a verification held open).
+        plan: "book.test.ts (each stored field; a name or account id sent in the form is ignored)."
+      - kind: e2e
+        plan: "e2e/specs/F-02.02-booking.spec.ts [S-02.02.03/2] [S-02.02.04/1] @smoke, [S-02.02.03/3], on both applications."
     evidence: [test]
   - id: AC5
     text: >-
-      An account marked inactive is refused with the right password and nothing is recorded; a wrong password on it
-      is counted as on any account; a signed-in account marked inactive is signed out at its next request (QR-24).
+      The checks run in legacy's order: removed, closed, "You already have a place on this seminar.", then "Sorry,
+      this seminar is full." when live bookings are at or above the capacity (fixes B-02); a refusal stores and sends
+      nothing and shows the form again; nothing about a waiting list is shown or stored.
     tests:
       - kind: integration
-        plan: sign-in.test.ts; packages/core/test/integration/sessions.test.ts.
+        plan: "book.test.ts (the order; at capacity; above capacity; cancelled bookings not counted)."
+      - kind: e2e
+        plan: "e2e/specs/F-02.02-booking.spec.ts [S-02.02.05/1], [S-02.02.05/3], [S-02.02.06/1a] [S-02.02.07/1], and the B-02 test with its legacy-bug exception."
     evidence: [test]
   - id: AC6
     text: >-
-      A session is created only by a successful sign-in, with a new random id of 256 bits of which only the hash is
-      stored with its account; a visitor who is not signed in gets no session and no cookie; the session ends at
-      sign-out (deleted), at the first request after 30 minutes without one, or at the first request after its
-      account is marked inactive; expired rows are swept at sign-in.
+      However many bookings arrive at once, a seminar never gets more live bookings than its capacity and a person
+      never two live bookings on one seminar; bookings of one seminar are decided one at a time under its row lock; a
+      lock wait over 5 seconds ends as "not available" with nothing stored.
     tests:
       - kind: integration
-        plan: sessions.test.ts with a controlled clock (29:59 and 30:00; inactive; the sweep; only the hash stored); e2e/checks/session.spec.ts in a browser (new id at sign-in, no cookie for visitors, old cookies dead after sign-out).
+        plan: "book.test.ts (20 concurrent bookings for 1 place; one person twice at once; a forced interleaving that holds the lock; the 5-second wait)."
     evidence: [test]
   - id: AC7
     text: >-
-      The session cookie is HttpOnly and SameSite=Lax, has no lifetime (it ends with the browser), and is Secure
-      when the site address is https.
+      The confirmation mail goes, after the booking has committed, to the account's bare address, from the settings'
+      sender, plain text UTF-8, subject "Your place at: {title}", body exactly as S-02.03.01/3 with the name copied at
+      booking, the fixed closing "Staff Development", no dietary needs, and the link {SITE_URL}/cancel/{token}.
     tests:
-      - kind: integration
-        plan: apps/web/test/session-cookie.test.ts (attributes for an http and an https site address); e2e/checks/session.spec.ts (the cookie a browser holds).
+      - kind: unit
+        plan: "packages/core/test/unit/confirmation-mail.test.ts (the text, line by line; the link joined with one slash)."
+      - kind: e2e
+        plan: "e2e/specs/F-02.03-confirmation-mail.spec.ts [S-02.03.01/1], /2, /3 /4, /5, [S-02.03.02/2] [QR-08]; e2e/specs/F-02.02-booking.spec.ts [S-02.02.03/4], on both applications."
     evidence: [test]
   - id: AC8
     text: >-
-      While signed in, every page says "Signed in as {name}" and offers a Sign out button; otherwise it offers a
-      "Sign in" link. Signing out needs a signed-in session and a request from this site; it ends the session and
-      shows the list offering "Sign in"; a GET of the sign-out address changes nothing and goes to the list.
+      The transport requires the STARTTLS upgrade with a verified certificate and authentication unless the
+      configuration names a weaker level; it never falls back to clear text; a send has an overall deadline of 15
+      seconds; when the relay refuses, cannot be reached or does not answer in time, the booking stands and the page
+      says "Thank you, your place is booked. The confirmation could not be sent to {email}." (fixes B-07); the
+      transport's debug logging is off.
     tests:
       - kind: integration
-        plan: e2e/checks/session.spec.ts (sign-out ends the session; a GET and a post from another origin change nothing).
-      - kind: e2e
-        plan: e2e/specs/F-01.01-sign-in.spec.ts [S-01.01.01/1] and [S-01.01.03/2] [QR-01] (sign out between two accounts), on both applications.
+        plan: "packages/core/test/integration/mail-transport.test.ts with a local SMTP server (smtp-server) offering and refusing STARTTLS and AUTH, refusing the message, and never answering; book.test.ts (the booking stands when the mail fails)."
     evidence: [test]
   - id: AC9
     text: >-
-      After sign-in the browser goes to the address carried in the form only when, resolved against the site
-      address, it has the site's origin, and then only to its path and query; anything else (another host, a
-      scheme, scheme-relative, back slashes, tab, line feed or carriage return inside, leading spaces, encoded
-      forms) goes to the list; the address is kept through a failed attempt.
+      The cancel token is 32 bytes from a cryptographic source in base64url (43 characters), made once when the booking
+      is stored and placed only in its mail; only its SHA-256 hash is stored; no page shows it.
     tests:
       - kind: unit
-        plan: packages/core/test/unit/return-path.test.ts (the table of hostile values).
+        plan: "packages/core/test/unit/cancel-token.test.ts (form, length, hash)."
       - kind: integration
-        plan: e2e/checks/sign-in.spec.ts (next kept through a refusal; hostile values of next go to the list, QR-22).
+        plan: "book.test.ts (the stored hash is the hash of the token in the mail; the token is not stored)."
     evidence: [test]
   - id: AC10
     text: >-
-      The sign-in page has an "Email address" field, a "Password" field and a "Sign in" button with visible labels,
-      the line "Forgotten your password? Please email {contact}.", and is announced and reachable from the keyboard;
-      the sign-in page empty, after a refusal, and the list while signed in pass the accessibility scan.
+      A seminar with the removed mark cannot be booked or opened (the page goes to the list), through the one "not
+      removed" rule; a seminar moved by the administrator after the page was opened is judged at the booking's instant.
     tests:
+      - kind: integration
+        plan: "book.test.ts (removed; moved to today between opening and booking)."
       - kind: e2e
-        plan: e2e/specs/F-01.01-sign-in.spec.ts [S-01.01.07/1], on both applications; e2e/checks/accessibility.spec.ts over the pages added to e2e/checks/pages.ts.
+        plan: "e2e/specs/F-02.02-booking.spec.ts [S-02.02.02/3] (moved), on both applications."
     evidence: [test]
   - id: AC11
     text: >-
-      The administrator's command `account:create` makes an active account through the same core function as the
-      test-only route: the address in its normal form, refused when not an address or already used; the password
-      from a hidden prompt typed twice or from standard input, never from the command line, stored only as the hash
-      of DR-13.
+      The site name is in the browser title of the list, the sign-in and the booking pages; signing out ends the
+      session and the booking page then asks for sign-in again.
     tests:
-      - kind: integration
-        plan: packages/core/test/integration/accounts.test.ts (normal form, duplicate, hash; the command with --password-stdin; no password argument accepted; no terminal).
+      - kind: e2e
+        plan: "e2e/specs/F-04.03-settings.spec.ts [S-04.03.01/1a]; e2e/specs/F-01.02-sign-out.spec.ts, on both applications."
     evidence: [test]
   - id: AC12
     text: >-
-      The test-only route POST /accounts exists only when the switch is on, is behind the origin check, makes an
-      active account and answers with its identifier and nothing else (no password, no hash).
-    tests:
-      - kind: integration
-        plan: apps/web/test/test-routes.test.ts.
-    evidence: [test]
-  - id: AC13
-    text: A member of staff who is signed in sees the list of seminars as a visitor does.
+      The booking page, open, closed, after booking and after a refusal, passes the accessibility scan; the outcome
+      of booking is announced (an alert or status region present before it changes).
     tests:
       - kind: e2e
-        plan: e2e/specs/F-02.01-seminar-list.spec.ts [S-02.01.01/1], on both applications.
+        plan: "e2e/checks/accessibility.spec.ts over the booking pages added to e2e/checks/pages.ts."
     evidence: [test]
+  - id: AC13
+    text: >-
+      The test-only routes move a seminar to another date and mark it removed, only for seminars whose title starts
+      with "sem-3-" (rows the tests made), and answer with nothing a page would show.
+    tests:
+      - kind: integration
+        plan: "apps/web/test/test-routes.test.ts."
+    evidence: [test]
+out_of_scope:
+  - The cancel page and cancelling (W4); the tests that follow a cancel link ([S-02.02.05/2], [S-02.03.02/1], [S-02.01.02/1]) stay in e2e/pending/.
+  - Security headers and the health answer (W5).
