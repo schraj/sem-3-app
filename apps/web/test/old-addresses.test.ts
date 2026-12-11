@@ -30,6 +30,9 @@ const rows: [string, number, string | null][] = [
   ['/setup/', 404, null],
   ['/style.css', 404, null],
   ['/README.txt', 404, null],
+  ['/seminars/1.php', 404, null],
+  ['/cancel/x.php', 404, null],
+  ['/sign-in/index.php', 404, null],
 ];
 
 describe('[S23] [QR-19] [S-01.02.01] each old address gets its answer before any route', () => {
@@ -38,6 +41,7 @@ describe('[S23] [QR-19] [S-01.02.01] each old address gets its answer before any
     const res = await fetch(app.url(address), { redirect: 'manual', headers: { Cookie: 'session=sem-3-some-session-id' } });
     expect(res.status).toBe(status);
     if (to !== null) expect(res.headers.get('location')).toBe(to);
+    else expect(await res.text(), 'the table answers, not a route').toBe('This address is not used any more. The seminar list is at /.');
     // Answered before any route: no session is read, so /logout.php signs nobody out, and nothing is set.
     expect(queries).toEqual([]);
     expect(res.headers.get('set-cookie')).toBeNull();

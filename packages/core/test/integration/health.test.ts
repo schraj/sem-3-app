@@ -80,6 +80,45 @@ describe('[S17] [QR-16] [DR-07] the health answer', () => {
     expect((await createHealth({ db: t.db, relay: createMailer(secure(plain.port)), clock: movable() }).report()).failed).toEqual(['relay']);
   });
 
+  it('with no credentials configured, is unhealthy when the relay offers authentication, and healthy when it offers none', async () => {
+    const offering = await relay();
+    const notOffering = await relay({ disabledCommands: ['AUTH'] });
+    const noCredentials = (port: number): ServerConfig['mail'] => ({ host: 'localhost', port, security: 'starttls', tlsCaFile: caFile });
+    try {
+      expect(await createHealth({ db: t.db, relay: createMailer(noCredentials(offering.port)), clock: movable() }).report())
+        .toEqual({ healthy: false, failed: ['relay'] });
+      expect(await createHealth({ db: t.db, relay: createMailer(noCredentials(notOffering.port)), clock: movable() }).report())
+        .toEqual({ healthy: true, failed: [] });
+    } finally { await offering.close(); await notOffering.close(); }
+  });
+
+  it('is unhealthy when the upgrade fails: a certificate not from the configured CA, or STARTTLS refused', async () => {
+    const other = mkdtempSync(path.join(tmpdir(), 'sem3-health-ca-'));
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=localhost',
+      '-addext', 'subjectAltName=DNS:localhost', '-keyout', path.join(other, 'key.pem'), '-out', path.join(other, 'cert.pem')],
+      { stdio: 'ignore' });
+    const r = await relay();
+    // A relay that offers STARTTLS and then refuses it.
+    const refusing = createTcpServer((sock) => {
+      sock.write('220 sem-3 fake\r\n');
+      sock.on('data', (d) => {
+        const line = d.toString();
+        if (/^EHLO/i.test(line)) sock.write('250-sem-3 fake\r\n250 STARTTLS\r\n');
+        else if (/^STARTTLS/i.test(line)) sock.write('454 TLS not available\r\n');
+        else if (/^QUIT/i.test(line)) sock.end('221 bye\r\n');
+        else sock.write('502 no\r\n');
+      });
+    });
+    await new Promise<void>((res) => refusing.listen(0, '127.0.0.1', res));
+    try {
+      const wrongCa = { ...secure(r.port), tlsCaFile: path.join(other, 'cert.pem') };
+      const refused = secure((refusing.address() as AddressInfo).port);
+      for (const mail of [wrongCa, refused]) {
+        expect(await createHealth({ db: t.db, relay: createMailer(mail), clock: movable() }).report()).toEqual({ healthy: false, failed: ['relay'] });
+      }
+    } finally { await r.close(); refusing.close(); rmSync(other, { recursive: true, force: true }); }
+  });
+
   it('bounds each check: a relay that never answers is unhealthy within the bound', async () => {
     const silent = createTcpServer(() => { /* says nothing */ });
     await new Promise<void>((r) => silent.listen(0, '127.0.0.1', r));

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { formPost, scriptedDatabase, serve, settingsOnly, type Served } from './served.ts';
 
 // S14: every kind of response carries the security headers; pages and page data are never stored by a cache; the
@@ -63,6 +63,33 @@ describe('[S14] [S-01.02.01] every response carries the security headers (site a
     const scripts = [...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
     expect(scripts.length).toBeGreaterThan(0);
     for (const tag of scripts) expect(tag).toContain(`nonce="${nonce}"`);
+  });
+});
+
+describe('[S14] [S17] [S18] errors Express handles itself keep the headers, show no stack, and log only the code', () => {
+  const { db } = scriptedDatabase(settingsOnly);
+  let failure: unknown;
+  let app: Served;
+  let log: MockInstance<typeof console.error>;
+  beforeAll(async () => {
+    log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    app = await serve({ db, health: { report: async () => { throw failure; } } });
+  });
+  afterAll(async () => { log.mockRestore(); await app.close(); });
+
+  it.each([
+    ['an address that cannot be decoded', '/seminars/%E0%A4%A', undefined, 400],
+    ['a failure that means not available', '/healthz', Object.assign(new Error('sem-3-secret detail'), { code: 'ECONNREFUSED' }), 503],
+    ['any other fault', '/healthz', new TypeError('sem-3-secret detail'), 500],
+  ])('%s', async (_what, path, error, status) => {
+    failure = error;
+    log.mockClear();
+    const res = await fetch(app.url(path));
+    expect(res.status).toBe(status);
+    expectHeaders(res);
+    const body = await res.text();
+    expect(body).not.toMatch(/at .*\.(ts|js):\d+|<html|sem-3-secret/);
+    expect(log.mock.calls.join('\n')).not.toContain('sem-3-secret');
   });
 });
 

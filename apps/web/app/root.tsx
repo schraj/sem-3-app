@@ -1,9 +1,8 @@
 import { Form, isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteError, useRouteLoaderData } from 'react-router';
-import { useContext, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { readSettings } from '@sem3/core';
 import type { Route } from './+types/root';
 import { requestContext, servicesContext } from './context.ts';
-import { Nonce } from './nonce.ts';
 import { sessionStorageFor } from './session.server.ts';
 import './styles.css';
 
@@ -40,7 +39,6 @@ export function Layout({ children }: { children: ReactNode }) {
   // The not-available page shows nothing read from the database: no site name, no contact line (S17).
   const rootData = useRouteLoaderData<typeof loader>('root');
   const site = error && !notFound(error) ? undefined : rootData;
-  const nonce = useContext(Nonce);
   return (
     <html lang="en">
       <head>
@@ -67,8 +65,8 @@ export function Layout({ children }: { children: ReactNode }) {
         </header>
         {children}
         {site && <footer className="site">Questions about a seminar? Contact {site.contactEmail}</footer>}
-        <ScrollRestoration nonce={nonce} />
-        <Scripts nonce={nonce} />
+        <ScrollRestoration />
+        <Scripts />
       </body>
     </html>
   );

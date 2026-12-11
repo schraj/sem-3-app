@@ -1,7 +1,7 @@
-import express, { type Express, type RequestHandler } from 'express';
+import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import { createRequestHandler } from '@react-router/express';
 import { RouterContextProvider, type ServerBuild } from 'react-router';
-import type { Health, ServerConfig } from '@sem3/core';
+import { errorSummary, isNotAvailable, type Health, type ServerConfig } from '@sem3/core';
 import { failureContext, nonceContext, servicesContext, type Services } from '../app/context.ts';
 import { bodyLimit } from './body-limit.ts';
 import { healthRoute } from './health.ts';
@@ -49,5 +49,23 @@ export function createApp({ config, services, health, build, assets }: AppOption
       return context;
     },
   }));
+  app.use(expressErrors);
   return app;
+}
+
+const NOT_AVAILABLE = 'The seminar booking site is not available at the moment. Please try again later.';
+
+/**
+ * Errors that reach Express itself rather than React Router: an address that cannot be decoded, a failing health or
+ * test-only route. They get a short plain answer that keeps the security headers already set, never Express's own
+ * page or a stack trace (S14); "not available" is 503 as everywhere (S17); only the error's name and code are logged
+ * (S18).
+ */
+function expressErrors(error: unknown, _req: Request, res: Response, next: NextFunction) {
+  if (res.headersSent) return next(error);
+  const notAvailable = isNotAvailable(error);
+  const declared = (error as { status?: unknown }).status;
+  const status = notAvailable ? 503 : typeof declared === 'number' && declared >= 400 && declared < 500 ? declared : 500;
+  console.error(`${notAvailable ? 'not available' : 'error'}: ${errorSummary(error)}`);
+  res.status(status).type('text/plain').send(status < 500 ? 'This request could not be understood.' : NOT_AVAILABLE);
 }
