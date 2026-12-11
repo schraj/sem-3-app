@@ -36,14 +36,15 @@ The full list, with a file to copy and the check that enforces each, is `docs/co
 8. Bookings are never deleted (cancelled by `cancelled_at`); seminars are removed by `removed_at`; every query uses `notRemoved`.
 9. A schema change is a new numbered migration; then run `npm run db:types`.
 10. Mail is composed in the core and sent after the transaction commits; a failed send never undoes a booking.
-11. A test's title carries the ids it holds (`[S7]`, `[QR-13]`, `[S-03.01.02/2]`). No test is ever skipped or focused (lint, and CI's JUnit check).
+11. A test's title carries the ids it holds (`[S7]`, `[QR-13]`, `[S-03.01.02/2]`), and only those; a test of something with no id yet carries none. Check with `scripts/docs/trace.py`. No test is ever skipped or focused (lint, and CI's JUnit check).
 12. A new page goes in `apps/web/app/routes.ts` and in `e2e/checks/pages.ts`; it keeps the one stylesheet, one `h1`, a title `"{page} - {site name}"` and a `role="status"` region for outcomes.
 
 ## Before a pull request
 
 - `npm run lint`, `npm run typecheck`, `npm run build` and `npm test` pass, and so do the E2E suite and checks for what you touched.
-- CI is green on the head. `main` requires the commit status `merge-gate`, which `ci/merge-check.mjs` sets from the merge rule. Run `node ci/merge-check.mjs <pr>` by itself to see why a pull request may not merge.
-- A change to the design (`docs/system-design.md`, `docs/decisions/`) gets an entry in `docs/design-changes.md` (CI's `design-changes` job).
+- CI is green on the head. `main` requires the commit status `merge-gate`, which the workflow `merge-gate.yml` sets by running `ci/merge-check.mjs`. Run `node ci/merge-check.mjs <pr>` by itself to see why a pull request may not merge.
+- A change to the design (`docs/system-design.md`, `docs/decisions/`) gets an entry in `docs/design-changes.md` (CI's `design-changes` job); its class is given by the reviewer in a review of the pull request.
+- A feature legacy does not have is a regression in `docs/differences.md` until the owner approves it.
 - A pull request that changes a gate (`.github/workflows/`, `ci/`, `e2e/lint/`) changes nothing else.
 
 ## Do not change without asking
@@ -68,7 +69,7 @@ Every pull request now runs the whole E2E suite: the repository variable `E2E_TI
 | Why it is built this way | `docs/system-design.md` (statements in §17), `docs/decisions/` |
 | A new page or rule | `docs/conventions.md`, then the file it names to copy |
 | Running the administrator's jobs | `docs/administration.md` |
-| Which test holds a rule | `docs/trace.md` |
+| Which test holds a rule | `docs/trace.md`; regenerate it with `scripts/docs/trace.py` |
 | What the comparison with legacy shows | `docs/parity-final.md`, `e2e/parity-exceptions.yaml` |
 | What the owner decided, and what is open | `docs/owner-decisions.md`, `docs/polishing-backlog.md` |
 | The domain, with screenshots of legacy | `docs/domain-briefing.md`, `docs/user-guide-draft.md` |

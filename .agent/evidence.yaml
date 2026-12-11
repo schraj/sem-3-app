@@ -1,19 +1,9 @@
-contract: handover-guide
+contract: handover-newcomer
 criteria:
 - id: AC1
   evidence:
-  - test: "e2e/checks/navigation.spec.ts::[S-01.01.01/2] signing in from the sign-in page itself goes to the list of seminars"
-  - test: "e2e/checks/navigation.spec.ts::[S-01.02.01/1b] after signing out, the member of staff is on the list of seminars"
+  - test: "packages/core/test/integration/db-types-command.test.ts::compares them with the migrations: --verify reaches the generator"
+  - note: "Bite: with the root script as it was (no trailing `--`), the test fails: the output lacks 'Generated types are up-to-date!'. With a line appended to types.ts and the fix in place, the root command exits 2 with kysely-codegen's 'not up-to-date' diff; before the fix it exited 0 and rewrote the file."
 - id: AC2
   evidence:
-  - test: "e2e/checks/navigation.spec.ts::[S-02.02.02/2b] once booking has closed, the page offers \"Back to the list\" and no form"
-  - test: "e2e/checks/navigation.spec.ts::[S-03.01.01/4] every outcome of the cancel page offers \"Back to the list\": the question, cancelled, and not found"
-- id: AC3
-  evidence:
-  - test: "e2e/checks/navigation.spec.ts::[S-02.02.05/5] [S-02.02.06/4] after a refusal the form is shown again with the message, and the dietary needs typed are not kept"
-- id: AC4
-  evidence:
-  - test: "packages/core/test/integration/schema-and-seed.test.ts::[S-04.02.01/2] keeps its date as a date: a value that is not a date is refused, and another written form of a date is the same date"
-- id: AC5
-  evidence:
-  - test: "apps/web/test/old-addresses.test.ts::[S-04.05.01/2] the reset page of legacy, which refused the web, does not exist: a GET or a POST answers 404 and resets nothing"
+  - note: "Local run: test_trace 13 tests OK; test_parity_levels OK, both from scripts/docs/. The files were moved with git mv; only their self-references to .claude/tools changed."

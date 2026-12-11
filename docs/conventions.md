@@ -1,6 +1,6 @@
 # Conventions
 
-True at `f7410b4`. One line per pattern a newcomer must follow. Each line gives:
+True at the commit of the pull request that last changed it (see `git log -1 -- docs/conventions.md`); first written at `f7410b4`, revised after the newcomer test. One line per pattern a newcomer must follow. Each line gives:
 - **Pattern:** the pattern itself;
 - **Copy from:** a file to copy from;
 - **Enforced by:** the check that enforces it, or "not enforced";
@@ -14,6 +14,7 @@ The patterns come from the numbered statements of `docs/system-design.md` §17 (
 |---|---|---|---|
 | Every business rule (offered, open, full, places left, lockout, closing time, what the mail says) is a function of `packages/core`. A page or command only asks the core and shows the answer (S1, S2). | `packages/core/src/rules/places.ts` | Lint: the web layer imports the core only from `@sem3/core`, builds no query, and sends no mail itself (`eslint.config.js`, the "S1:" rules). The audit reads pages for rules recomputed inline. | DR-02 |
 | A rule that needs the database is a use case in `packages/core/src/use-cases/`, exported from `packages/core/src/index.ts`, the core's one entry point. | `packages/core/src/use-cases/cancel.ts` | Lint ("S1: import the core from @sem3/core"); `packages/core/test/unit/entry-point.test.ts` | DR-02 |
+| Text typed by a user and compared with legacy is trimmed by `trimLikeLegacy` (legacy's six white-space characters only). A field with no legacy counterpart gets its own rule, still a function in `packages/core/src/rules/`. | `packages/core/src/rules/text.ts` | Unit tests of each rule | — |
 | The core knows nothing of React, React Router or Express. | any file under `packages/core/src` | Lint ("S1: the core does not know the web framework") | DR-02 |
 | A page is a route module in `apps/web/app/routes/`, listed in `apps/web/app/routes.ts`: a `loader` (GET), an `action` (POST), `meta` for the title, and the component. | `apps/web/app/routes/cancel.tsx` | Not enforced beyond the route table and the checks below | DR-01 |
 | Every page that renders is in `e2e/checks/pages.ts`, so the accessibility scan covers it (S24). | `e2e/checks/pages.ts` | `e2e/checks/accessibility.spec.ts`, "every route that renders a page is scanned at least once" | — |
@@ -55,7 +56,7 @@ The patterns come from the numbered statements of `docs/system-design.md` §17 (
 | Mail is composed by a core function from the stored booking (`rules/confirmation-mail.ts`). It is sent through the `Mailer` in the services, after the transaction commits, within DR-07's deadline. A failed send never undoes the booking (S15). | `packages/core/src/use-cases/booking.ts` | Lint: the web layer sends mail only through the core; integration against a local SMTP server | DR-07 |
 | Configuration is read once at start by `loadServerConfig` or `loadDatabaseConfig`, which refuse a missing or unsafe value; nothing reads `process.env` elsewhere (S16). | `packages/core/src/config.ts` | Lint ("S16: read settings through …"); `config.test.ts` | — |
 | Passwords are stored only as Argon2id hashes, made by `packages/core/src/password.ts`; sign-in runs exactly one verification per attempt, under DR-10's bound (S11, S12). | `packages/core/src/use-cases/sign-in.ts` | Unit and integration tests | DR-10, DR-13 |
-| The administrator's jobs are commands in `packages/core/src/cli/admin.ts` (`npm run admin -- …`), documented in `docs/administration.md`; a password is never taken on the command line. | `packages/core/src/cli/admin.ts` | `packages/core/test/integration/administration.test.ts` | DR-11 |
+| The administrator's jobs are commands in `packages/core/src/cli/admin.ts` (`npm run admin -- …`), documented in `docs/administration.md`; a password is never taken on the command line. Seminars are maintained by the SQL blocks marked `-- admin-sql:` in `docs/administration.md`; `administration.test.ts` runs every one of them, one after another on one database in the order of its `checks` list, so a new block needs a check placed where it disturbs nothing (or say in the pull request why an expectation changed). | `packages/core/src/cli/admin.ts` | `packages/core/test/integration/administration.test.ts` | DR-11 |
 
 ## Appearance
 
@@ -68,9 +69,9 @@ The patterns come from the numbered statements of `docs/system-design.md` §17 (
 
 | Pattern | Copy from | Enforced by | Record |
 |---|---|---|---|
-| A test's title (or its `describe`'s) carries the ids it holds: a statement `[S7]`, a quality requirement `[QR-13]`, a criterion `[S-03.01.02/2]`. The trace is generated from these. | `apps/web/test/cancel.test.tsx` | `docs/trace.md`, generated from these titles (its generator is kept with the build's process records in the knowledge base, not in this repository) | — |
-| Core tests: unit tests in `packages/core/test/unit`; integration tests in `test/integration`, each file with its own database (`createTestDatabase()` from `src/testing.ts`). Web tests in `apps/web/test` serve the built application (`served.ts`): build first. | `packages/core/test/integration/book.test.ts`, `apps/web/test/booking.test.tsx` | Not enforced | — |
+| A test's title (or its `describe`'s) carries the ids it holds: a statement `[S7]`, a quality requirement `[QR-13]`, a criterion `[S-03.01.02/2]`. Tag only an id the test would fail without if that rule were broken. A test of a behaviour that has no criterion, quality requirement or statement yet carries no id (not an issue number); say so in the pull request. | `apps/web/test/cancel.test.tsx` | `docs/trace.md`, generated from these titles by `scripts/docs/trace.py` (run it to check your tags; see `scripts/docs/README.md`) | — |
+| Core tests: unit tests in `packages/core/test/unit`; integration tests in `test/integration`, each file with its own database (`createTestDatabase()` from `src/testing.ts`, named `sem3_test_<random>` on the server of `TEST_DATABASE_URL` and dropped when the file ends). Web tests in `apps/web/test` serve the built application (`served.ts`): build first. | `packages/core/test/integration/book.test.ts`, `apps/web/test/booking.test.tsx` | Not enforced | — |
 | No test is switched off: no `skip`, `only`, `todo`, `fixme`, `fail`, `fails`, `skipIf` or `runIf`, in any form. | — | Lint ("A test is never switched off"); `ci/junit-check.mjs` in every test job | — |
 | A comparison spec (`e2e/specs/F-<feature>-<name>.spec.ts`, one file per feature) asserts `required` behaviour only, as a user sees it, through a driver. It sets up data on the new application through the test-only routes and on legacy through its pages, and reads only as a user would. Its data carries a `sem-3-` prefix of its own (`uniq()`). It has no retries. | `e2e/specs/F-03.01-cancel.spec.ts`, `e2e/drivers/new.ts` | `e2e/lint/check-e2e.mjs` (its README lists the rules it checks) | — |
-| A check of the new application alone goes in `e2e/checks/`. | `e2e/checks/cancel.spec.ts` | Run by CI with the suite | — |
+| A check of the new application alone goes in `e2e/checks/`, and so does the end-to-end test of a feature legacy does not have (the legacy driver refuses set-up legacy cannot store). | `e2e/checks/cancel.spec.ts` | Run by CI with the suite | — |
 | A test's assertions are never loosened to make it pass; a test is never deleted without the reason in the pull request. | — | Not enforced; review only (#148, #149) | — |

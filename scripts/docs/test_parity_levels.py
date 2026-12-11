@@ -1,4 +1,4 @@
-"""Tests of parity-levels.py: cd .claude/tools && python3 -m unittest test_parity_levels"""
+"""Tests of parity-levels.py: cd scripts/docs && python3 -m unittest test_parity_levels"""
 import importlib.util
 import pathlib
 import unittest
