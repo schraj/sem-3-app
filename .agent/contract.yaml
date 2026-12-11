@@ -1,44 +1,40 @@
-item: fix-web-departures
-stories: []
-design: [S8, S16, S17, S24]
-title: "Part review: the not-found page in the site's frame; test-only routes leave 'not available' to the server; NODE_ENV and SITE_URL checked"
+item: fix-e2e-bites
+stories: [S-02.02.02, S-03.01.03, S-02.01.01, S-02.02.01]
+design: [S15]
+title: "Part review fixes in the comparison suite: an absence of mail is read after the whole wait; the shown date's weekday is checked"
 tier: standard
 tier_reason: >-
-  Stage 9 (part review), audit R1 findings 2, 4, 6 and 7 (departures from S24, S17, S16 and §6.5/S8). Touches the web
-  layer (a not-found route, the test-only routes' error handling, how the server picks the built application) and the
-  core's configuration (two settings). It changes §6.5 of the approved design, logged in docs/design-changes.md (entry
-  4) for the reviewer's class. Standard tier: S8, S16, S17 and S24 are commitments. Ledger sem3-208.
+  Stage 9 (part review), bite check R5. Two comparison tests whose point is that no (further) mail is sent read the
+  mailbox at once, so a mail sent after the page answered escaped them (S15 ★, mail only after a stored booking); and
+  the drivers' date reader threw the weekday away, so a list showing a wrong date passed. The change touches only
+  e2e/drivers (two new readers for an absence, on both drivers; the date reader) and two spec lines, plus a unit test
+  of the date reader run with the lint. Standard because the specs hold required criteria and S15 is a commitment.
+  R5 findings 1-3; finding 4 is held by e2e/checks/session.spec.ts and finding 5 by the core's cancel test (S20).
+  Also the economy review's finding 9: two driver readers no spec asserts (the empty list's message, the dietary
+  field's value) are removed, so a driver reads only what a spec checks. Ledger sem3-y1r and part of sem3-59w.
 criteria:
   - id: AC1
     text: >-
-      [S24] An address no route answers gets the not-found page with status 404, its title "Page not found - {site
-      name}", and the site's header (site name, sign-in link) and footer, whatever the method of the request (S16: a
-      switched-off test-only route among them); it is in the accessibility scan.
+      [S15] A booking refused because booking has closed sends no mail, read after the whole window the mail reader
+      waits, so a mail sent after the page answered is seen; on both applications.
     tests:
-      - kind: integration
-        plan: "apps/web/test/not-found.test.ts on the served application; e2e/checks/pages.ts adds the page to the scan."
+      - kind: e2e
+        plan: "e2e/specs/F-02.02-booking.spec.ts S-02.02.02/3, with the driver's new reader for an absence."
     evidence: [test]
   - id: AC2
     text: >-
-      [S17] A test-only route that meets "not available" (the database cannot be reached) answers 503 with the
-      not-available text, as every other request does; only a refused set-up answers 400.
+      [S15] Confirming a cancel a second time sends no further mail, read after the whole window; on both applications.
     tests:
-      - kind: integration
-        plan: "apps/web/test/test-routes.test.ts."
+      - kind: e2e
+        plan: "e2e/specs/F-03.01-cancel.spec.ts S-03.01.03/2, with the reader for an absence."
     evidence: [test]
   - id: AC3
     text: >-
-      [S16] The server serves the built application unless NODE_ENV is exactly `development`; the setting is read with
-      the rest of the configuration, and the server's start-up module reads no environment variable itself.
+      The drivers read a shown date only when its weekday is that date's; a wrong weekday is unreadable, so the list
+      and booking specs that compare dates fail on it.
     tests:
       - kind: unit
-        plan: "packages/core/test/unit/config.test.ts; the S16 lint now covers apps/web/server/main.ts."
-    evidence: [test]
-  - id: AC4
-    text: >-
-      [S8] Start-up refuses a SITE_URL that carries a path, since the application's routes, redirects and cookie are at
-      the root of its host.
-    tests:
-      - kind: unit
-        plan: "packages/core/test/unit/config.test.ts."
+        plan: "e2e/drivers/shown-date.test.ts (node:test, run by npm run lint); the list spec on the new application with the weekday broken."
+      - kind: e2e
+        plan: "e2e/specs/F-02.01-seminar-list.spec.ts S-02.01.01/4a reads every date through the checked reader."
     evidence: [test]
