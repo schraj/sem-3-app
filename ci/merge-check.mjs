@@ -25,7 +25,7 @@
 //      package.json, a gate. A file in REVIEWED_LISTS (the exceptions file, the pending allow-list) needs the review
 //      wherever it lives. A new commit needs a new review: only a review on the head counts;
 //   6. a pull request that changes a gate changes nothing else. Allowed beside a gate: the gate's own tests (test/),
-//      its wiring (package.json, package-lock.json) and .agent/, where the work item keeps its contract. The first
+//      its wiring (package.json, package-lock.json). The first
 //      pipeline is exempt: it lands with the scaffold it tests (a pull request whose base has no
 //      .github/workflows/ci.yml). The exceptions file and the pending allow-list are not gates here: an entry travels
 //      with the spec it names, in the work item's pull request (the brief, "The merge rule"), and needs only the
@@ -60,10 +60,10 @@ const setting = (name, dflt) => {
 // Where the suite lives, relative to the repository root ('' at the root), from E2E_DIR as ci/e2e-plan.mjs reads it.
 const e2eDir = (process.env.E2E_DIR ?? '.').trim().replace(/^\.\/?/, '').replace(/\/+$/, '');
 const ROOT = e2eDir ? `${e2eDir}/` : '';
-const GATES = setting('GATE_PATHS', ['.github/workflows/', 'ci/', '.agentic/', `${ROOT}e2e/lint/`]);
+const GATES = setting('GATE_PATHS', ['.github/workflows/', 'ci/', `${ROOT}e2e/lint/`]);
 const REVIEWED_LISTS = setting('REVIEWED_LISTS', [`${ROOT}e2e/parity-exceptions.yaml`, `${ROOT}e2e/pending-allowed.yaml`]);
 const UNREVIEWED = setting('UNREVIEWED_PATHS', ['docs/', 'AGENTS.md', 'CLAUDE.md', 'FINAL-REPORT.md']);
-const COMPANIONS = setting('GATE_COMPANIONS', ['test/', '.agent/', 'package.json', 'package-lock.json']);
+const COMPANIONS = setting('GATE_COMPANIONS', ['test/', 'package.json', 'package-lock.json']);
 const LEGACY_EVERY_PR = (process.env.LEGACY_EVERY_PR ?? '').trim() === 'on';
 /** Whether a path list names the file: an entry ending in `/` is a folder, any other entry one file. */
 const names = (paths, f) => paths.some((p) => (p.endsWith('/') ? f.startsWith(p) : f === p));
@@ -79,7 +79,7 @@ export const changesSuite = (files) => files.some((f) => f.startsWith(`${ROOT}e2
  * run on every pull request. This application runs the whole legacy suite on every pull request (LEGACY_EVERY_PR), so
  * `parity`, which checks the reviewer's approval of every exception and pending allowance, runs on every pull request
  * and is required. */
-export const REQUIRED_CHECKS = setting('REQUIRED_CHECKS', ['backend', 'frontend', 'lint', 'e2e', 'evidence-gate', 'design-changes', 'parity']);
+export const REQUIRED_CHECKS = setting('REQUIRED_CHECKS', ['backend', 'frontend', 'lint', 'e2e', 'design-changes', 'parity']);
 /** The workflows that judge and say nothing about the code: the gate itself, which would otherwise wait for its own
  * run to finish, and the workflow that only starts it after a review. Named by their file, never by a job's name. */
 export const GATE_WORKFLOWS = ['.github/workflows/merge-gate.yml', '.github/workflows/merge-gate-trigger.yml'];

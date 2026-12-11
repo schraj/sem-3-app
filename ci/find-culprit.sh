@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Find the commit that broke tests on main (the ci-pipeline skill, "When main is red").
+# Find the commit that broke tests on main (AGENTS.md, "E2E tiers").
 #
 #   ci/find-culprit.sh LAST_GREEN_SHA BAD_SHA -- <playwright arguments selecting the failing tests>
 #   e.g. ci/find-culprit.sh 1a2b3c4 HEAD -- specs/orders/cancel.spec.ts --grep "S-02\.01\.03"
 #
 # Bisects the commits after LAST_GREEN_SHA up to BAD_SHA (git bisect run), running only the given tests on the new
 # target. At each commit: install (only when the lock file changed), build, then ci/start-app.sh on a port and a
-# database of its own (APP_PORT, DB_NAME, APP_PIDFILE: the hook's contract, see the skill), the tests, and a stop of
+# database of its own (APP_PORT, DB_NAME, APP_PIDFILE: see the header of ci/start-app.sh), the tests, and a stop of
 # exactly the processes the hook recorded. A commit that does not build or start is skipped. BAD_SHA is tried first:
 # if the tests pass there, there is nothing to search (a flaky test or the environment) and it stops.
 #

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Time budget per test and per spec file (the ci-pipeline skill, "Fast from the first commit"), from Playwright's
+// Time budget per test and per spec file, from Playwright's
 // JUnit reports. Writes the tests and files over budget and the slowest ones to $GITHUB_STEP_SUMMARY (stdout when
 // unset) and one warning annotation per file over budget. It never fails the job: a file over budget is a ledger task.
 //

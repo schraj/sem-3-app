@@ -1,9 +1,0 @@
-contract: handover-newcomer
-criteria:
-- id: AC1
-  evidence:
-  - test: "packages/core/test/integration/db-types-command.test.ts::compares them with the migrations: --verify reaches the generator"
-  - note: "Bite: with the root script as it was (no trailing `--`), the test fails: the output lacks 'Generated types are up-to-date!'. With a line appended to types.ts and the fix in place, the root command exits 2 with kysely-codegen's 'not up-to-date' diff; before the fix it exited 0 and rewrote the file."
-- id: AC2
-  evidence:
-  - note: "Local run: test_trace 13 tests OK; test_parity_levels OK, both from scripts/docs/. The files were moved with git mv; only their self-references to .claude/tools changed."

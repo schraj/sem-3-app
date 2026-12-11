@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The figures a part close reports (the ci-pipeline skill), from this workflow's run history: how often main went red,
+// The figures a part close reports, from this workflow's run history: how often main went red,
 // how long it stayed red, how many commits each search for the culprit had to cover, and waiting apart from working
 // (minutes queued before a run's first job started, minutes from then to its last job's end). It reads `e2e-full` on
 // main, so it works with two tiers on or off. Needs `gh` signed in and the full git history.

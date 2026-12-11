@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// The E2E tests a pull request runs with two tiers on (the ci-pipeline skill, "Two tiers"):
+// The E2E tests a pull request runs with two tiers on (AGENTS.md, "E2E tiers"):
 //   - the smoke set: tests with `@smoke` in the title;
-//   - the tests the work item's contract cites: the `test:` entries of .agent/evidence.yaml that live in the suite, and
-//     the story ids (`stories:`) and design statements (`design:`) of .agent/contract.yaml, which test titles carry;
+//   - the tests a contract cites, when one is given (--contract, --evidence: the `test:` entries of an evidence
+//     manifest that live in the suite, and the `stories:` and `design:` ids of a contract, which test titles carry);
 //   - every spec file the pull request adds or changes;
 //   - whatever a line of the pull request's description beginning `e2e:` names: spec paths, folders or ids
-//     (e.g. `e2e: checkout/ S-02.01 A11`). A repository without contracts uses this line instead.
+//     (e.g. `e2e: checkout/ S-02.01 A11`). This repository keeps no contracts since its handover (both files are
+//     absent and read as empty), so with tiers on a pull request names its tests in this line.
 // Nothing is guessed from changed source files.
 //
 //   node ci/select-pr-specs.mjs --base <sha> [--head HEAD] [--test-dir e2e] [--body-file <file>]
