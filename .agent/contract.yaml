@@ -1,20 +1,19 @@
-item: gate-design-statements
+item: part-review-trace
 stories: []
 design: []
-title: "Gate: the design-change check accepts this design's statement names (S12) in 'Sections changed'"
+title: "Part review: the trace reads this design's statements and the quality requirements; tests carry the ids they hold"
 tier: light
 tier_reason: >-
-  A gate change (ci/design-change-check.mjs) with its own test, and nothing else. The check recognised a statement only
-  as A<n>; this design numbers its statements S1-S25, so an entry naming only a statement it changed would have failed
-  (found by the reviewer at the part review, economy finding 11). No application code changes.
+  Stage 9.1 preparation. The trace tool (.claude/tools/trace.py, a process change listed in .claude/PROCESS-CHANGES.md
+  row 10) now reads this design's S-statements and the quality requirements, and a bite column. Six test titles gain
+  or correct the id of the quality requirement they already hold (QR-09, QR-11, QR-13, QR-21; the test-only routes'
+  [QR-12] was wrong and is [QR-13]). No test's body and no application code change.
 criteria:
   - id: AC1
     text: >-
-      An entry whose "Sections changed" line names a statement S<n> or A<n>, a section or a decision record passes the
-      check; one that names none of these fails it.
+      Every statement of the design and every quality requirement is named by at least one test title (or the title
+      of a describe around it), and no title names the wrong quality requirement.
     tests:
-      - kind: unit
-        plan: "ci/design-change-check.test.mjs: the check run on a throwaway repository, six cases."
-    # node --test runs it in the lint job and writes no JUnit, so the gate cannot read a test result: the evidence is
-    # a note naming the CI run whose lint job shows the cases passing.
-    evidence: [note]
+      - kind: manual
+        plan: "docs/trace.md, written by .claude/tools/trace.py: 25 statements and 24 quality requirements, none without a test (the bite column is filled at stage 9.3). The retitled tests still pass (CI)."
+    evidence: [artifact]

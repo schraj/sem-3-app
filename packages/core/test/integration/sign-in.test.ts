@@ -62,7 +62,7 @@ describe('[S11] [S-01.01.02/1] [S-01.01.02/2] [S-01.01.02/4] [QR-24] one refusal
     expect(await t.db.selectFrom('accounts').select(['id', 'failed_logins', 'last_failed_at']).orderBy('id').execute()).toEqual(before);
   });
 
-  it('a wrong password, a locked account and an inactive account get the same outcome as an unknown address', async () => {
+  it('[QR-02a] [QR-11] a wrong password, a locked account and an inactive account get the same outcome as an unknown address', async () => {
     const wrong = await person(), locked = await person(), inactive = await person({ active: false });
     const deps = { db: t.db, hashChecks: createHashChecks() };
     for (let i = 0; i < 5; i++) await signIn(deps, { email: locked.email, password: 'x' }, at(0));
@@ -84,7 +84,7 @@ describe('[S11] [S-01.01.02/1] [S-01.01.02/2] [S-01.01.02/4] [QR-24] one refusal
   });
 });
 
-describe('[S11] [QR-01] [QR-02b] [S-01.01.03/1] [S-01.01.03/2] [S-01.01.03/3b] [S-01.01.04/1] the lockout', () => {
+describe('[S11] [QR-01] [QR-11] [S-01.01.03/1] [S-01.01.03/2] [S-01.01.03/3b] [S-01.01.04/1] the lockout', () => {
   it('four wrong passwords do not lock; the fifth does, and the right password is refused until 15 minutes after it', async () => {
     const p = await person();
     const deps = { db: t.db, hashChecks: createHashChecks() };
@@ -99,7 +99,7 @@ describe('[S11] [QR-01] [QR-02b] [S-01.01.03/1] [S-01.01.03/2] [S-01.01.03/3b] [
     expect((await row(p.id)).failed_logins).toBe(0);
   });
 
-  it('an attempt while locked records nothing, so it does not extend the lock', async () => {
+  it('[QR-02b] an attempt while locked records nothing, so it does not extend the lock', async () => {
     const p = await person();
     const deps = { db: t.db, hashChecks: createHashChecks() };
     for (let i = 0; i < 5; i++) await signIn(deps, { email: p.email, password: 'x' }, at(0));
@@ -126,7 +126,7 @@ describe('[S11] [QR-01] [QR-02b] [S-01.01.03/1] [S-01.01.03/2] [S-01.01.03/3b] [
     expect((await row(p.id)).failed_logins).toBe(4);
   });
 
-  it('after five wrong passwords, six right ones sent at once are all refused and record nothing', async () => {
+  it('[QR-02b] after five wrong passwords, six right ones sent at once are all refused and record nothing', async () => {
     const p = await person();
     const deps = { db: t.db, hashChecks: createHashChecks({ running: 8 }) };
     for (let i = 0; i < 5; i++) await signIn(deps, { email: p.email, password: 'x' }, at(0));
@@ -173,7 +173,7 @@ describe('[S11] the lock is decided when the attempt is recorded, not when the a
   });
 });
 
-describe('[S11] [QR-16] the bound on hash checks', () => {
+describe('[S11] the bound on hash checks', () => {
   it('runs at most 2 at once and lets 20 wait; one more is "not available" without a hash check', async () => {
     let running = 0, most = 0, calls = 0;
     const gate: (() => void)[] = [];

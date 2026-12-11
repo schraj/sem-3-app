@@ -1,5 +1,6 @@
-contract: gate-design-statements
+contract: part-review-trace
 criteria:
 - id: AC1
   evidence:
-  - note: "ci/design-change-check.test.mjs (node --test, run by the lint job, which writes no JUnit) holds it: 'an entry whose \"Sections changed\" names \"S12\" passes' and 'an entry whose \"Sections changed\" names \"the wording\" fails' pass in the lint job of CI run 48704779346; with the old pattern the S12 case fails."
+  - artifact: docs/trace.md
+  - note: "trace.py over this branch: 25 statements and 24 quality requirements, 49 with tests, 0 without. Only titles changed; CI runs every retitled test. Each of the 414 tests cited has its result from one local run of every suite at 8074e25 (all pass); the tool itself is held by .claude/tools/test_trace.py (9 cases, run with python3 -m unittest), which fails when the file condition or the unescaping is removed."
