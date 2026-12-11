@@ -148,9 +148,11 @@ describe('[S12] [S16] [S18] the account:set-password and account:unlock commands
 
   it('set-password takes no password from the command line, and refuses an unknown address with status 1', async () => {
     await createAccount(t.db, { email: 'max@example.org', password: 'kept', name: 'Max' }, T0);
-    const r1 = await admin(['account:set-password', '--email', 'max@example.org', '--password', 'pw'], '');
-    expect(r1.code).toBe(1);
-    expect(r1.out + r1.err).not.toContain('pw\n');
+    for (const args of [['--password', 'sem-3-typed-pw'], ['sem-3-typed-pw']]) {
+      const r1 = await admin(['account:set-password', '--email', 'max@example.org', ...args], '');
+      expect(r1.code, args.join(' ')).toBe(1);
+      expect(r1.out + r1.err, 'a password typed in the wrong place is not printed back').not.toContain('sem-3-typed-pw');
+    }
     const r2 = await admin(['account:set-password', '--email', 'nobody@example.org', '--password-stdin'], 'x\n');
     expect(r2.code).toBe(1);
     expect(r2.err).toContain('no account has that email address');

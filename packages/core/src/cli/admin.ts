@@ -48,8 +48,9 @@ await runCommand(async () => {
   let values: Record<string, string | boolean | undefined>;
   try {
     ({ values } = parseArgs({ args: rest, strict: true, options: command.options }));
-  } catch (e) {
-    throw new UsageError(`${(e as Error).message}\n${USAGE}`);
+  } catch {
+    // parseArgs names the argument it refused, which may be a password typed in the wrong place: say only that.
+    throw new UsageError(`an option this command does not take, or a value with no option\n${USAGE}`);
   }
   if (command.needs.some((k) => typeof values[k] !== 'string' || values[k] === '')) throw new UsageError(USAGE);
   const { databaseUrl } = loadDatabaseConfig();

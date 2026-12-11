@@ -63,7 +63,7 @@ To let them back in:
 UPDATE accounts SET active = true WHERE email = 'jo.bloggs@example.org';
 ```
 
-This is refused while the account has bookings (shown here so that the refusal is not a surprise):
+This is refused while the account has bookings (shown here so that the refusal is not a surprise). An account with no bookings is deleted by it: mark the account inactive instead, unless it was made by mistake.
 
 ```sql
 -- admin-sql: delete-account-refused
@@ -112,7 +112,7 @@ Remove a seminar: mark it removed. It leaves the list at once, its booking page 
 UPDATE seminars SET removed_at = now() WHERE id = 1;
 ```
 
-A seminar that has bookings cannot be deleted; the database refuses it:
+A seminar that has bookings cannot be deleted; the database refuses it. A seminar with no bookings is deleted by this statement: mark it removed instead, unless it was added by mistake.
 
 ```sql
 -- admin-sql: delete-seminar-refused
@@ -140,11 +140,13 @@ FROM seminars s LEFT JOIN bookings b ON b.seminar_id = s.id AND b.cancelled_at I
 WHERE s.id = 1 GROUP BY s.id;
 ```
 
-Cancel a booking for someone, by its number from the list above: for example when their confirmation mail could not be sent, so they have no link (backlog item #102). As on the cancel page, the booking is kept with the time it was cancelled, and its place is free at once; nobody is sent a mail.
+Cancel a booking for someone, by its number from the list above: for example when their confirmation mail could not be sent, so they have no link (backlog item #102). As on the cancel page, the booking is kept with the time it was cancelled, and its place is free at once; nobody is sent a mail. As on the cancel page too, a booking already cancelled, or one whose seminar has been removed, is left as it is (the statement then reports `UPDATE 0`).
 
 ```sql
 -- admin-sql: cancel-booking
-UPDATE bookings SET cancelled_at = now() WHERE id = 1 AND cancelled_at IS NULL;
+UPDATE bookings SET cancelled_at = now()
+WHERE id = 1 AND cancelled_at IS NULL
+  AND seminar_id IN (SELECT id FROM seminars WHERE removed_at IS NULL);
 ```
 
 Never delete a booking.
@@ -165,6 +167,8 @@ Change one:
 UPDATE settings SET site_name = 'Staff Development Seminars';
 ```
 
-The database refuses an empty name or address, a line break in an address, and a time zone it does not know (names are like `Europe/London`).
+The database refuses an empty name or address, a line break in an address, and most mistyped time zones. Use a full zone name of the form `Area/City`, like `Europe/London`: PostgreSQL also accepts some short names (`BST`, `UTC+1`) that the application reads differently or not at all, and with those every page answers "not available".
+
+There is no waiting-list setting: legacy's `waitlist_enabled` did nothing, and it is not carried over.
 
 The settings row is made once, when the database is first set up, with `npm run db:seed` (the README gives its arguments). Run again, it changes nothing. It makes no account, seminar or booking.

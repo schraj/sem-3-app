@@ -115,6 +115,10 @@ const checks: [string, () => Promise<void>][] = [
     const listed = await listSeminars(t.db, { now: T0, zone: 'Europe/London' });
     expect(listed.map((s) => s.title)).toEqual(['First aid refresher']);
     expect((await run('read-bookings')).rows, 'the bookings are kept').toHaveLength(3);
+    // [S6] The cancel statement leaves a booking whose seminar is removed as it is, as the cancel page does.
+    await t.db.updateTable('bookings').set({ cancelled_at: null }).where('id', '=', '1').execute();
+    expect((await run('cancel-booking')).rowCount).toBe(0);
+    expect((await t.db.selectFrom('bookings').select('cancelled_at').where('id', '=', '1').executeTakeFirstOrThrow()).cancelled_at).toBeNull();
   }],
   ['delete-account-refused', async () => {
     const [b] = (await t.db.selectFrom('bookings').select('id').where('seminar_id', '=', '2').execute());
