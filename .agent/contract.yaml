@@ -1,85 +1,88 @@
-item: w4-cancel
-stories: [S-03.01.01, S-03.01.02, S-03.01.03, S-03.01.04, S-03.01.05, S-01.03.01, S-04.02.02, S-02.01.02, S-02.02.05, S-02.03.02]
-design: [S1, S2, S6, S7, S8, S16, S18, S20, S24, S25]
-title: The cancel page and cancelling a booking from the link in its confirmation mail
+item: w5-floor
+stories: [S-01.03.02, S-01.02.01, S-03.01.04]
+design: [S8, S14, S17, S18, S23]
+title: "The floor, server side: security headers, failure as 503, the body limit, the health answer, and old addresses"
 tier: full
 design_approval: "#101"
 tier_reason: >-
-  What the application stores: cancelling sets a booking's cancellation time, once and atomically (S6), through a
-  capability in the link (S7, DR-03: only the token's hash is stored, any other case gets one not-found answer, on GET
-  and POST alike). It adds the cancel page at /cancel/:token and /cancel, the cancel use case in the core, a lint
-  rule that no code deletes a booking, and a test-only route that renames an account a test made. No migration: the
-  bookings table and its token hash exist since the scaffold. Full tier, signed off by the operator's approval of
-  the design (PR #101).
+  What protects every response and how failure is shown. It adds:
+  - helmet with a per-request nonce in the content security policy, the framing, sniffing and referrer headers, and
+    no-store on pages and page data (S14);
+  - one point where a failure to reach the database, settings that cannot be used, or "not available" from the core
+    becomes status 503 and the not-available page (S17);
+  - a 16 KiB body limit, checked before any body is read;
+  - the health answer: database and relay, each bounded to 3 seconds and kept for 30 (DR-07, QR-16);
+  - the table of old addresses, consulted before any route (S23, QR-19).
+  These touch every request, so the tier is full, signed off by the operator's approval of the design (PR #101). No
+  migration.
 rollback: >-
-  Revert the squashed commit. Cancellations made meanwhile stay recorded (their places stay free on the list); cancel
-  links then answer 404 until the page is back. No schema change.
+  Revert the squashed commit. Responses lose the headers, failures answer 500 instead of 503, /healthz and the old
+  addresses answer 404. No data is touched.
 data_checks: >-
-  None beyond the tests: no migration. The integration tests run on a fresh database migrated from main and check that
-  a cancellation sets only cancelled_at, once, and deletes nothing.
+  None: no migration and no change to what is stored. The failure tests check that a request ending in 503 stores
+  nothing.
 criteria:
   - id: AC1
     text: >-
-      Anyone holding the link, signed in or not, opening /cancel/{token} of a live booking whose seminar is not removed
-      sees "Cancel the place for {name copied at booking} at {title} on {long date} at {start}?" and a button "Yes,
-      cancel my place"; opening it changes nothing; the seminar's date does not matter.
+      Every response (pages, page data, assets, redirects, errors, the health answer, test-only routes) carries:
+      - a content security policy: scripts only from this site or with the request's nonce, styles, images, fonts and
+        connections only from this site, forms only to this site, no framing, no plugins;
+      - X-Frame-Options DENY, X-Content-Type-Options nosniff and Referrer-Policy strict-origin-when-cross-origin.
+      HSTS and upgrade-insecure-requests are sent only when the site address is https. Every page and page-data
+      response says Cache-Control no-store. The page's own scripts carry the nonce and run.
     tests:
       - kind: integration
-        plan: "packages/core/test/integration/cancel.test.ts (what the page is given; opening changes nothing; a past seminar)."
+        plan: "apps/web/test/security-headers.test.ts (each kind of response; http and https site addresses; a fresh nonce per request)."
       - kind: e2e
-        plan: "e2e/specs/F-03.01-cancel.spec.ts [S-03.01.01/1], [S-03.01.01/2], [S-03.01.01/3] [S-03.01.04/1a], [S-03.01.01/5a], [S-03.01.05/1] x2, on both applications."
+        plan: "e2e/checks/headers.spec.ts (every page of e2e/checks/pages.ts answers with the headers, no-store, and no CSP violation report in the browser; the page after Back once signed out shows nothing of the signed-in page)."
     evidence: [test]
   - id: AC2
     text: >-
-      Confirming sets the booking's cancellation time once, at the request's instant, deleting nothing; the page says
-      "Your place at {title} has been cancelled. Thank you for letting us know."; the place is free at once and the same
-      person may book again; no mail is sent.
+      When the database cannot be reached, the settings cannot be used, or the core says "not available" (the bound
+      on hash checks, a lock wait), the request answers status 503 with the not-available page. The page has no site
+      name or contact line, is rendered without reading the database, and nothing is stored. The error is logged with
+      its code, not with the request's path or any value it carried. Other unexpected errors answer 500. An unknown
+      address answers 404 with a not-found page.
     tests:
+      - kind: unit
+        plan: "packages/core/test/unit/unavailable.test.ts (which errors mean not available)."
       - kind: integration
-        plan: "cancel.test.ts (only cancelled_at changes; the row is kept; the place is free)."
-      - kind: e2e
-        plan: "e2e/specs/F-03.01-cancel.spec.ts [S-03.01.02/2] @smoke, [S-03.01.02/3], [S-03.01.02/4]; F-02.02 [S-02.02.05/2]; F-02.01 [S-02.01.02/1], on both applications."
+        plan: "apps/web/test/failure.test.ts (the built app with a database that refuses: a page, a booking and a sign-in answer 503 and the page; the hash bound answers 503; an unknown address 404; the log line names the code and not the path)."
     evidence: [test]
   - id: AC3
     text: >-
-      A token that is malformed, unknown, already cancelled, or whose seminar is removed, and /cancel with no token, all
-      get "This booking could not be found, or it has already been cancelled." with no way to cancel and status 404, on
-      GET and on POST; a value is looked up only if it has the token's exact form.
+      A request whose body is larger than 16 KiB, or whose length is not declared, is refused with 413 or 411 before
+      its body is read, on every path.
     tests:
       - kind: integration
-        plan: "cancel.test.ts (each case, opening and confirming; a value of another form is not looked up)."
-      - kind: unit
-        plan: "apps/web/test/cancel.test.tsx (the route with a stub core: status 404 for not found on GET and POST, and for a link with no token)."
-      - kind: e2e
-        plan: "e2e/specs/F-03.01-cancel.spec.ts [S-03.01.03/1], [S-03.01.03/2], [S-03.01.03/3a], [S-03.01.03/3b] [S-04.02.02/3b], on both applications; e2e/checks/cancel.spec.ts (/cancel with no token)."
+        plan: "apps/web/test/body-limit.test.ts (16 KiB accepted, one byte more refused, chunked refused; the route is not reached)."
     evidence: [test]
   - id: AC4
     text: >-
-      Of two cancellations of one booking at the same moment exactly one takes effect; the other gets the not-found
-      message; no code deletes a booking (lint).
+      GET /healthz answers 200 "ok" when a database query and a relay check (the same connection, upgrade and
+      authentication a booking's mail uses) both succeed within 3 seconds each, and 503 "unavailable" otherwise. Each
+      result is kept for 30 seconds, so a failure shows within 30 seconds and a flood of requests costs at most one
+      check of each per 30 seconds. The body never says which failed; the log does. It reads no session and no
+      settings.
     tests:
       - kind: integration
-        plan: "cancel.test.ts (two at once; a forced interleaving)."
-      - kind: unit
-        plan: "packages/core/test/unit/lint-rules.test.ts (a delete from bookings is refused by the lint)."
+        plan: "packages/core/test/integration/health.test.ts (both up; database down; relay refusing, not answering, or offering no STARTTLS; the 3-second bound; the 30-second cache with an injected clock); apps/web/test/health.test.ts (the route's answers and body)."
     evidence: [test]
   - id: AC5
     text: >-
-      The cancel page shows the site name and the contact line like every page, has the title "Cancel - {site name}",
-      one heading "Cancel a place", "Back to the list", and passes the accessibility scan in each state (the question,
-      cancelled, not found); the outcome is announced in a region present before it changes.
-    tests:
-      - kind: e2e
-        plan: "e2e/specs/F-01.03-every-page.spec.ts on both applications; e2e/checks/accessibility.spec.ts over the cancel pages added to e2e/checks/pages.ts."
-    evidence: [test]
-  - id: AC6
-    text: >-
-      The test-only route renames an account, only one whose address starts with "sem-3-" (accounts the tests made), and
-      answers with nothing a page would show.
+      The old addresses get the answers of design §6.3 from one table consulted before any route:
+      - /index.php 301 to /;
+      - /login.php 301 to /sign-in, keeping next;
+      - /logout.php 301 to /, signing nobody out;
+      - /signup.php?id=n 301 to /seminars/n;
+      - /cancel.php?id=n and //cancel.php?id=n 301 to /cancel;
+      - any other path ending in .php, /style.css, /setup/… and /README.txt answer 404.
+      Repeated slashes at the start of a path are read as one. No route of the application ends in .php.
     tests:
       - kind: integration
-        plan: "apps/web/test/test-routes.test.ts; packages/core/test/integration/test-helpers.test.ts."
+        plan: "apps/web/test/old-addresses.test.ts (every row of the table, double slashes, a .php path the table does not name; the route table holds no .php)."
+      - kind: e2e
+        plan: "e2e/checks/old-addresses.spec.ts (an old cancel link and an old booking link in a browser)."
     evidence: [test]
 out_of_scope:
-  - Old addresses such as /cancel.php?id=n (W5, design §6.3).
-  - Security headers, the health answer and the 503 page (W5).
+  - Focus after navigation, the keyboard-only check and the asset check (W5b, sem3-cvi).
