@@ -1,39 +1,19 @@
-item: w8-held-by-tests
-stories: [S-02.02.01, S-03.01.01]
-design: [S3, S18, S21, S24]
-title: "Rules held by tests: the bookings table's limits, the mail transport's silence, the cancel page's title and region"
+item: part-review-trace
+stories: []
+design: []
+title: "Part review: the trace reads this design's statements and the quality requirements; tests carry the ids they hold"
 tier: light
 tier_reason: >-
-  Tests only; no application code changes. Three gaps reviewers found where a rule holds in the code but no test
-  fails when it is broken:
-  - the bookings table's own 200-character limit on dietary needs and its one-live-booking index (reviewer of #104,
-    finding 5; ledger sem3-3gx);
-  - the mail transport's logging staying off (reviewer of #112, finding 5; sem3-w1x);
-  - the cancel page's title "Cancel - {site name}" and its status region present before the outcome (reviewer of #114,
-    review 6291532386, finding 1; sem3-13b).
+  Stage 9.1 preparation. The trace tool (.claude/tools/trace.py, a process change listed in .claude/PROCESS-CHANGES.md
+  row 10) now reads this design's S-statements and the quality requirements, and a bite column. Six test titles gain
+  or correct the id of the quality requirement they already hold (QR-09, QR-11, QR-13, QR-21; the test-only routes'
+  [QR-12] was wrong and is [QR-13]). No test's body and no application code change.
 criteria:
   - id: AC1
     text: >-
-      The bookings table itself refuses dietary needs of more than 200 code points and takes 200 of any width; it
-      refuses a second live booking of one person on one seminar, and a cancelled booking does not count.
+      Every statement of the design and every quality requirement is named by at least one test title (or the title
+      of a describe around it), and no title names the wrong quality requirement.
     tests:
-      - kind: integration
-        plan: "packages/core/test/integration/schema-limits.test.ts (direct inserts, below the use cases)."
-    evidence: [test]
-  - id: AC2
-    text: >-
-      A send, a relay check and a refused login through the mail transport write nothing to the console or the
-      process's output but the transport's own one-line reports: no credential, address or message text, and none of
-      the library's protocol log.
-    tests:
-      - kind: integration
-        plan: "packages/core/test/integration/mail-transport.test.ts (console and stdout/stderr captured around a local SMTP server)."
-    evidence: [test]
-  - id: AC3
-    text: >-
-      The cancel page's browser title is "Cancel - {site name}" before and after confirming, and its outcome appears in
-      a status region that is on the page, empty, before it changes; with scripts on and with scripts off.
-    tests:
-      - kind: e2e
-        plan: "e2e/checks/cancel.spec.ts (the new application only)."
-    evidence: [test]
+      - kind: manual
+        plan: "docs/trace.md, written by .claude/tools/trace.py: 25 statements and 24 quality requirements, none without a test (the bite column is filled at stage 9.3). The retitled tests still pass (CI)."
+    evidence: [artifact]
