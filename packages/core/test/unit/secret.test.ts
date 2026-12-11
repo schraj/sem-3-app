@@ -9,7 +9,7 @@ vi.mock('node:crypto', async (importOriginal) => {
 });
 
 describe('[S7] [S10] [QR-23] the secret of a cancel link or a session', () => {
-  it('is 32 random bytes in base64url, and only its SHA-256 hash is kept', () => {
+  it('[S-02.03.02/3] [S-03.01.04/1b] [S-03.01.04/2] is 32 random bytes in base64url, and only its SHA-256 hash is kept', () => {
     const a = newSecret(), b = newSecret();
     expect(a.secret).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(Buffer.from(a.secret, 'base64url')).toHaveLength(32);

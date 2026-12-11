@@ -1,13 +1,19 @@
-contract: process-zero-tests
+contract: handover-guide
 criteria:
 - id: AC1
   evidence:
-  - note: >-
-      uv run .claude/skills/parity-e2e/scripts/test_parity.py: Ran 3 tests, OK. The kit's parity.py is now byte for
-      byte the vendored .agentic copy that gate PR #158 changed, where test_a_comparison_of_no_tests_fails failed
-      before the change and passes after.
+  - test: "e2e/checks/navigation.spec.ts::[S-01.01.01/2] signing in from the sign-in page itself goes to the list of seminars"
+  - test: "e2e/checks/navigation.spec.ts::[S-01.02.01/1b] after signing out, the member of staff is on the list of seminars"
 - id: AC2
   evidence:
-  - note: >-
-      eslint.config.js's comment now matches ci/junit-check.mjs's header, which says Vitest's it.fails leaves no mark in
-      its report (the reviewer of PR #157, review 6306263089, info finding).
+  - test: "e2e/checks/navigation.spec.ts::[S-02.02.02/2b] once booking has closed, the page offers \"Back to the list\" and no form"
+  - test: "e2e/checks/navigation.spec.ts::[S-03.01.01/4] every outcome of the cancel page offers \"Back to the list\": the question, cancelled, and not found"
+- id: AC3
+  evidence:
+  - test: "e2e/checks/navigation.spec.ts::[S-02.02.05/5] [S-02.02.06/4] after a refusal the form is shown again with the message, and the dietary needs typed are not kept"
+- id: AC4
+  evidence:
+  - test: "packages/core/test/integration/schema-and-seed.test.ts::[S-04.02.01/2] keeps its date as a date: a value that is not a date is refused, and another written form of a date is the same date"
+- id: AC5
+  evidence:
+  - test: "apps/web/test/old-addresses.test.ts::[S-04.05.01/2] the reset page of legacy, which refused the web, does not exist: a GET or a POST answers 404 and resets nothing"

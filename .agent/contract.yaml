@@ -1,22 +1,45 @@
-item: process-zero-tests
-stories: []
+item: handover-guide
+stories: [S-01.01.01, S-01.02.01, S-02.02.02, S-02.02.05, S-02.02.06, S-03.01.01, S-04.02.01, S-04.05.01]
 design: []
-title: "Process change: the kit's comparison fails on zero tests (as the vendored copy, PR #158); the lint rule's comment says what neither check sees"
+title: "Handover: AGENTS.md, conventions, the user guide draft; a test for each convention criterion that had none, and each convention criterion's tag on the test that holds it"
 tier: light
 tier_reason: >-
-  The process kit under .claude/ gets the same zero-tests rule as this application's vendored parity.py (gate PR #158,
-  finding #149), with its test, and a row in .claude/PROCESS-CHANGES.md. eslint.config.js changes only a comment, which
-  the reviewer of PR #157 showed overstated what the JUnit check covers. No application code, test or gate changes.
+  Stage 14 (handover). Documents for a newcomer (AGENTS.md with CLAUDE.md importing it, docs/conventions.md,
+  docs/user-guide-draft.md with screenshots of the new application, a line N-15 in docs/not-carried-over.md found by
+  the walkthrough). To close each preserved story with a link to its tests, every `convention` criterion must be held
+  by a test of the new application: six had none (where sign-in and sign-out land, "Back to the list" on a closed
+  booking page and on every cancel outcome, the dietary needs not kept after a refusal, a seminar's date kept as a
+  date), so they get tests, and design §15's claim about the dietary needs becomes true. The others were held by
+  tests of the defect fix or statement that replaced legacy's behaviour; those tests now carry the criterion's tag.
+  No application code changes; no assertion of an existing test changes.
 criteria:
   - id: AC1
-    text: "The kit's parity.py compare fails, and says so, when it compared no test; it still passes a test in parity."
+    text: "[S-01.01.01/2] [S-01.02.01/1b] Signing in from the sign-in page, and signing out, land on the list."
     tests:
-      - kind: unit
-        plan: ".claude/skills/parity-e2e/scripts/test_parity.py (unittest; no JUnit), three cases."
-    evidence: [note]
+      - kind: e2e
+        plan: "e2e/checks/navigation.spec.ts"
+    evidence: [test]
   - id: AC2
-    text: "The lint rule's comment says that a Vitest `fails` option given by a named object is seen by neither the lint nor the JUnit check."
+    text: "[S-02.02.02/2b] [S-03.01.01/4] A closed booking page, and every outcome of the cancel page, offer \"Back to the list\"."
     tests:
-      - kind: manual
-        plan: "Read eslint.config.js beside ci/junit-check.mjs's header."
-    evidence: [note]
+      - kind: e2e
+        plan: "e2e/checks/navigation.spec.ts"
+    evidence: [test]
+  - id: AC3
+    text: "[S-02.02.05/5] [S-02.02.06/4] After a refusal the booking form is shown again with the message, and the dietary needs typed are not kept."
+    tests:
+      - kind: e2e
+        plan: "e2e/checks/navigation.spec.ts"
+    evidence: [test]
+  - id: AC4
+    text: "[S-04.02.01/2] A seminar's date is a date: a value that is not one is refused, another written form is the same date."
+    tests:
+      - kind: integration
+        plan: "packages/core/test/integration/schema-and-seed.test.ts"
+    evidence: [test]
+  - id: AC5
+    text: "[S-04.05.01/2] Legacy's reset page does not exist on the web: GET and POST answer 404 and reach nothing."
+    tests:
+      - kind: integration
+        plan: "apps/web/test/old-addresses.test.ts"
+    evidence: [test]

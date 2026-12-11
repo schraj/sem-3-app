@@ -29,7 +29,7 @@ describe('[S10] [QR-10] sessions', () => {
     expect(await resolveSession(t.db, id, at(1))).toEqual({ accountId: acc, name: 'Bo Tester' });
   });
 
-  it('ends after 30 minutes without a request: 29:59 later it is live, 30:00 after the last request it is gone', async () => {
+  it('[S-01.02.02/1] [S-01.02.02/2] ends after 30 minutes without a request: 29:59 later it is live, 30:00 after the last request it is gone', async () => {
     const acc = await account();
     const id = await startSession(t.db, acc, at(0));
     expect(await resolveSession(t.db, id, at(29, 59))).not.toBeNull();
@@ -48,7 +48,7 @@ describe('[S10] [QR-10] sessions', () => {
     expect(await resolveSession(t.db, id, at(49, 59))).not.toBeNull();
   });
 
-  it('[QR-24] [S25] ends at the first request after its account is marked inactive', async () => {
+  it('[QR-24] [S25] [S-01.01.06/1] [S-01.01.06/2] ends at the first request after its account is marked inactive', async () => {
     const acc = await account();
     const id = await startSession(t.db, acc, at(0));
     await t.db.updateTable('accounts').set({ active: false }).where('id', '=', acc).execute();

@@ -5,7 +5,7 @@ describe('[S15] [S8] [S-02.03.01/2] [S-02.03.01/3] [S-02.03.01/4] the confirmati
   const facts = { name: 'Anna Berg', title: 'Writing clear emails', date: '2026-12-17', start: '10:00', room: 'Room 2',
     siteUrl: 'https://seminars.example.org', token: 'A'.repeat(43) };
 
-  it('has legacy\'s subject and body, line by line, with the link joined by one slash', () => {
+  it('[S-02.03.02/4] has legacy\'s subject and body, line by line, with the link joined by one slash', () => {
     const m = confirmationMail(facts);
     expect(m.subject).toBe('Your place at: Writing clear emails');
     expect(m.text.split('\n')).toEqual([

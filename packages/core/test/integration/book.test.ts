@@ -134,7 +134,7 @@ describe('[S2] [S3] [S20] the checks, in legacy\'s order', () => {
     expect(await live(s)).toHaveLength(1);
   });
 
-  it('[S-02.02.06/1a] [B-02] full at the capacity and beyond; a cancelled booking takes no place', async () => {
+  it('[S-02.02.06/1a] [S-02.02.06/1b] [S-02.02.06/2] [B-02] full at the capacity and beyond; a cancelled booking takes no place', async () => {
     const p = await person();
     const atCapacity = await seminar({ capacity: 2 });
     await createBookings(t.db, atCapacity, 2, uniq('b'), NOW);
@@ -157,7 +157,7 @@ describe('[S2] [S3] [S20] the checks, in legacy\'s order', () => {
   });
 });
 
-describe('[S3] [QR-05] [B-10] bookings at the same moment', () => {
+describe('[S3] [QR-05] [B-10] [S-02.02.08/1] [S-02.02.08/2] bookings at the same moment', () => {
   it('20 people at once for 1 place: exactly one booking', async () => {
     const s = await seminar({ capacity: 1 });
     const people = await Promise.all(Array.from({ length: 20 }, () => person()));

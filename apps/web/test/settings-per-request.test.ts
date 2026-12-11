@@ -11,7 +11,7 @@ beforeAll(async () => { app = await serve({ db }); });
 afterAll(() => app.close());
 
 describe('[S22] [S-04.03.01/1b] settings per request', () => {
-  it('[S-01.03.01/3] a changed site name and contact email show on the next request, read once for each', async () => {
+  it('[S-01.03.01/3] [S-04.03.01/2] a changed site name and contact email show on the next request, read once for each', async () => {
     const first = await (await fetch(app.url('/'))).text();
     expect(first).toContain('<title>Seminars - sem-3 First Name</title>');
     expect(first).toMatch(/Contact (<!-- -->)?sem-3-first@example.org<\/footer>/);

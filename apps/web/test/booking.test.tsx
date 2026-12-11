@@ -44,14 +44,14 @@ async function thrown(p: Promise<unknown>): Promise<Response> {
 }
 
 describe('[S25] [S9] a visitor who is not signed in', () => {
-  it('is sent to sign in with the seminar\'s page carried, before the seminar is looked up', async () => {
+  it('[S-01.01.05/1] is sent to sign in with the seminar\'s page carried, before the seminar is looked up', async () => {
     const r = await thrown(loader(argsFor(null)));
     expect(r.status).toBe(302);
     expect(r.headers.get('location')).toBe('/sign-in?next=%2Fseminars%2F7');
     expect(openSeminar).not.toHaveBeenCalled();
   });
 
-  it('[B-14] sending a booking goes to sign-in carrying the seminar\'s page, and nothing is booked', async () => {
+  it('[B-14] [S-01.01.05/5] sending a booking goes to sign-in carrying the seminar\'s page, and nothing is booked', async () => {
     const r = await thrown(action(argsFor(null, { dietary: 'x' })));
     expect(r.headers.get('location')).toBe('/sign-in?next=%2Fseminars%2F7');
     expect(book).not.toHaveBeenCalled();
@@ -72,7 +72,7 @@ describe('[S2] [S5] [S4] the page of a seminar', () => {
     expect((await loader(argsFor(staff))).message).toBe('Sign-up for this seminar has closed.');
   });
 
-  it('sends an unknown or removed seminar to the list', async () => {
+  it('[S-02.02.01/4] sends an unknown or removed seminar to the list', async () => {
     vi.mocked(openSeminar).mockResolvedValue({ kind: 'gone' } satisfies SeminarPage);
     expect((await thrown(loader(argsFor(staff)))).headers.get('location')).toBe('/');
   });
@@ -96,7 +96,7 @@ describe('[S3] [S15] [S8] [S4] [S5] [S25] sending a booking', () => {
       state: 'booked', message: 'Thank you, your place is booked. A confirmation has been sent to ann@example.org.' });
   });
 
-  it('[B-07] says when the confirmation could not be sent, and the place stands', async () => {
+  it('[B-07] [S-02.03.03/2] says when the confirmation could not be sent, and the place stands', async () => {
     expect(await outcome({ kind: 'booked', seminar, email: 'ann@example.org', confirmation: 'not-sent' })).toMatchObject({
       state: 'booked', message: 'Thank you, your place is booked. The confirmation could not be sent to ann@example.org.' });
   });
