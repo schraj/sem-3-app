@@ -57,6 +57,27 @@ describe('[S3] [S-02.02.03/1] [S-02.02.03/4] [S15] a booking', () => {
     expect((await live(s))[0]!.name).toBe('Old Name');
   });
 
+  it('[DR-07] the mail is sent only after the booking is committed, so a slow relay holds no lock', async () => {
+    const p = await person();
+    const s = await seminar();
+    const seenFromOutside: number[] = [];
+    const lockFree: boolean[] = [];
+    const mailer: Mailer = {
+      send: async () => {
+        // Another connection sees the booking already, and can take the seminar's lock at once.
+        seenFromOutside.push((await live(s)).length);
+        lockFree.push(await t.db.transaction().execute(async (tx) => {
+          await sql`SET LOCAL lock_timeout = '200ms'`.execute(tx);
+          return tx.selectFrom('seminars').select('id').where('id', '=', s).forUpdate().execute().then(() => true, () => false);
+        }));
+        return 'sent';
+      },
+    };
+    await book({ db: t.db, mailer, siteUrl: SITE }, { accountId: p.id, seminarId: s, dietary: '' }, at);
+    expect(seenFromOutside).toEqual([1]);
+    expect(lockFree).toEqual([true]);
+  });
+
   it('[QR-06] [S-02.03.03/1] [B-07] stands when the mail cannot be sent, and says so', async () => {
     const p = await person();
     const s = await seminar();
@@ -92,6 +113,15 @@ describe('[S2] [S3] [S20] the checks, in legacy\'s order', () => {
     expect((await book(deps(), { accountId: p.id, seminarId: past, dietary: '' }, at)).kind).toBe('closed');
     expect(await live(tomorrow)).toEqual([]);
     expect((await book(deps(), { accountId: p.id, seminarId: tomorrow, dietary: '' }, before)).kind).toBe('booked');
+  });
+
+  it('[S-02.02.02/3] closed is decided before full: a seminar both closed and full says closed', async () => {
+    const p = await person();
+    const s = await seminar({ date: '2026-07-10', capacity: 1 });
+    await createBookings(t.db, s, 1, uniq('b'), NOW);
+    const d = deps();
+    expect((await book(d, { accountId: p.id, seminarId: s, dietary: '' }, at)).kind).toBe('closed');
+    expect(d.mailer.sent).toEqual([]);
   });
 
   it('[S-02.02.05/1] [S-02.02.05/3] an existing place is refused before capacity, also on a full seminar', async () => {
@@ -180,6 +210,7 @@ describe('[S3] [QR-05] [B-10] bookings at the same moment', () => {
     await expect(book({ db: t.db, mailer: recordingMailer(), siteUrl: SITE }, { accountId: p.id, seminarId: s, dietary: '' }, at))
       .rejects.toBeInstanceOf(NotAvailableError);
     expect(Date.now() - started).toBeGreaterThanOrEqual(4900);
+    expect(Date.now() - started).toBeLessThan(6500);
     release();
     await holder;
     expect(await live(s)).toEqual([]);

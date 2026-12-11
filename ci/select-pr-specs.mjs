@@ -8,10 +8,11 @@
 //     (e.g. `e2e: checkout/ S-02.01 A11`). A repository without contracts uses this line instead.
 // Nothing is guessed from changed source files.
 //
-//   node ci/select-pr-specs.mjs --base <sha> [--head HEAD] [--test-dir e2e/specs] [--body-file <file>]
+//   node ci/select-pr-specs.mjs --base <sha> [--head HEAD] [--test-dir e2e] [--body-file <file>]
 //                               [--contract .agent/contract.yaml] [--evidence .agent/evidence.yaml]
 //
-// --test-dir is Playwright's testDir, relative to the repository root (default: $E2E_DIR/e2e/specs). The description
+// --test-dir is Playwright's testDir, relative to the repository root (default: $E2E_DIR/e2e, as playwright.config.ts
+// sets it; the grep string names a file relative to it, e.g. specs/F-02.02-booking.spec.ts). The description
 // may also come in $PR_BODY. Prints one Playwright `--grep` pattern on stdout; what was chosen and why goes to stderr.
 // Playwright matches --grep against "<project> <file, relative to testDir> <describe titles> <test title>".
 // Exit status: 0 ok; 2 usage, or a token on an `e2e:` line that names no spec path, folder or id (it says which).
@@ -61,7 +62,7 @@ export function evidenceTests(text) {
  * of .agent/contract.yaml and .agent/evidence.yaml ('' when absent); `exists(rel)`: 'file' when testDir/rel is a spec
  * file, 'dir' when it is a folder, else false.
  */
-export function selectSpecs({ testDir = 'e2e/specs', changed = [], body = '', contract = '', evidence = '', exists = () => false }) {
+export function selectSpecs({ testDir = 'e2e', changed = [], body = '', contract = '', evidence = '', exists = () => false }) {
   const root = `${testDir.replace(/^\.\/?/, '').replace(/\/+$/, '')}/`;
   const rel = (p) => {
     const t = p.replace(/^\.\//, '');
@@ -93,7 +94,7 @@ function main(argv, env) {
   const base = arg('--base'), head = arg('--head', 'HEAD');
   if (!base) { console.error('usage: select-pr-specs.mjs --base <sha> [--head HEAD] [--test-dir DIR] [--body-file FILE]'); return 2; }
   const e2eDir = (env.E2E_DIR ?? '.').replace(/^\.\/?/, '').replace(/\/+$/, '');
-  const testDir = arg('--test-dir', `${e2eDir ? `${e2eDir}/` : ''}e2e/specs`);
+  const testDir = arg('--test-dir', `${e2eDir ? `${e2eDir}/` : ''}e2e`);
   const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
   // Three dots: what the pull request changes since it left the base, not what the base gained meanwhile.
   const changed = execFileSync('git', ['diff', '--name-only', '--diff-filter=d', `${base}...${head}`], { cwd: root, encoding: 'utf8' })
