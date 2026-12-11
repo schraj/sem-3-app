@@ -32,6 +32,8 @@ To sign in you need an account. Create one with the administrator's command, whi
 npm run admin -- account:create --email anna.berg@example.org --name 'Anna Berg' --department 'Library'
 ```
 
+The administrator's other jobs (a new password, ending a lockout, adding and removing seminars, changing the settings, reading bookings) are in [docs/administration.md](docs/administration.md).
+
 The site is then at <http://localhost:3000>, and the mail it sends at <http://localhost:8025>. The seed values above are legacy's sample values; an installation passes its own. `SMTP_SECURITY=none` is for a local mail catcher only: by default the server requires STARTTLS and a login to the relay (`SMTP_USER`, `SMTP_PASS`).
 
 ## Test it
