@@ -1,19 +1,43 @@
-item: part-review-trace
+item: fix-web-departures
 stories: []
-design: []
-title: "Part review: the trace reads this design's statements and the quality requirements; tests carry the ids they hold"
-tier: light
+design: [S8, S16, S17, S24]
+title: "Part review: the not-found page in the site's frame; test-only routes leave 'not available' to the server; NODE_ENV and SITE_URL checked"
+tier: standard
 tier_reason: >-
-  Stage 9.1 preparation. The trace tool (.claude/tools/trace.py, a process change listed in .claude/PROCESS-CHANGES.md
-  row 10) now reads this design's S-statements and the quality requirements, and a bite column. Six test titles gain
-  or correct the id of the quality requirement they already hold (QR-09, QR-11, QR-13, QR-21; the test-only routes'
-  [QR-12] was wrong and is [QR-13]). No test's body and no application code change.
+  Stage 9 (part review), audit R1 findings 2, 4, 6 and 7 (departures from S24, S17, S16 and §6.5/S8). Touches the web
+  layer (a not-found route, the test-only routes' error handling, how the server picks the built application) and the
+  core's configuration (two settings). It changes §6.5 of the approved design, logged in docs/design-changes.md (entry
+  4) for the reviewer's class. Standard tier: S8, S16, S17 and S24 are commitments. Ledger sem3-208.
 criteria:
   - id: AC1
     text: >-
-      Every statement of the design and every quality requirement is named by at least one test title (or the title
-      of a describe around it), and no title names the wrong quality requirement.
+      [S24] An address no route answers gets the not-found page with status 404, its title "Page not found - {site
+      name}", and the site's header (site name, sign-in link) and footer; it is in the accessibility scan.
     tests:
-      - kind: manual
-        plan: "docs/trace.md, written by .claude/tools/trace.py: 25 statements and 24 quality requirements, none without a test (the bite column is filled at stage 9.3). The retitled tests still pass (CI)."
-    evidence: [artifact]
+      - kind: integration
+        plan: "apps/web/test/not-found.test.ts on the served application; e2e/checks/pages.ts adds the page to the scan."
+    evidence: [test]
+  - id: AC2
+    text: >-
+      [S17] A test-only route that meets "not available" (the database cannot be reached) answers 503 with the
+      not-available text, as every other request does; only a refused set-up answers 400.
+    tests:
+      - kind: integration
+        plan: "apps/web/test/test-routes.test.ts."
+    evidence: [test]
+  - id: AC3
+    text: >-
+      [S16] The server serves the built application unless NODE_ENV is exactly `development`; the setting is read with
+      the rest of the configuration, and the server's start-up module reads no environment variable itself.
+    tests:
+      - kind: unit
+        plan: "packages/core/test/unit/config.test.ts; the S16 lint now covers apps/web/server/main.ts."
+    evidence: [test]
+  - id: AC4
+    text: >-
+      [S8] Start-up refuses a SITE_URL that carries a path, since the application's routes, redirects and cookie are at
+      the root of its host.
+    tests:
+      - kind: unit
+        plan: "packages/core/test/unit/config.test.ts."
+    evidence: [test]
