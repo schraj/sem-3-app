@@ -14,7 +14,7 @@ const problems = (env: Record<string, string | undefined>) => {
 };
 
 describe('[S16] configuration', () => {
-  it('accepts a complete configuration and takes the safe mail level by default', () => {
+  it('[QR-12] accepts a complete configuration and takes the safe mail level by default', () => {
     const c = loadServerConfig(base);
     expect(c.mail.security).toBe('starttls-auth');
     expect(c.mail.auth).toEqual({ user: 'mailer', pass: 'a-secret-value' });

@@ -91,7 +91,7 @@ async function locked(email: string, password: string) {
   expect((await attempt(email, password, T0.add({ minutes: 1 }))).outcome).toBe('refused');
 }
 
-describe('[S12] [S1] setting a password (DR-11)', () => {
+describe('[S12] [S1] [QR-20] setting a password (DR-11)', () => {
   it('replaces only the hash, found by the address in its normal form', async () => {
     await createAccount(t.db, { email: 'hal@example.org', password: 'old one', name: 'Hal', department: 'Estates' }, T0);
     const before = (await stored('hal@example.org'))!;

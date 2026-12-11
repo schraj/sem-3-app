@@ -1,6 +1,6 @@
 item: fix-core-bites
 stories: []
-design: [S2, S4, S7, S12, S13, S16, S18, S19, S21, S25]
+design: [S2, S4, S6, S7, S12, S13, S16, S18, S19, S21, S25]
 title: "Part review fixes in the core: one rule for 'full', and tests that fail when S4, S7, S12, S16, S18, S19 or S21 is broken"
 tier: standard
 tier_reason: >-
@@ -9,7 +9,7 @@ tier_reason: >-
   change touches packages/core: the booking use case calls the one "full" rule, the command runner logs by name
   and code; everything else is tests and two lint selectors. Standard, not light, because booking (S2) and
   logging (S18) are commitments. Findings: audit R1 1 and 5; bite checks R3a 2 (lint part), 4, 7, 8 and the S2
-  note; R3b 1, 3, 4, 7 and 10 (the core parts). Ledger sem3-c2n; also closes the clock part of sem3-db0.
+  note; R3b 1, 3, 4, 7 and 10 (the core parts); R4 QR-04 and the core tags (QR-03, QR-07, QR-12, QR-20). Ledger sem3-c2n; also closes the clock part of sem3-db0.
 criteria:
   - id: AC1
     text: >-
@@ -80,8 +80,18 @@ criteria:
   - id: AC9
     text: >-
       [S13] [S25] The tests that already hold these rules carry their ids: opening a cancel page changes nothing
-      (S13); a session ends once its account is inactive (S25).
+      (S13); a session ends once its account is inactive (S25); and, for the quality requirements, the closing time
+      (QR-03), the dietary needs stored (QR-07), the default mail level (QR-12) and a changed password stored as a
+      hash (QR-20).
     tests:
       - kind: integration
-        plan: "packages/core/test/integration/cancel.test.ts and sessions.test.ts, retitled."
+        plan: "packages/core/test: cancel, sessions, closing, book, config and accounts tests, retitled."
+    evidence: [test]
+  - id: AC10
+    text: >-
+      [S6] [QR-04] Cancelling sets only the cancellation time: the name and dietary needs stored with the booking are
+      kept.
+    tests:
+      - kind: integration
+        plan: "packages/core/test/integration/cancel.test.ts, with a booking that has dietary needs."
     evidence: [test]

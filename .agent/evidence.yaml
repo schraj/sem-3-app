@@ -33,3 +33,7 @@ criteria:
   evidence:
   - test: "packages/core/test/integration/cancel.test.ts::[S13] shows the name copied at booking and the seminar, and changes nothing"
   - test: "packages/core/test/integration/sessions.test.ts::[QR-24] [S25] ends at the first request after its account is marked inactive"
+  - test: "packages/core/test/unit/closing.test.ts::is open at 16:59:59 and closed from 17:00:00 on the day before (summer: London is UTC+1)"
+- id: AC10
+  evidence:
+  - test: "packages/core/test/integration/cancel.test.ts::sets only the cancellation time, at the request's instant, and keeps the booking"
