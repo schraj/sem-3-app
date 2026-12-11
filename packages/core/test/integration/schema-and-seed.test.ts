@@ -64,3 +64,53 @@ describe('the schema of design §5', () => {
     await expect(t.db.deleteFrom('accounts').where('id', '=', a.id).execute()).rejects.toThrow();
   });
 });
+
+// DR-09: the settings' zone is a name both PostgreSQL and Node read as the same zone. AT TIME ZONE also accepts
+// abbreviations and POSIX strings, which Node reads as another zone ('BST' as Asia/Dhaka) or not at all.
+describe('[S5] the settings time zone is a zone name', () => {
+  const setZone = (zone: string) => sql`UPDATE settings SET time_zone = ${zone}`.execute(t.db);
+
+  it('refuses an abbreviation, a POSIX offset, an unknown name and the empty string; accepts IANA names', async () => {
+    for (const zone of ['BST', 'CEST', 'UTC+1', '<+01>-1', 'Europe/Atlantis', '']) {
+      await expect(setZone(zone), zone).rejects.toThrow(/check constraint/);
+    }
+    for (const zone of ['Europe/Paris', 'Etc/GMT-1', 'UTC', 'Europe/London']) await setZone(zone);
+    const row = await t.db.selectFrom('settings').select('time_zone').executeTakeFirstOrThrow();
+    expect(row.time_zone).toBe('Europe/London');
+  });
+
+  it('every zone name or abbreviation the table accepts and Node knows has the same offset in both, winter and summer', async () => {
+    const offsetInNode = (zone: string, at: Date) => {
+      const parts = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit',
+        day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(at);
+      const n = (type: string) => Number(parts.find((p) => p.type === type)!.value);
+      return (Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second')) - at.getTime()) / 60_000;
+    };
+    const differ: string[] = [];
+    let compared = 0;
+    for (const instant of ['2020-01-15T12:00:00Z', '2020-07-15T12:00:00Z']) {
+      const { rows } = await sql<{ name: string; minutes: number }>`
+        SELECT name, (extract(epoch FROM (${instant}::timestamptz AT TIME ZONE name) - (${instant}::timestamptz AT TIME ZONE 'UTC')) / 60)::int AS minutes
+        FROM (SELECT name FROM pg_timezone_names UNION SELECT abbrev FROM pg_timezone_abbrevs) AS candidates (name)
+        WHERE is_time_zone(name)`.execute(t.db);
+      for (const { name, minutes } of rows) {
+        let node: number;
+        try { node = offsetInNode(name, new Date(instant)); } catch { continue; } // Node does not know it: S17 answers
+        compared++;
+        if (node !== minutes) differ.push(`${name} at ${instant}: PostgreSQL ${minutes} min, Node ${node} min`);
+      }
+    }
+    expect(compared).toBeGreaterThan(400);
+    expect(differ).toEqual([]);
+  });
+
+  it('the reference-data script refuses a zone the table would refuse, before inserting', async () => {
+    const fresh = await createTestDatabase();
+    try {
+      expect(await seedSettings(fresh.db, { ...SAMPLE_SETTINGS, timeZone: 'BST' }))
+        .toEqual({ refused: ["the time zone is not a name in the database's list of zones: BST"] });
+      const { rows } = await sql<{ n: number }>`SELECT count(*)::int AS n FROM settings`.execute(fresh.db);
+      expect(rows[0]!.n).toBe(0);
+    } finally { await fresh.drop(); }
+  });
+});

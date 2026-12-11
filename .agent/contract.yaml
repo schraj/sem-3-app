@@ -31,11 +31,11 @@ criteria:
     evidence: [test]
   - id: AC2
     text: >-
-      Every zone name the table accepts and Node knows gives the same UTC offset in Node and in PostgreSQL at the
+      Every zone name or abbreviation the table accepts and Node knows gives the same UTC offset in Node and in PostgreSQL at the
       same instant, so an accepted zone is never read as another zone.
     tests:
       - kind: integration
-        plan: "packages/core/test/integration/schema-and-seed.test.ts: each name in pg_timezone_names that Node knows, compared at two instants of 2020 (winter and summer), where the two tz data versions agree; the failure lists every name that differs."
+        plan: "packages/core/test/integration/schema-and-seed.test.ts: each name of pg_timezone_names and abbreviation of pg_timezone_abbrevs that the table accepts and Node knows, compared at two instants of 2020 (winter and summer), where the two tz data versions agree; the failure lists every name that differs."
     evidence: [test]
   - id: AC3
     text: >-

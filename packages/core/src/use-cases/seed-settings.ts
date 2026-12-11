@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import type { Database } from '../db/index.ts';
 import { isKnownTimeZone } from '../rules/time-zone.ts';
 
@@ -15,6 +16,7 @@ export async function seedSettings(db: Database, v: SettingsValues): Promise<See
   if (!v.contactEmail || /[\r\n]/.test(v.contactEmail)) refused.push('the contact address is empty or has a line break');
   if (!v.mailFrom || /[\r\n]/.test(v.mailFrom)) refused.push('the sender is empty or has a line break');
   if (!isKnownTimeZone(v.timeZone)) refused.push(`the time zone is not one Node knows: ${v.timeZone}`);
+  else if (!(await isTimeZoneName(db, v.timeZone))) refused.push(`the time zone is not a name in the database's list of zones: ${v.timeZone}`);
   if (refused.length) return { refused };
   const inserted = await db
     .insertInto('settings')
@@ -22,4 +24,10 @@ export async function seedSettings(db: Database, v: SettingsValues): Promise<See
     .onConflict((oc) => oc.column('id').doNothing())
     .executeTakeFirst();
   return { created: Number(inserted.numInsertedOrUpdatedRows ?? 0n) === 1 };
+}
+
+/** The table's own check on the zone (DR-09), asked before inserting, so that a refusal is a message, not an error. */
+async function isTimeZoneName(db: Database, zone: string): Promise<boolean> {
+  const { rows } = await sql<{ ok: boolean }>`SELECT is_time_zone(${zone}) AS ok`.execute(db);
+  return rows[0]?.ok === true;
 }
