@@ -127,6 +127,14 @@ describe('[S-04.01.02] [S1] ending a lockout (DR-11)', () => {
   it('refuses an address with no account', async () => {
     await expect(unlockAccount(t.db, 'nobody@example.org')).rejects.toBeInstanceOf(AccountRefused);
   });
+
+  it('leaves an inactive account inactive: it is still refused', async () => {
+    await locked('oli@example.org', 'right');
+    await t.db.updateTable('accounts').set({ active: false }).where('email', '=', 'oli@example.org').execute();
+    await unlockAccount(t.db, 'oli@example.org');
+    expect((await stored('oli@example.org'))!.active).toBe(false);
+    expect((await attempt('oli@example.org', 'right', T0.add({ minutes: 2 }))).outcome).toBe('refused');
+  });
 });
 
 describe('[S12] [S16] [S18] the account:set-password and account:unlock commands (DR-11)', () => {
