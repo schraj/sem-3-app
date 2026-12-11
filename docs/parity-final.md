@@ -36,7 +36,7 @@ The comparison's own count (`parity.py compare --requirements`) reads the story 
 
 `docs/differences.md`, by kind:
 - `approved-change`: 5 (AC-1 to AC-5: addresses, look, framing and security headers, health, accessibility);
-- `legacy-bug`: 14 (B-01 to B-14 as listed, and L-1, L-2), each agreed by the reviewer on its work item before merge;
+- `legacy-bug`: 14, that is 12 `B-` entries (B-01 to B-14; there is no B-04 or B-13) and L-1, L-2, each agreed by the reviewer on its work item before merge;
 - `one-side-only`: 12 entries;
 - regressions awaiting the owner: 1 (R-1, the waiting-list setting, #94).
 
