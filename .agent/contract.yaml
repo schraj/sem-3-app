@@ -49,7 +49,7 @@ criteria:
       - kind: integration
         plan: "cancel.test.ts (each case, opening and confirming; a value of another form is not looked up)."
       - kind: unit
-        plan: "apps/web/test/cancel.test.tsx (the route with a stub core: status 404 for not found on GET and POST; a malformed value never reaches the core)."
+        plan: "apps/web/test/cancel.test.tsx (the route with a stub core: status 404 for not found on GET and POST, and for a link with no token)."
       - kind: e2e
         plan: "e2e/specs/F-03.01-cancel.spec.ts [S-03.01.03/1], [S-03.01.03/2], [S-03.01.03/3a], [S-03.01.03/3b] [S-04.02.02/3b], on both applications; e2e/checks/cancel.spec.ts (/cancel with no token)."
     evidence: [test]

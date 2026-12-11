@@ -26,3 +26,5 @@ export { createMailer } from './mail/transport.ts';
 export type { Mailer } from './mail/transport.ts';
 export { openSeminar, book } from './use-cases/booking.ts';
 export type { SeminarPage, SeminarShown, BookingOutcome } from './use-cases/booking.ts';
+export { findCancellable, cancelBooking } from './use-cases/cancel.ts';
+export type { CancelPage, CancelOutcome, CancellableBooking } from './use-cases/cancel.ts';

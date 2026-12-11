@@ -51,6 +51,22 @@ describe('[S16] lint: settings are read in the configuration module only', () =>
   });
 });
 
+describe('[S6] lint: no code deletes a booking', () => {
+  for (const code of ["export const f = (db: { deleteFrom: (t: string) => unknown }) => db.deleteFrom('bookings');",
+    "export const f = (db: { deleteFrom: (t: string) => unknown }) => db.deleteFrom('bookings as b');",
+    "import { sql } from 'kysely';\nexport const q = sql`DELETE FROM bookings WHERE id = 1`;",
+    "import { sql } from 'kysely';\nexport const q = sql`delete from public.\"bookings\" where id = 1`;"]) {
+    it(`refuses ${code.split('\n').at(-1)}`, async () => {
+      expect((await problems(code, core)).join('\n')).toMatch(/S6:/);
+      expect((await problems(code, 'packages/core/src/testing.ts')).join('\n')).toMatch(/S6:/);
+    });
+  }
+  it('allows deleting other rows, and setting a cancellation time', async () => {
+    expect(await problems("export const f = (db: { deleteFrom: (t: string) => unknown }) => db.deleteFrom('sessions');", core)).toEqual([]);
+    expect(await problems("import { sql } from 'kysely';\nexport const q = sql`UPDATE bookings SET cancelled_at = ${1}`;", core)).toEqual([]);
+  });
+});
+
 describe('[S1] lint: the layers import across their boundary only through the core entry point', () => {
   for (const code of ["export { Kysely } from 'kysely';", "export * from 'pg';", "export * from 'nodemailer';",
     "export * from '@sem3/core/src/db/index.ts';", "export * from '../../../packages/core/src/db/index.ts';"]) {

@@ -7,10 +7,7 @@ import { mailsMentioning, mailsTo } from './mail.ts';
 import { settleFromNow } from './settle.ts';
 import { isoDate } from './shown-date.ts';
 
-// The new application: what a user does there and what they read. Each work item implements the methods its
-// stories need, when it moves their specs out of e2e/pending/.
-
-const notBuilt = (what: string) => new Error(`${what} is not built yet in the new application`);
+// The new application: what a user does there and what they read.
 
 /** Which page an address of the new application is (design §6.1). */
 function whereIs(url: string): Where {
@@ -59,7 +56,9 @@ export class NewDriver implements Driver {
     await this.setUp(`/test-only/seminars/${seminar.ref}/bookings`, { n, prefix: `sem-3-e2e-b-${seminar.ref}-${Math.random().toString(36).slice(2, 9)}` });
   }
 
-  async givenNameChanged(_person: Person, _name: string): Promise<void> { throw notBuilt('setup: renaming'); }
+  async givenNameChanged(person: Person, name: string): Promise<void> {
+    await this.setUp('/test-only/accounts/rename', { email: person.email, name });
+  }
   async givenSeminarMoved(seminar: Seminar, date: string): Promise<void> {
     await this.setUp(`/test-only/seminars/${seminar.ref}/move`, { date });
   }
@@ -95,10 +94,11 @@ export class NewDriver implements Driver {
   }
 
   /** What the page the browser landed on shows, read as that page. */
-  private async landing(): Promise<SignInPage | BookingPage | Landing> {
+  private async landing(): Promise<SignInPage | BookingPage | CancelPage | Landing> {
     switch (whereIs(this.page.url())) {
       case 'sign-in': return this.readSignIn();
       case 'booking': return this.readBooking();
+      case 'cancel': return this.readCancel();
       default: return this.readFrame();
     }
   }
@@ -243,8 +243,31 @@ export class NewDriver implements Driver {
   async mailsMentioning(text: string, atLeast = 0): Promise<Mail[]> {
     return mailsMentioning(this.env.mailURL, this.env.baseURL, text, atLeast);
   }
-  async openLink(_link: string): Promise<CancelPage | Landing> { throw notBuilt('the cancel page'); }
-  async openDamagedLink(_link: string): Promise<CancelPage | Landing> { throw notBuilt('the cancel page'); }
-  async readCancel(): Promise<CancelPage> { throw notBuilt('the cancel page'); }
-  async confirmCancel(): Promise<CancelPage | Landing> { throw notBuilt('cancelling'); }
+  async openLink(link: string): Promise<CancelPage | Landing> {
+    await this.go(link);
+    return this.landing() as Promise<CancelPage | Landing>;
+  }
+
+  /** The link with its token damaged as a mail program might (its last character lost). */
+  async openDamagedLink(link: string): Promise<CancelPage | Landing> {
+    return this.openLink(link.replace(/\/cancel\/([^/?#]*).$/, '/cancel/$1'));
+  }
+
+  async readCancel(): Promise<CancelPage> {
+    const r = await this.page.evaluate(() => {
+      const text = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const main = document.querySelector('main')!;
+      const button = main.querySelector('form button');
+      return { question: text(main.querySelector('p.question')) || null, confirm: button ? text(button) : null,
+        message: text(main.querySelector('.outcome')) || null,
+        back: [...main.querySelectorAll('a')].some((a) => text(a) === 'Back to the list') };
+    });
+    return { where: whereIs(this.page.url()), frame: await this.frame(), question: r.question, confirmLabel: r.confirm,
+      message: r.message, offersBackToList: r.back };
+  }
+
+  async confirmCancel(): Promise<CancelPage | Landing> {
+    await this.act(() => this.page.getByRole('main').getByRole('button', { name: 'Yes, cancel my place' }).click());
+    return this.landing() as Promise<CancelPage | Landing>;
+  }
 }

@@ -1,0 +1,54 @@
+contract: w4-cancel
+criteria:
+- id: AC1
+  evidence:
+  - test: "packages/core/test/integration/cancel.test.ts::shows the name copied at booking and the seminar, and changes nothing"
+  - test: "packages/core/test/integration/cancel.test.ts::[S-03.01.05/1] does not depend on the seminar's date: today and past seminars too"
+  - test: "apps/web/test/cancel.test.tsx::[S-03.01.01/1] asks the core with the token, and shows whose place at which seminar, in the long date form"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.01/1] the link shows whose place at which seminar, and a way to confirm"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.01/2] opening the link cancels nothing"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.01/3] [S-03.01.04/1a] whoever holds the link can see the booking and cancel it without signing in"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.01/5a] the name shown is the one copied at booking, not the account's current name"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.05/1] a booking can be cancelled on the seminar's day, after booking has closed"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.05/1] a booking can be cancelled after the seminar has taken place"
+  - test: "e2e/checks/cancel.spec.ts::[S7] [S25] the link works for whoever holds it, and confirming twice answers 404 the second time"
+- id: AC2
+  evidence:
+  - test: "packages/core/test/integration/cancel.test.ts::sets only the cancellation time, at the request's instant, and keeps the booking"
+  - test: "packages/core/test/integration/cancel.test.ts::frees the place at once: the same person may book again, and a full seminar has a place"
+  - test: "apps/web/test/cancel.test.tsx::[S-03.01.02/2] cancels at the request's instant and says so"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.02/2] confirming cancels the place and says so @smoke"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.02/3] the place is free at once: the list counts it, and someone else can book it"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.02/4] no mail is sent when a booking is cancelled"
+  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.05/2] after cancelling, the same person can book the seminar again"
+  - test: "e2e/specs/F-02.01-seminar-list.spec.ts::[S-02.01.02/1] a cancelled booking does not take a place"
+- id: AC3
+  evidence:
+  - test: "packages/core/test/integration/cancel.test.ts::an already cancelled booking: \"gone\" on opening and on confirming, and nothing changes"
+  - test: "packages/core/test/integration/cancel.test.ts::a booking whose seminar was removed: \"gone\", and it stays live"
+  - test: "packages/core/test/integration/cancel.test.ts::an unknown token, and values of any other form, are \"gone\""
+  - test: "packages/core/test/integration/cancel.test.ts::a value of another form is never looked up"
+  - test: "apps/web/test/cancel.test.tsx::[S-03.01.03/1] [S-03.01.03/3a] a link that names no live booking, or none at all, gets the not-found message with 404"
+  - test: "apps/web/test/cancel.test.tsx::[S-03.01.03/2] a link that names no live booking gets the same not-found message with 404"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.03/1] a booking already cancelled gets the not-found message and no way to cancel"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.03/2] confirming a second time gives the same message and changes nothing"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.03/3a] a damaged link gets the same message"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.03/3b] [S-04.02.02/3b] the link of a booking whose seminar was removed gets the same message"
+  - test: "e2e/checks/cancel.spec.ts::[S7] [S-03.01.03/3a] a link with no token, or a value of another form, gets the not-found message with status 404"
+- id: AC4
+  evidence:
+  - test: "packages/core/test/integration/cancel.test.ts::exactly one takes effect; the other is \"gone\""
+  - test: "packages/core/test/integration/cancel.test.ts::one that waits for the other's row lock sees it cancelled and changes nothing"
+  - test: "packages/core/test/unit/lint-rules.test.ts::refuses export const f = (db: { deleteFrom: (t: string) => unknown }) => db.deleteFrom('bookings');"
+  - test: "packages/core/test/unit/lint-rules.test.ts::allows deleting other rows, and setting a cancellation time"
+- id: AC5
+  evidence:
+  - test: "e2e/specs/F-01.03-every-page.spec.ts::[S-01.03.01/1a] [S-01.03.01/2] the list, sign-in, booking and cancel pages show the site name and end with the contact line"
+  - test: "e2e/checks/accessibility.spec.ts::accessibility: cancel page, the question"
+  - test: "e2e/checks/accessibility.spec.ts::accessibility: cancel page, cancelled"
+  - test: "e2e/checks/accessibility.spec.ts::accessibility: cancel page, not found"
+- id: AC6
+  evidence:
+  - test: "apps/web/test/test-routes.test.ts::switched on, rename an account, and answer with nothing a page would show"
+  - test: "packages/core/test/integration/test-helpers.test.ts::renames an account a test made"
+  - test: "packages/core/test/integration/test-helpers.test.ts::refuses an account no test made, and changes nothing"
