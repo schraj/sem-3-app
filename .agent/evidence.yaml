@@ -1,84 +1,18 @@
-contract: fix-switched-off-tests
+contract: gate-no-skipped-tests
 criteria:
 - id: AC1
   evidence:
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, it.skip('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, it.only('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, it.todo('a');"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, describe.skip('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, it.skipIf(true)('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, it.runIf(false)('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, it.fails('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, it['skip']('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, it('a', (ctx) => { ctx.skip(); });"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, test.describe.skip('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, test.fixme('a', async () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, test('a', async () => { test.skip(true, 'why'); });"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, it('a', { skip: true }, () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, it('a', { 'only': true }, () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, it('a', { todo: true }, () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, it('a', { fails: true }, () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, describe.only('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, fails('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, off('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, it[`fails`]('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, it[`skip`]('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, test('a', async () => { test.fail(); });"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, test.fail('a', async () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, test('a', { annotation: { type: 'fail' } }, async () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, test('a', { annotation: [{ type: 'issue' }, { type: 'skip' }] }, async () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a core test, test('a', { annotation: { type: 'fixme', description: 'later' } }, async () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, it.skip('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, it.only('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, it.todo('a');"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, describe.skip('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, it.skipIf(true)('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, it.runIf(false)('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, it.fails('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, it['skip']('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, it('a', (ctx) => { ctx.skip(); });"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, test.describe.skip('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, test.fixme('a', async () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, test('a', async () => { test.skip(true, 'why'); });"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, it('a', { skip: true }, () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, it('a', { 'only': true }, () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, it('a', { todo: true }, () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, it('a', { fails: true }, () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, describe.only('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, fails('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, off('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, it[`fails`]('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, it[`skip`]('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, test('a', async () => { test.fail(); });"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, test.fail('a', async () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, test('a', { annotation: { type: 'fail' } }, async () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, test('a', { annotation: [{ type: 'issue' }, { type: 'skip' }] }, async () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a web test, test('a', { annotation: { type: 'fixme', description: 'later' } }, async () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, it.skip('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, it.only('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, it.todo('a');"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, describe.skip('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, it.skipIf(true)('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, it.runIf(false)('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, it.fails('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, it['skip']('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, it('a', (ctx) => { ctx.skip(); });"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, test.describe.skip('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, test.fixme('a', async () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, test('a', async () => { test.skip(true, 'why'); });"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, it('a', { skip: true }, () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, it('a', { 'only': true }, () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, it('a', { todo: true }, () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, it('a', { fails: true }, () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, describe.only('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, fails('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, off('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, it[`fails`]('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, it[`skip`]('a', () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, test('a', async () => { test.fail(); });"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, test.fail('a', async () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, test('a', { annotation: { type: 'fail' } }, async () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, test('a', { annotation: [{ type: 'issue' }, { type: 'skip' }] }, async () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a check, test('a', { annotation: { type: 'fixme', description: 'later' } }, async () => {});"
-  - test: "packages/core/test/unit/lint-rules.test.ts::allows an ordinary test and describe"
-  - test: "packages/core/test/unit/lint-rules.test.ts::allows a test with an annotation of another type, and a template key of another name"
+  - note: >-
+      ci/junit-check.test.mjs (node --test, run by npm run lint in the lint job, which writes no JUnit): six cases
+      pass, among them 'a skipped test fails the job, and is named', 'a report with no test fails, unless an empty
+      shard is allowed' and 'an inverted test fails the job, and is named, even where an empty shard is allowed'; the
+      first five failed before ci/junit-check.mjs existed. After review 6306021360, the missing-report case runs with
+      --allow-empty too, and fails when the check ignores a missing report; the inverted case fails when the check
+      ignores the `fail` mark (the report it reads is what Playwright 1.x writes for test.fail()). On the reports of main's run 48722168172
+      (backend 262, frontend 133, new 52, checks 71, legacy 52) the check passes: nothing in the suites is skipped today.
+- id: AC2
+  evidence:
+  - note: >-
+      .agentic/skills/parity-e2e/scripts/test_parity.py (unittest, run by the lint job's new step "The comparison's own
+      tests"): 'test_a_comparison_of_no_tests_fails' failed before the change and passes after; the parity and the
+      missing-test cases pass both before and after.

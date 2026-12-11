@@ -1,28 +1,27 @@
-item: fix-switched-off-tests
+item: gate-no-skipped-tests
 stories: []
 design: []
-title: "Fix round, finding #141 (with #149): a test switched off in the source fails the lint"
-tier: standard
+title: "Gate (fix round #141, #149): a skipped or inverted test, or a report with no test, fails its job; a comparison of no test fails"
+tier: light
 tier_reason: >-
-  Fix round (stage 12), high finding #141. The class of fault: a test can be switched off (skipped, focused,
-  marked to-do or to fail, or run only under a condition) without any gate failing, so a protection and its one test
-  can go together. The e2e lint already refused this in the comparison specs; nothing refused it in the Vitest suites
-  or in the checks of e2e/checks. This pull request makes the lint refuse each such form it can see in every test file
-  (by dot, by bracket or template key, by destructuring, as an option object, as a Playwright annotation); the
-  reviewer's review 6306014651 found the forms the first commit missed, inverted tests among them. The runtime half (a test skipped while running, a report with no tests, and
-  the comparison over zero tests of #149) is a gate change and comes in its own gate pull request. Standard: it holds
-  every protection's tests.
+  A gate change with its own tests and wiring, and nothing else (ci/junit-check.mjs, its use in .github/workflows/ci.yml,
+  and .agentic/skills/parity-e2e/scripts/parity.py with its new test). The runtime half of high finding #141: a test
+  skipped while running (a computed condition the lint cannot see), a report with no test, and, from #149, a comparison
+  of no test at all passed every job. The source half (the lint) is PR #157. No application code changes.
 criteria:
   - id: AC1
     text: >-
-      The lint refuses, in a core test, a web test and a check, each form of switching a test off or inverting it
-      that a lint can see: skip, only, todo, fixme, fail, fails, skipIf and runIf, as a member by dot, by bracket or
-      by a template key (it.skip, test.describe.skip, ctx.skip(), test.skip(cond), test.fail, it[`fails`]), taken out
-      by destructuring (const { fails } = it), as an option written in the call ({ skip: true }), and as a Playwright
-      annotation's type ({ annotation: { type: 'fail' } }); an ordinary test, and an annotation of another type, pass.
-      An option object built elsewhere and passed by name is beyond the lint; the JUnit check (gate PR #158) refuses
-      what it does at run time.
+      Every test job (backend, frontend, e2e-smoke, each e2e-full shard and the checks, each legacy shard) fails when
+      its JUnit report holds a skipped test or an inverted one (Playwright's `fail` mark), or holds no test (an empty
+      shard of a split suite apart), or is missing (an empty shard included).
     tests:
       - kind: unit
-        plan: "packages/core/test/unit/lint-rules.test.ts, 'lint: no test is switched off', 80 cases."
-    evidence: [test]
+        plan: "ci/junit-check.test.mjs: the check on written reports, six cases."
+    # node --test runs it in the lint job and writes no JUnit: the evidence is a note naming the run.
+    evidence: [note]
+  - id: AC2
+    text: "The comparison fails when it compares no test, and still passes a test in parity."
+    tests:
+      - kind: unit
+        plan: ".agentic/skills/parity-e2e/scripts/test_parity.py, run by the lint job (unittest, no JUnit), three cases."
+    evidence: [note]
