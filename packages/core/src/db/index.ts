@@ -1,6 +1,7 @@
 import { Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';
 import type { DB } from './types.ts';
+import { errorSummary } from '../errors.ts';
 
 export type Database = Kysely<DB>;
 
@@ -16,9 +17,12 @@ const types = {
 const CONNECT_WITHIN_MS = 5_000;
 
 export function createDatabase(databaseUrl: string): Database {
-  return new Kysely<DB>({
-    dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString: databaseUrl, types, max: 10, connectionTimeoutMillis: CONNECT_WITHIN_MS }) }),
-  });
+  const pool = new pg.Pool({ connectionString: databaseUrl, types, max: 10, connectionTimeoutMillis: CONNECT_WITHIN_MS });
+  // A connection the server ends while it sits idle in the pool (a restart, a failover, an administrator's command)
+  // is reported as an 'error' event on the pool. With no listener, Node would end the whole process; the pool has
+  // already dropped that connection and opens a new one for the next query, so the event is only logged (S18).
+  pool.on('error', (e) => console.error(`database: an idle connection ended (${errorSummary(e)})`));
+  return new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
 }
 
 /** An instant as the value a `timestamptz` column is compared with (the driver reads such columns as Date). */
