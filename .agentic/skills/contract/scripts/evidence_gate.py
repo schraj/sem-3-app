@@ -187,15 +187,37 @@ def test_result(cases: list[dict], path: str, name: str) -> str:
 
 # ---------------------------------------------------------------- gate
 
+# Placeholders a test runner fills in a parametrised title: printf-style (`it.each(rows)('%s gives %d')`, Vitest and
+# Jest) and `$name` (Vitest and Jest with rows of objects).
+TITLE_PLACEHOLDER = re.compile(r"%[sdifjoO#]|\$[A-Za-z_][\w.]*")
+JS_STRING = re.compile(r"'((?:[^'\\\n]|\\.)*)'|\"((?:[^\"\\\n]|\\.)*)\"")
+
+
+def unescape_js(text: str) -> str:
+    """A string literal's text as the runner sees it: `\\'` is `'`, `\\\\` is a backslash."""
+    return re.sub(r"\\(.)", r"\1", text)
+
+
 def names_in_source(source: str, name: str) -> bool:
-    """Is `name` a test title the source declares? Literally, or as the expansion of a template-literal title
-    (`accessibility: ${p.name}`), where each `${…}` stands for at least one character and the rest is literal."""
-    if name in source:
+    """Is `name` a test title the source declares? Literally (after the escapes of a string literal, so that
+    'the list\\'s form' declares "the list's form"); as the expansion of a template-literal title
+    (`accessibility: ${p.name}`), where each `${…}` stands for at least one character and the rest is literal; or as
+    the expansion of a parametrised title ('%s with %s', '$method is refused'), where each placeholder stands for at
+    least one character."""
+    if name in source or name in unescape_js(source):
         return True
     for lit in re.findall(r"`((?:[^`\\]|\\.)*\$\{(?:[^`\\]|\\.)*)`", source):
         parts = re.split(r"\$\{[^}]*\}", lit)
-        if re.fullmatch(".+?".join(re.escape(p) for p in parts), name, re.S):
+        if re.fullmatch(".+?".join(re.escape(unescape_js(p)) for p in parts), name, re.S):
             return True
+    # Whole-line comments are left out, so that an apostrophe in one does not pair with a quote in the code.
+    code = "\n".join(line for line in source.splitlines() if not re.match(r"\s*(//|/?\*|#)", line))
+    for m in JS_STRING.finditer(code):
+        lit = unescape_js(m.group(1) if m.group(1) is not None else m.group(2))
+        if TITLE_PLACEHOLDER.search(lit) and len(TITLE_PLACEHOLDER.sub("", lit).strip()) >= 3:
+            parts = TITLE_PLACEHOLDER.split(lit)
+            if re.fullmatch(".+?".join(re.escape(p) for p in parts), name, re.S):
+                return True
     return False
 
 

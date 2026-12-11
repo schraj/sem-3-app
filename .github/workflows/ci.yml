@@ -81,6 +81,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - uses: astral-sh/setup-uv@v6
+      - name: The evidence gate's own tests
+        run: uv run --quiet .agentic/skills/contract/scripts/test_evidence_gate.py
 
   frontend:
     runs-on: ubuntu-latest
