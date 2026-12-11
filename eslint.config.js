@@ -11,6 +11,8 @@ const clockReads = [
   { selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']", message: 'S4: take the current instant from the injected clock, not Date.now().' },
   { selector: "MemberExpression[object.name='Temporal'][property.name='Now']", message: 'S4: take the current instant from the injected clock, not Temporal.Now.' },
   { selector: 'TemplateElement[value.raw=/\\b(now\\s*\\(|current_(timestamp|date|time)\\b|localtime(stamp)?\\b|clock_timestamp|statement_timestamp|transaction_timestamp)/i]', message: "S4: SQL must not read the database's clock; pass the instant from the injected clock." },
+  { selector: "CallExpression[callee.property.name='fn'][arguments.0.value=/^(now|current_(timestamp|date|time)|localtime(stamp)?|clock_timestamp|statement_timestamp|transaction_timestamp|timeofday)$/i]", message: "S4: SQL must not read the database's clock; pass the instant from the injected clock." },
+  { selector: "CallExpression[callee.property.name='raw'][arguments.0.value=/\\b(now\\s*\\(|current_(timestamp|date|time)\\b|localtime(stamp)?\\b|clock_timestamp|statement_timestamp|transaction_timestamp|timeofday)/i]", message: "S4: SQL must not read the database's clock; pass the instant from the injected clock." },
 ];
 
 // S8: nothing reads the host, origin or forwarded headers a client sent, and the server trusts no proxy header.

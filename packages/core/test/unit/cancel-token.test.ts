@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { createHash } from 'node:crypto';
+import { describe, expect, it, vi } from 'vitest';
+import { createHash, randomBytes } from 'node:crypto';
 import { cancelTokenHash, hasCancelTokenForm, newCancelToken } from '../../src/rules/cancel-token.ts';
+
+// The cryptographic source, watched: a test can tell where a token's bytes came from.
+vi.mock('node:crypto', async (importOriginal) => {
+  const real = await importOriginal<typeof import('node:crypto')>();
+  return { ...real, randomBytes: vi.fn(real.randomBytes) };
+});
 
 describe('[S7] [QR-23] the cancel token', () => {
   it('is 32 random bytes in base64url, and only its SHA-256 hash is kept', () => {
@@ -10,6 +16,16 @@ describe('[S7] [QR-23] the cancel token', () => {
     expect(a.token).not.toBe(b.token);
     expect(a.hash.equals(createHash('sha256').update(a.token).digest())).toBe(true);
     expect(cancelTokenHash(a.token).equals(a.hash)).toBe(true);
+  });
+
+  it('is made from 32 bytes of the cryptographic random source, and nothing else', () => {
+    const bytes = Buffer.from(Array.from({ length: 32 }, (_, i) => 255 - i));
+    vi.mocked(randomBytes).mockClear().mockImplementationOnce(((n: number) => {
+      expect(n).toBe(32);
+      return bytes;
+    }) as typeof randomBytes);
+    expect(newCancelToken().token).toBe(bytes.toString('base64url'));
+    expect(randomBytes).toHaveBeenCalledTimes(1);
   });
 
   it('a value of any other form is not a token', () => {

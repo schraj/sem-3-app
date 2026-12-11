@@ -48,7 +48,7 @@ describe('[S10] [QR-10] sessions', () => {
     expect(await resolveSession(t.db, id, at(49, 59))).not.toBeNull();
   });
 
-  it('[QR-24] ends at the first request after its account is marked inactive', async () => {
+  it('[QR-24] [S25] ends at the first request after its account is marked inactive', async () => {
     const acc = await account();
     const id = await startSession(t.db, acc, at(0));
     await t.db.updateTable('accounts').set({ active: false }).where('id', '=', acc).execute();
