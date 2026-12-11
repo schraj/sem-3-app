@@ -7,17 +7,22 @@ tier_reason: >-
   Fix round (stage 12), high finding #141. The class of fault: a test can be switched off (skipped, focused,
   marked to-do or to fail, or run only under a condition) without any gate failing, so a protection and its one test
   can go together. The e2e lint already refused this in the comparison specs; nothing refused it in the Vitest suites
-  or in the checks of e2e/checks. This pull request makes the lint refuse every such form in every test file (by dot,
-  by bracket, and as an option object). The runtime half (a test skipped while running, a report with no tests, and
+  or in the checks of e2e/checks. This pull request makes the lint refuse each such form it can see in every test file
+  (by dot, by bracket or template key, by destructuring, as an option object, as a Playwright annotation); the
+  reviewer's review 6306014651 found the forms the first commit missed, inverted tests among them. The runtime half (a test skipped while running, a report with no tests, and
   the comparison over zero tests of #149) is a gate change and comes in its own gate pull request. Standard: it holds
   every protection's tests.
 criteria:
   - id: AC1
     text: >-
-      The lint refuses, in a core test, a web test and a check, every way of switching a test off: skip, only, todo,
-      fixme, fail, fails, skipIf and runIf, as a member by dot or by bracket (it.skip, test.describe.skip, ctx.skip(),
-      test.skip(cond)), and as an option ({ skip: true }); an ordinary test passes.
+      The lint refuses, in a core test, a web test and a check, each form of switching a test off or inverting it
+      that a lint can see: skip, only, todo, fixme, fail, fails, skipIf and runIf, as a member by dot, by bracket or
+      by a template key (it.skip, test.describe.skip, ctx.skip(), test.skip(cond), test.fail, it[`fails`]), taken out
+      by destructuring (const { fails } = it), as an option written in the call ({ skip: true }), and as a Playwright
+      annotation's type ({ annotation: { type: 'fail' } }); an ordinary test, and an annotation of another type, pass.
+      An option object built elsewhere and passed by name is beyond the lint; the JUnit check (gate PR #158) refuses
+      what it does at run time.
     tests:
       - kind: unit
-        plan: "packages/core/test/unit/lint-rules.test.ts, 'lint: no test is switched off', 43 cases."
+        plan: "packages/core/test/unit/lint-rules.test.ts, 'lint: no test is switched off', 80 cases."
     evidence: [test]
