@@ -43,7 +43,7 @@ Fixed by the operator and not reopened here:
 - **Stories of the build scope:** epics E-01 (signing in and out, the frame of every page), E-02 (the list, booking, the confirmation mail), E-03 (cancelling), and the parts of E-04 (administration in the database) that the build scope's foundation needs: accounts, seminars, settings and bookings as the administrator keeps them (`requirements/requirements.json`, published as issues #2–#82).
 - **172 classed rows** (`docs/criteria-classes.tsv`): 87 `required` (after the correction in §16, A-note 1), 63 `convention`, 14 `gap`, 8 `leave`. The design is built from the `required` rows; `convention` rows are done the stack's way and held by the new application's own tests; `gap` rows are left as legacy has them (backlog #83–#88, #91); `leave` rows keep legacy's behaviour.
 - **Quality requirements** QR-01…QR-24, of which QR-11…QR-19 are the floor.
-- **The owner's table** (briefing §7) as accepted at the briefing review, with Q-01 answered (inactive accounts refused, QR-24) and Q-10 answered (a session timeout, DR-05). One accepted `required` row is departed from: the waiting-list switch of S-04.03.01/1a is not carried over (regression R-1 in `docs/differences.md`, question #94), pending the owner's answer. The re-classed row S-03.01.03/3b (§16, assumption 1) is added to the owner's table for this gate.
+- **The owner's table** (briefing §7) as accepted at the briefing review, with Q-01 answered (inactive accounts refused, QR-24) and Q-10 answered (a session timeout, DR-05). One accepted `required` row is departed from: the waiting-list switch of S-04.03.01/1a is not carried over (question #94); the owner approved this in the answers round (#163), and it is listed as AC-6 in `docs/differences.md`. The re-classed row S-03.01.03/3b (§16, assumption 1) is added to the owner's table for this gate.
 - **The defects to fix** (briefing §7): B-01, B-02, B-03, B-05, B-06, B-07, B-08, B-09, B-10, B-11, B-12, B-14 and duplicate email addresses (#96); and one found in this stage, legacy's loose password comparison (#97, DR-13), to be agreed by the reviewer as a `legacy-bug`.
 
 ## 3. Decisions
@@ -255,6 +255,8 @@ One small stylesheet of our own (`apps/web/app/styles.css`, imported by the root
 | 10 | Seminars stay listed until the end of their date, also after booking closed. | Q-07 #8 |
 | 11 | The administrator has a shell on the server (for commands and `psql`). Not based on a fact: legacy's README assumes database access on the server ("Seminars are added straight into the database"). | #99 |
 | 12 | QR-11's "account creation, password reset and password change are not built" means on the web; the server commands of DR-11 are not web pages and need no limit on attempts. | #100 |
+
+The owner confirmed assumptions 1, 2, 3, 8, 11 and 12 in the answers round (#163): each item was answered as assumed, or left to its default.
 
 ## 17. Numbered statements
 
