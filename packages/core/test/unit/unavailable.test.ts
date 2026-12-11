@@ -36,7 +36,8 @@ describe('[S18] what is logged of an error', () => {
 
 describe('[S17] a "not available" from another copy of the core is still recognised', () => {
   it('an error carrying the registered mark, of a class this copy never made', () => {
-    class Elsewhere extends Error { readonly [Symbol.for('sem3.error.notAvailable')] = true; }
+    const mark = Symbol.for('sem3.error.notAvailable');
+    class Elsewhere extends Error { readonly [mark] = true; }
     expect(isNotAvailable(new Elsewhere('not available: elsewhere'))).toBe(true);
     expect(isNotAvailable(new Error('not available: elsewhere'))).toBe(false);
   });

@@ -8,17 +8,17 @@ Status column: **planned** = decided in the design, not built yet; **built** = i
 
 | Id | Difference | Item | Status |
 |---|---|---|---|
-| AC-1 | Addresses carry no `.php`; old addresses get the answers of the design's §6.3 (an old cancel link `cancel.php?id=n` gets the not-found message, since a number no longer names a booking). | Brief, "Addresses"; QR-19 | built (W5) |
+| AC-1 | Addresses carry no `.php`; old addresses get the answers of the design's §6.3 (an old cancel link `cancel.php?id=n` gets the not-found message, since a number no longer names a booking). | Brief, "Addresses"; QR-19 | built (PR #116) |
 | AC-2 | A new look: one stylesheet of the new application's own; legacy's look and images are not reused; meanings carried by colour are said in words. | Brief, "Appearance"; QR-18 | built (W5b) |
-| AC-3 | Pages cannot be shown inside another site's frame, and carry a content security policy (a page embedded elsewhere no longer appears). | Brief, floor; QR-15 | built (W5) |
-| AC-4 | A health address (`/healthz`) reports whether the database and the mail relay can be reached. | Brief, floor; QR-16 | built (W5) |
+| AC-3 | Pages cannot be shown inside another site's frame, and carry a content security policy (a page embedded elsewhere no longer appears). | Brief, floor; QR-15 | built (PR #116) |
+| AC-4 | A health address (`/healthz`) reports whether the database and the mail relay can be reached. | Brief, floor; QR-16 | built (PR #116) |
 | AC-5 | Pages meet WCAG 2.1 AA (headings, labels, focus, contrast) and work from the keyboard. | Brief, floor; QR-17 | built (W5b) |
 
 ## legacy-bug (planned; each agreed by the reviewer on its work item before merge)
 
 | Id | Defect (legacy evidence) | The fix | Item | Status |
 |---|---|---|---|---|
-| B-01 | Anyone can cancel anyone's booking by changing the number in the link (cancel.php:4-15). | The link carries a random 256-bit token; a number opens nothing (DR-03, S7). | #13 | planned |
+| B-01 | Anyone can cancel anyone's booking by changing the number in the link (cancel.php:4-15). | The link carries a random 256-bit token; a number opens nothing (DR-03, S7). | #13 | built (PR #114); agreed by the reviewer's approving review of PR #114 |
 | B-02 | A full seminar accepts one more booking (signup.php:34 `>` against index.php:23 `>=`). | Booking is refused when live bookings equal the capacity (S2, S3). | #14 | built (PR #112); agreed by the reviewer's approving review of PR #112 |
 | B-03 | Sign-in redirects to any address (login.php:6, 35). | Only a path on this site (S9). | #15 | built (PR #111); agreed by the reviewer's approving review of PR #111 |
 | B-05 | Passwords stored and compared in plain text (schema.sql:9; login.php:21). | Argon2id hashes (DR-13, S12). | #17 | built (PR #109: hashes stored; PR #111: compared at sign-in); agreed by the reviewer's approving review of PR #111 |
