@@ -18,7 +18,12 @@ criteria:
 - id: AC4
   evidence:
   - test: "apps/web/test/services.test.ts::checks the database and the relay it was configured with: both unreachable, both reported"
-  - test: "apps/web/test/services.test.ts::runs at most 2 at once and lets 20 wait (DR-10); one more is \"not available\" at once"
+  - test: "apps/web/test/services.test.ts::takes 22 checks at once, DR-10's 2 running and 20 waiting, and refuses the next at once as \"not available\""
+  - test: "packages/core/test/unit/lint-rules.test.ts::refuses createHashChecks in the web layer outside the module that makes the services, and allows it there"
+  - test: "packages/core/test/unit/lint-rules.test.ts::refuses createDatabase in the web layer outside the module that makes the services, and allows it there"
+  - test: "packages/core/test/unit/lint-rules.test.ts::refuses createMailer in the web layer outside the module that makes the services, and allows it there"
+  - test: "packages/core/test/unit/lint-rules.test.ts::refuses createHealth in the web layer outside the module that makes the services, and allows it there"
+  - test: "packages/core/test/unit/lint-rules.test.ts::refuses a namespace import of the core in the web layer, which would reach the factories"
   - test: "packages/core/test/unit/lint-rules.test.ts::refuses other figures where the server makes its services, and allows the defaults"
 - id: AC5
   evidence:
@@ -26,7 +31,7 @@ criteria:
   - test: "apps/web/test/same-origin.test.ts::POST /cancel/<token> with no Origin and no Sec-Fetch-Site: 403, and the database is not asked"
 - id: AC6
   evidence:
-  - test: "apps/web/test/logging.test.ts::carries no cancel token, password or dietary needs from the requests it answered"
+  - test: "apps/web/test/logging.test.ts::carries no cancel token, password, session id or dietary needs from the requests it answered"
 - id: AC7
   evidence:
   - test: "apps/web/test/settings-per-request.test.ts::a changed site name shows on the next request, read once for each"
@@ -34,6 +39,8 @@ criteria:
   evidence:
   - test: "e2e/checks/regions.spec.ts::the sign-in page's refusal stands in an alert region that was there, empty, before (scripts off)"
   - test: "e2e/checks/regions.spec.ts::the booking page's outcome stands in a status region that was there, empty, before (scripts off)"
+  - test: "e2e/checks/regions.spec.ts::the sign-in page's refusal stands in an alert region that was there, empty, before (scripts on)"
+  - test: "e2e/checks/regions.spec.ts::the booking page's outcome stands in a status region that was there, empty, before (scripts on)"
 - id: AC9
   evidence:
   - test: "apps/web/test/cancel.test.tsx::[S-03.01.01/1] [S13] asks the core with the token, and shows whose place at which seminar, in the long date form"
