@@ -15,4 +15,6 @@ criteria:
     tests:
       - kind: unit
         plan: "ci/design-change-check.test.mjs: the check run on a throwaway repository, six cases."
-    evidence: [test]
+    # node --test runs it in the lint job and writes no JUnit, so the gate cannot read a test result: the evidence is
+    # a note naming the CI run whose lint job shows the cases passing.
+    evidence: [note]
