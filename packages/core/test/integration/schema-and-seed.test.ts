@@ -70,8 +70,9 @@ describe('the schema of design §5', () => {
 describe('[S5] the settings time zone is a zone name', () => {
   const setZone = (zone: string) => sql`UPDATE settings SET time_zone = ${zone}`.execute(t.db);
 
-  it('refuses an abbreviation, a POSIX offset, an unknown name and the empty string; accepts IANA names', async () => {
-    for (const zone of ['BST', 'CEST', 'UTC+1', '<+01>-1', 'Europe/Atlantis', '']) {
+  it('refuses an abbreviation, a POSIX offset, an unknown name, the empty string, surrounding spaces and the list entries that are not zones; accepts IANA names', async () => {
+    for (const zone of ['BST', 'CEST', 'UTC+1', '<+01>-1', 'Europe/Atlantis', '', ' Europe/London', 'Europe/London ',
+      'Factory', 'localtime', 'posixrules']) {
       await expect(setZone(zone), zone).rejects.toThrow(/check constraint/);
     }
     for (const zone of ['Europe/Paris', 'Etc/GMT-1', 'UTC', 'Europe/London']) await setZone(zone);
@@ -86,22 +87,28 @@ describe('[S5] the settings time zone is a zone name', () => {
       const n = (type: string) => Number(parts.find((p) => p.type === type)!.value);
       return (Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second')) - at.getTime()) / 60_000;
     };
+    // Which candidates the table accepts, asked once (each call reads PostgreSQL's zone list).
+    const { rows: accepted } = await sql<{ name: string }>`
+      SELECT name FROM (SELECT name FROM pg_timezone_names UNION SELECT abbrev FROM pg_timezone_abbrevs) AS candidates (name)
+      WHERE is_time_zone(name)`.execute(t.db);
+    const names = accepted.map((r) => r.name);
     const differ: string[] = [];
     let compared = 0;
     for (const instant of ['2020-01-15T12:00:00Z', '2020-07-15T12:00:00Z']) {
       const { rows } = await sql<{ name: string; minutes: number }>`
         SELECT name, (extract(epoch FROM (${instant}::timestamptz AT TIME ZONE name) - (${instant}::timestamptz AT TIME ZONE 'UTC')) / 60)::int AS minutes
-        FROM (SELECT name FROM pg_timezone_names UNION SELECT abbrev FROM pg_timezone_abbrevs) AS candidates (name)
-        WHERE is_time_zone(name)`.execute(t.db);
+        FROM unnest(${names}::text[]) AS accepted (name)`.execute(t.db);
       for (const { name, minutes } of rows) {
         let node: number;
-        try { node = offsetInNode(name, new Date(instant)); } catch { continue; } // Node does not know it: S17 answers
+        try { node = offsetInNode(name, new Date(instant)); } catch { continue; } // Node does not know it: asserted below
         compared++;
         if (node !== minutes) differ.push(`${name} at ${instant}: PostgreSQL ${minutes} min, Node ${node} min`);
       }
     }
     expect(compared).toBeGreaterThan(400);
     expect(differ).toEqual([]);
+    // And Node knows every name the table accepts: none leaves every page not available.
+    expect(names.filter((n) => { try { offsetInNode(n, new Date()); return false; } catch { return true; } })).toEqual([]);
   });
 
   it('the reference-data script refuses a zone the table would refuse, before inserting', async () => {

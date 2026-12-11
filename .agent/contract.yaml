@@ -17,13 +17,16 @@ rollback: >-
   changed by either direction.
 data_checks: >-
   The check is a function the table's CHECK calls; replacing its body does not re-check existing rows. A stored zone
-  that is no longer accepted stays until it is next changed, and the application still reads it by Node's list
-  (DR-09). Nothing is deployed, and the reference-data script writes only names the new check accepts (Europe/London).
+  that is no longer accepted stays, and the application still reads it by Node's list (DR-09); but while it is
+  stored, every UPDATE of the settings row is refused until the zone is changed to an accepted one in the same
+  statement. Nothing is deployed, and the reference-data script writes only names the new check accepts
+  (Europe/London).
 criteria:
   - id: AC1
     text: >-
       The settings table refuses a time zone that is not a name in PostgreSQL's list of zone names: an abbreviation
-      ('BST', 'CEST'), a POSIX offset string ('UTC+1', '<+01>-1'), an unknown name, and the empty string. It accepts
+      ('BST', 'CEST'), a POSIX offset string ('UTC+1', '<+01>-1'), an unknown name, the empty string, a name with
+      spaces around it, and the list's entries that are not zones ('Factory', 'localtime', 'posixrules'). It accepts
       IANA names ('Europe/London', 'Europe/Paris', 'Etc/GMT-1', 'UTC').
     tests:
       - kind: integration
@@ -32,7 +35,7 @@ criteria:
   - id: AC2
     text: >-
       Every zone name or abbreviation the table accepts and Node knows gives the same UTC offset in Node and in PostgreSQL at the
-      same instant, so an accepted zone is never read as another zone.
+      same instant, so an accepted zone is never read as another zone; and Node knows every name the table accepts.
     tests:
       - kind: integration
         plan: "packages/core/test/integration/schema-and-seed.test.ts: each name of pg_timezone_names and abbreviation of pg_timezone_abbrevs that the table accepts and Node knows, compared at two instants of 2020 (winter and summer), where the two tz data versions agree; the failure lists every name that differs."

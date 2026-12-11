@@ -2,7 +2,7 @@ contract: w7-zone-check
 criteria:
 - id: AC1
   evidence:
-  - test: "packages/core/test/integration/schema-and-seed.test.ts::refuses an abbreviation, a POSIX offset, an unknown name and the empty string; accepts IANA names"
+  - test: "packages/core/test/integration/schema-and-seed.test.ts::refuses an abbreviation, a POSIX offset, an unknown name, the empty string, surrounding spaces and the list entries that are not zones; accepts IANA names"
 - id: AC2
   evidence:
   - test: "packages/core/test/integration/schema-and-seed.test.ts::every zone name or abbreviation the table accepts and Node knows has the same offset in both, winter and summer"
