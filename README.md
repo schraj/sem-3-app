@@ -16,8 +16,8 @@ Members of staff sign in, see the coming seminars, book a place (and receive a c
 You need Node 26 (`.nvmrc`) and Docker.
 
 ```sh
-docker run -d --name sem3-pg -e POSTGRES_HOST_AUTH_METHOD=trust -p 5433:5432 postgres:17
-docker run -d --name sem3-mail -p 1025:1025 -p 8025:8025 axllent/mailpit:v1.27
+docker run -d --name sem3-pg -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:5433:5432 postgres:17
+docker run -d --name sem3-mail -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.27
 npm ci
 export DATABASE_URL=postgres://postgres@localhost:5433/postgres
 npm run db:migrate
@@ -54,6 +54,7 @@ npm run lint && npm run typecheck
 npm run build                                       # the web tests serve the built application: build first
 npm test                                            # unit and integration tests
 npx playwright install chromium                     # once: the browser the E2E tests use
+rm -f /tmp/sem3-app.pid
 DB_SERVER_URL=$TEST_DATABASE_URL APP_PORT=3100 DB_NAME=sem3_e2e APP_PIDFILE=/tmp/sem3-app.pid \
   SMTP_HOST=localhost SMTP_PORT=1025 ci/start-app.sh   # starts the built app on :3100, mail to the catcher
 NEW_BASE_URL=http://localhost:3100 NEW_MAIL_URL=http://localhost:8025 npm run e2e          # the suite on this application
@@ -61,7 +62,7 @@ NEW_BASE_URL=http://localhost:3100 NEW_MAIL_URL=http://localhost:8025 npm run e2
 LEGACY_BASE_URL=http://localhost:8480 LEGACY_MAIL_URL=http://localhost:8481 npm run e2e:legacy   # the suite on legacy, if it runs locally
 ```
 
-`ci/start-app.sh` creates the database `DB_NAME` afresh, migrates and seeds it, and starts the server in the background; it writes the process id to `APP_PIDFILE` and prints where its log is (`/tmp/sem3-app-<port>.log`). The tests read mail from the catcher's web address (`NEW_MAIL_URL`, `LEGACY_MAIL_URL`; the defaults are in `e2e/targets.json`), so the server must send to the same catcher: change `SMTP_PORT` and the mail address together. Every test makes its own data, so the suite can run again on the same database.
+`ci/start-app.sh` creates the database `DB_NAME` afresh, migrates and seeds it, and starts the server in the background; it adds the process id to `APP_PIDFILE` (it appends, hence the `rm -f` before it) and prints where its log is (`/tmp/sem3-app-<port>.log`). It switches the test-only routes on (`TEST_ROUTES=on`), which the E2E tests use to set up their data; `npm run dev` and `npm start` leave them off. The tests read mail from the catcher's web address (`NEW_MAIL_URL`, `LEGACY_MAIL_URL`; the defaults are in `e2e/targets.json`), so the server must send to the same catcher: change `SMTP_PORT` and the mail address together. Every test makes its own data, so the suite can run again on the same database.
 
 ## Stop it
 
