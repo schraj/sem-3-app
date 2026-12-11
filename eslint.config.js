@@ -24,6 +24,20 @@ const hostReads = [
   { selector: "CallExpression[callee.property.name='set'][arguments.0.value='trust proxy'][arguments.1.value!=false]", message: 'S8: the server trusts no proxy header.' },
 ];
 
+// S11: the bound on hash checks is DR-10's, set once in the core; no application code passes other figures.
+const hashBound = [
+  { selector: "CallExpression[callee.name='createHashChecks'][arguments.length>0]", message: "S11: the bound on hash checks is DR-10's; create it with no arguments." },
+];
+
+// S1: a page reaches the database only through a use case of the core, so no route module builds or runs a query on
+// the handle it is given. S8: nor does it take an origin or host from the request's URL (the server has already
+// replaced the client's host, but the rule is that links come from configuration).
+const pageRules = [
+  { selector: "MemberExpression[property.name=/^(origin|host|hostname)$/][object.type='NewExpression'][object.callee.name='URL']", message: 'S8: a page takes the site address from the services it is given, never from the URL of the request.' },
+  { selector: "MemberExpression[property.name=/^(origin|host|hostname)$/][object.name=/^(url|requestUrl)$/]", message: 'S8: a page takes the site address from the services it is given, never from the URL of the request.' },
+  { selector: "CallExpression[callee.property.name=/^(selectFrom|selectNoFrom|insertInto|replaceInto|updateTable|deleteFrom|mergeInto|transaction|connection|executeQuery)$/]", message: 'S1: a route asks a use case of the core; it builds no query.' },
+];
+
 // S16: configuration is read and checked in one place, so no other module can give a setting a default.
 const envReads = [
   { selector: "MemberExpression[object.name='process'][property.name='env']", message: 'S16: read settings through loadServerConfig/loadDatabaseConfig (packages/core/src/config.ts), which allow no unsafe default.' },
@@ -35,6 +49,11 @@ const bookingDeletes = [
   { selector: 'TemplateElement[value.raw=/\\bdelete\\s+from\\s+("?public"?\\.)?"?bookings\\b/i]', message: 'S6: bookings are kept; cancel one by setting cancelled_at, never delete it.' },
 ];
 
+// S11, S17: the web layer makes its database, mail relay, health answer and bound on hash checks in one module
+// (apps/web/server/services.ts), so the server has one of each and its health answer checks the ones it uses.
+const oneServices = { name: '@sem3/core', importNames: ['createDatabase', 'createMailer', 'createHealth', 'createHashChecks'],
+  message: 'S11: the web layer makes its services in apps/web/server/services.ts alone, so there is one of each.' };
+
 // S1: the web layer reaches the core through its entry point only and opens no database or mail itself; the core
 // knows nothing of the web layer or its frameworks.
 const webImports = {
@@ -42,9 +61,17 @@ const webImports = {
     { name: 'kysely', message: 'S1: the web layer reaches the database only through the core.' },
     { name: 'pg', message: 'S1: the web layer reaches the database only through the core.' },
     { name: 'nodemailer', message: 'S1: the web layer sends mail only through the core.' },
+    oneServices,
   ],
   patterns: [
     { group: ['@sem3/core/*', '!@sem3/core/testing', '**/packages/core/**'], message: 'S1: import the core from @sem3/core, its one entry point.' },
+    { group: ['kysely/*'], message: 'S1: the web layer reaches the database only through the core.' },
+  ],
+};
+const pageImports = {
+  paths: webImports.paths,
+  patterns: [
+    { group: ['@sem3/core/*', '**/packages/core/**'], message: 'S1: a page imports the core from @sem3/core, its one entry point; set-up functions are for the test-only routes.' },
     { group: ['kysely/*'], message: 'S1: the web layer reaches the database only through the core.' },
   ],
 };
@@ -67,14 +94,19 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
-  { files: app, rules: { 'no-restricted-syntax': ['error', ...clockReads, ...hostReads, ...envReads, ...bookingDeletes] } },
+  { files: app, rules: { 'no-restricted-syntax': ['error', ...clockReads, ...hostReads, ...envReads, ...bookingDeletes, ...hashBound] } },
   // The modules whose job is the thing the rule keeps elsewhere.
-  { files: ['packages/core/src/clock.ts'], rules: { 'no-restricted-syntax': ['error', ...hostReads, ...envReads, ...bookingDeletes] } },
+  { files: ['packages/core/src/clock.ts'], rules: { 'no-restricted-syntax': ['error', ...hostReads, ...envReads, ...bookingDeletes, ...hashBound] } },
   // site-request.ts replaces the client's host; same-origin.ts compares the client's Origin with the site's (S13) and
   // builds nothing from it.
-  { files: ['apps/web/server/site-request.ts', 'apps/web/server/same-origin.ts'], rules: { 'no-restricted-syntax': ['error', ...clockReads, ...envReads, ...bookingDeletes] } },
+  { files: ['apps/web/server/site-request.ts', 'apps/web/server/same-origin.ts'], rules: { 'no-restricted-syntax': ['error', ...clockReads, ...envReads, ...bookingDeletes, ...hashBound] } },
   { files: ['packages/core/src/config.ts', 'packages/core/src/testing.ts', 'packages/core/src/cli/db-types.ts', 'apps/web/server/main.ts'],
-    rules: { 'no-restricted-syntax': ['error', ...clockReads, ...hostReads, ...bookingDeletes] } },
+    rules: { 'no-restricted-syntax': ['error', ...clockReads, ...hostReads, ...bookingDeletes, ...hashBound] } },
+  { files: ['apps/web/app/**/*.{ts,tsx}'], rules: { 'no-restricted-syntax': ['error', ...clockReads, ...hostReads, ...envReads, ...bookingDeletes, ...pageRules, ...hashBound] } },
   { files: ['apps/web/app/**/*.{ts,tsx}', 'apps/web/server/**/*.ts'], rules: { 'no-restricted-imports': ['error', webImports] } },
+  // The one module that makes the services.
+  { files: ['apps/web/server/services.ts'], rules: { 'no-restricted-imports': ['error', { ...webImports, paths: webImports.paths.filter((p) => p !== oneServices) }] } },
+  // The test-only routes alone may use the core's set-up functions (S16); no page may.
+  { files: ['apps/web/app/**/*.{ts,tsx}'], rules: { 'no-restricted-imports': ['error', pageImports] } },
   { files: ['packages/core/src/**/*.ts'], rules: { 'no-restricted-imports': ['error', coreImports] } },
 );

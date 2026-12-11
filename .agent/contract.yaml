@@ -1,97 +1,90 @@
-item: fix-core-bites
+item: fix-web-bites
 stories: []
-design: [S2, S4, S6, S7, S12, S13, S16, S18, S19, S21, S25]
-title: "Part review fixes in the core: one rule for 'full', and tests that fail when S4, S7, S12, S16, S18, S19 or S21 is broken"
+design: [S1, S4, S5, S8, S11, S13, S17, S18, S22, S24, S25]
+title: "Part review fixes in the web layer: checks that fail when S1, S4, S5, S8, S11, S13, S17, S18, S22 or S24 is broken"
 tier: standard
 tier_reason: >-
-  Stage 9 (part review) found rules of the design that hold in the core but that no test fails on when broken
-  (the bite check), one rule decided in two places (the audit), and a command that logs an error's message. The
-  change touches packages/core: the booking use case calls the one "full" rule, the command runner logs by name
-  and code; everything else is tests and two lint selectors. Standard, not light, because booking (S2) and
-  logging (S18) are commitments. Findings: audit R1 1 and 5; bite checks R3a 2 (lint part), 4, 7, 8 and the S2
-  note; R3b 1, 3, 4, 7 and 10 (the core parts); R4 QR-04 and the core tags (QR-03, QR-07, QR-12, QR-20). Ledger sem3-c2n; also closes the clock part of sem3-db0.
+  Stage 9 (part review): the bite checks found rules of the web layer that hold in the code but that no test or lint
+  fails on when broken. The change is tests, lint selectors with their fixtures, and one refactor that moves no
+  behaviour: the server's services and health answer are made by one function (apps/web/server/services.ts), which
+  main.ts calls and a test can call, so the bound on hash checks and the health check the server really uses are
+  tested. Standard tier because S1, S8, S11, S13, S17, S18 and S24 are commitments. Findings: bite checks R3a 1, 2, 3,
+  5 and 6; R3b 2, 5, 6, 8, 9 and the web part of 7; R4 QR-21, QR-08, QR-16 and the web tags (QR-09, QR-15, QR-19);
+  audit R1 info 9 (the set-up functions allowed to pages). Ledger sem3-2at.
 criteria:
   - id: AC1
     text: >-
-      [S2] A booking is refused as full by the same rule the list uses for "full"; changing that one rule changes
-      what booking refuses.
+      [S1] Lint refuses, in a page, a query built on the database handle (selectFrom, insertInto, updateTable,
+      deleteFrom, transaction and the like) and an import of the core's set-up functions, which only the test-only
+      routes may import.
     tests:
-      - kind: integration
-        plan: "packages/core/test/integration/book.test.ts (full at the capacity and beyond), which fails when rules/places.ts changes."
+      - kind: unit
+        plan: "packages/core/test/unit/lint-rules.test.ts, new fixtures."
     evidence: [test]
   - id: AC2
     text: >-
-      [S4] Lint refuses a database clock read written as a query-builder function (eb.fn('now')) or as raw SQL
-      (sql.raw('… now() …')), as it already refuses one in an SQL template.
+      [S4] [S5] [S22] The list and booking routes use the request's instant and the zone of the request's settings:
+      their tests use a zone that is neither the server's nor the seed's, and a clock that fails if a route reads it.
     tests:
       - kind: unit
-        plan: "packages/core/test/unit/lint-rules.test.ts, two new fixtures."
+        plan: "apps/web/test/list.test.tsx and booking.test.tsx."
     evidence: [test]
   - id: AC3
     text: >-
-      [S7] A cancel token is the base64url form of 32 bytes taken from the cryptographic random source, and of
-      nothing else.
+      [S8] A booking's mail link is the configured site address even when the request's own address, its Host or its
+      forwarded headers name another host; lint refuses an origin or host read from the request's URL in a page.
     tests:
       - kind: unit
-        plan: "packages/core/test/unit/cancel-token.test.ts, with the random source watched."
+        plan: "apps/web/test/booking.test.tsx (a request addressed elsewhere); lint fixtures."
+      - kind: e2e
+        plan: "e2e/checks/booking.spec.ts: a real booking sent with a forged Host and forwarded host, the mail read."
     evidence: [test]
   - id: AC4
     text: >-
-      [S12] A hash made by a reference Argon2id implementation with DR-13's parameters verifies, so the parameters
-      used are those the stored form names; a stored form with other parameters is refused without any hash being
-      computed.
+      [S11] [S17] [QR-16] The server's services are made by one function: the bound on hash checks it gets has DR-10's
+      figures (22 checks taken, the next refused at once), and its health answer checks the configured database and
+      relay. Lint refuses other figures for the bound in application code.
     tests:
       - kind: unit
-        plan: "packages/core/test/unit/password.test.ts: a known answer from libargon2; the computation watched."
+        plan: "apps/web/test/services.test.ts; lint fixture."
     evidence: [test]
   - id: AC5
     text: >-
-      [S16] With no mail credentials and no mail level set, the server refuses to start; no weaker level is taken
-      in their place.
+      [S13] [QR-21] A POST to a booking page, a cancel link, sign-in or sign-out, with no Origin and no Sec-Fetch-Site,
+      with another Origin, or marked cross-site, is refused with 403 before the database is asked anything.
     tests:
-      - kind: unit
-        plan: "packages/core/test/unit/config.test.ts."
+      - kind: integration
+        plan: "apps/web/test/same-origin.test.ts, on the served application."
     evidence: [test]
   - id: AC6
     text: >-
-      [S18] A command that fails unexpectedly logs the error's name and code, never its message, and exits 2; a
-      refusal still prints its own reason and exits 1.
+      [S18] Nothing the server writes, on any console method or straight to its output, carries a cancel token (a
+      cancel link's path included), a typed password or dietary needs from the requests it answered.
     tests:
-      - kind: unit
-        plan: "packages/core/test/unit/run-command.test.ts (new)."
+      - kind: integration
+        plan: "apps/web/test/logging.test.ts, on the served application."
     evidence: [test]
   - id: AC7
     text: >-
-      [S19] [QR-14] The reference-data command itself (npm run db:seed) creates the one settings row and no account,
-      seminar, booking or session.
+      [S22] A changed setting shows on the next request, the settings being read once for each request.
     tests:
       - kind: integration
-        plan: "packages/core/test/integration/schema-and-seed.test.ts, running the command on a database of its own."
+        plan: "apps/web/test/settings-per-request.test.ts, on the served application."
     evidence: [test]
   - id: AC8
     text: >-
-      [S21] Making an account and signing in both use the one normal form of an address: only ASCII letters are
-      lowered and only legacy's white space trimmed, so a non-ASCII capital stays as typed and a no-break space is
-      not trimmed.
+      [S24] The sign-in page's alert region and the booking page's status region are on the page, empty, before the
+      action changes them, with scripts on and off.
     tests:
-      - kind: integration
-        plan: "packages/core/test/integration/accounts.test.ts and sign-in.test.ts."
+      - kind: e2e
+        plan: "e2e/checks/regions.spec.ts (the new application only)."
     evidence: [test]
   - id: AC9
     text: >-
-      [S13] [S25] The tests that already hold these rules carry their ids: opening a cancel page changes nothing
-      (S13); a session ends once its account is inactive (S25); and, for the quality requirements, the closing time
-      (QR-03), the dietary needs stored (QR-07), the default mail level (QR-12) and a changed password stored as a
-      hash (QR-20).
+      The tests that already hold these rules carry their ids: opening a cancel link cancels nothing (S13); the
+      not-available page logs no path or typed value (S18); the accessibility scan (S24); a database stopped
+      mid-request (QR-09); the headers on every response (QR-15); no route ends in .php (QR-19).
     tests:
-      - kind: integration
-        plan: "packages/core/test: cancel, sessions, closing, book, config and accounts tests, retitled."
-    evidence: [test]
-  - id: AC10
-    text: >-
-      [S6] [QR-04] Cancelling sets only the cancellation time: the name and dietary needs stored with the booking are
-      kept.
-    tests:
-      - kind: integration
-        plan: "packages/core/test/integration/cancel.test.ts, with a booking that has dietary needs."
+      - kind: unit
+        plan: "apps/web/test cancel, failure, security-headers and old-addresses tests; e2e/checks/accessibility.spec.ts, retitled."
     evidence: [test]

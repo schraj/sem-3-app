@@ -47,3 +47,19 @@ test('[S2] [S25] a removed seminar cannot be opened or booked: both go to the li
   expect((await driver.book('')).where).toBe('list');
   expect((await driver.openBookingPage(s)).where).toBe('list');
 });
+
+test('[S8] [QR-08] [QR-13] a booking sent with a forged Host and forwarded host still mails a link to the configured site', async ({ page, driver, baseURL }) => {
+  const s = await driver.givenSeminar({ title: uniq('Forged host'), date: day(10), start: '10:00', room: 'R' });
+  const p = await driver.loginAs('member of staff');
+  await driver.openBookingPage(s);
+  // The form's own post, as a client that lies about the host would send it: the session's cookie, this site's Origin.
+  const site = new URL(baseURL!).origin;
+  const res = await page.request.post(page.url(), {
+    form: { dietary: '' }, maxRedirects: 0,
+    headers: { Host: 'evil.example', 'X-Forwarded-Host': 'evil.example', 'X-Forwarded-Proto': 'https', Forwarded: 'host=evil.example', Origin: site },
+  });
+  expect(res.status()).toBe(200);
+  const [mail] = await driver.mailsTo(p.email, 1);
+  expect(mail!.link).toMatch(new RegExp(`^${site.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/cancel/[A-Za-z0-9_-]{43}$`));
+  expect(mail!.lines.join('\n')).not.toContain('evil.example');
+});

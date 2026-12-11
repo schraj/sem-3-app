@@ -22,7 +22,7 @@ describe('[S17] [QR-09] [S-01.03.02] a database that cannot be reached answers 5
   beforeAll(async () => { app = await serve({ db }); });
   afterAll(async () => { await app.close(); await db.destroy(); });
 
-  it('a page', async () => {
+  it('[S18] a page', async () => {
     const res = await fetch(app.url('/seminars/4242?sem-3-value=secret-in-query'));
     expect(res.status).toBe(503);
     const html = await res.text();
@@ -38,7 +38,7 @@ describe('[S17] [QR-09] [S-01.03.02] a database that cannot be reached answers 5
     expect(res.status).toBe(503);
   });
 
-  it('a sign-in, whose typed values are not logged', async () => {
+  it('[S18] a sign-in, whose typed values are not logged', async () => {
     const res = await fetch(app.url('/sign-in'), formPost({ email: 'sem-3-who@example.org', password: 'sem-3-typed', next: '' }));
     expect(res.status).toBe(503);
     expect(await res.text()).toContain(NOT_AVAILABLE);
@@ -82,7 +82,7 @@ describe('[S17] a page whose own data cannot be read answers 503, without what t
   beforeAll(async () => { app = await serve({ db }); });
   afterAll(() => app.close());
 
-  it('the list', async () => {
+  it('[QR-09] the list', async () => {
     const res = await fetch(app.url('/'));
     expect(res.status).toBe(503);
     const html = shown(await res.text());
