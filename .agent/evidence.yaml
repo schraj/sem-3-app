@@ -1,5 +1,36 @@
-contract: fix-test-db-teardown
+contract: w6-admin-commands
 criteria:
 - id: AC1
   evidence:
-  - test: "packages/core/test/integration/test-database.test.ts::a connection still closing when the drop starts is not terminated"
+  - test: "packages/core/test/integration/accounts.test.ts::replaces only the hash, found by the address in its normal form"
+  - test: "packages/core/test/integration/accounts.test.ts::leaves a lockout in place, and signed-in sessions"
+  - test: "packages/core/test/integration/accounts.test.ts::refuses an address with no account, or no password, and changes nothing"
+  - test: "packages/core/test/integration/accounts.test.ts::set-password reads the password from standard input and prints nothing of it"
+  - test: "packages/core/test/integration/accounts.test.ts::set-password takes no password from the command line, and refuses an unknown address with status 1"
+  - test: "packages/core/test/integration/accounts.test.ts::an unknown command or a missing address prints the usage and exits 1"
+- id: AC2
+  evidence:
+  - test: "packages/core/test/integration/accounts.test.ts::sets the count to zero, so the right password signs in at once; nothing else changes"
+  - test: "packages/core/test/integration/accounts.test.ts::leaves an inactive account inactive: it is still refused"
+  - test: "packages/core/test/integration/accounts.test.ts::unlock ends a lockout; an unknown address is refused with status 1"
+  - test: "packages/core/test/integration/accounts.test.ts::refuses an address with no account"
+- id: AC3
+  evidence:
+  - test: "packages/core/test/integration/administration.test.ts::every block has a check, and every check a block"
+  - test: "packages/core/test/integration/administration.test.ts::session-zone"
+  - test: "packages/core/test/integration/administration.test.ts::find-account"
+  - test: "packages/core/test/integration/administration.test.ts::end-lockout"
+  - test: "packages/core/test/integration/administration.test.ts::mark-inactive"
+  - test: "packages/core/test/integration/administration.test.ts::mark-active"
+  - test: "packages/core/test/integration/administration.test.ts::list-seminars"
+  - test: "packages/core/test/integration/administration.test.ts::add-seminar"
+  - test: "packages/core/test/integration/administration.test.ts::add-seminar-with-capacity"
+  - test: "packages/core/test/integration/administration.test.ts::change-seminar"
+  - test: "packages/core/test/integration/administration.test.ts::read-bookings"
+  - test: "packages/core/test/integration/administration.test.ts::count-places"
+  - test: "packages/core/test/integration/administration.test.ts::cancel-booking"
+  - test: "packages/core/test/integration/administration.test.ts::delete-seminar-refused"
+  - test: "packages/core/test/integration/administration.test.ts::remove-seminar"
+  - test: "packages/core/test/integration/administration.test.ts::delete-account-refused"
+  - test: "packages/core/test/integration/administration.test.ts::show-settings"
+  - test: "packages/core/test/integration/administration.test.ts::change-setting"

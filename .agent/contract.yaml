@@ -1,19 +1,52 @@
-item: fix-test-db-teardown
-stories: []
-design: []
-title: "Tests: the test database is dropped only once its connections have closed"
-tier: light
+item: w6-admin-commands
+stories: [S-04.01.01, S-04.01.02, S-04.02.01, S-04.02.02, S-04.03.01, S-04.04.01]
+design: [S1, S6, S12, S16, S18, S19]
+title: "The administrator's tools: account:set-password, account:unlock, and the tested SQL of docs/administration.md"
+tier: full
+design_approval: "#101"
 tier_reason: >-
-  Test support only (packages/core/src/testing.ts, used by tests and test-only routes; the drop is used by tests
-  alone). The pool resolves its end before its connections finish closing, and the forced drop terminated them
-  mid-close: an unhandled 57P01 failed the backend job of PR #115 (run of 67164bf) in book.test.ts. No application
-  behaviour changes.
+  What is stored for an account: a new password hash, and the count of wrong passwords that decides a lockout
+  (DR-11, a commitment). It adds two server commands beside account:create, each calling one use case of the core,
+  and docs/administration.md: the SQL the administrator types for seminars, settings, marking an account inactive and
+  reading bookings, each statement run by an integration test against the schema. No migration. Full tier, signed off
+  by the operator's approval of the design (PR #101).
+rollback: >-
+  Revert the squashed commit. The administrator sets a new password with account:create on a new address, or waits
+  for a lockout to end (or types the documented UPDATE); nothing stored is changed by the revert.
+data_checks: >-
+  None beyond the tests: no migration. The integration tests check that set-password changes only the hash and
+  unlock only the count, on the one account named.
 criteria:
   - id: AC1
     text: >-
-      A test database is dropped after the server shows no connection to it (waiting at most 5 seconds; only a
-      connection a test left open is forced), so dropping it raises no error.
+      `npm run admin -- account:set-password --email <address>` replaces the account's password with the one typed
+      twice at a hidden prompt, or read from standard input with --password-stdin, stored only as its hash; the
+      address is matched in its normal form; nothing else of the account changes (a lockout stays until it ends or is
+      unlocked; signed-in sessions stay). An unknown address is refused with exit status 1 and changes nothing; no
+      password is taken from the command line or printed.
     tests:
       - kind: integration
-        plan: "packages/core/test/integration/test-database.test.ts (a client still closing 300 ms after the drop starts is not terminated: no error reaches it)."
+        plan: "packages/core/test/integration/accounts.test.ts (the use case: only the hash changes, the normal form, an unknown address; the command: standard input, no --password, exit statuses, nothing printed)."
     evidence: [test]
+  - id: AC2
+    text: >-
+      `npm run admin -- account:unlock --email <address>` sets the account's count of wrong passwords to zero, so the
+      next right password signs in at once; nothing else changes; an unknown address is refused with exit status 1.
+    tests:
+      - kind: integration
+        plan: "accounts.test.ts (a locked account signs in right after the unlock; only the count changes; an unknown address; the command)."
+    evidence: [test]
+  - id: AC3
+    text: >-
+      docs/administration.md gives, for each job the administrator does in the database (add, change and remove a
+      seminar; change a setting; mark an account inactive and active again; end a lockout; read a seminar's bookings,
+      cancelled ones included), the SQL to type, and the commands for accounts. Every SQL statement in it is run by a
+      test against the current schema and its effect checked: a seminar added without a capacity has 20; a removed
+      seminar leaves the list and keeps its bookings; deleting a seminar or an account that has bookings is refused;
+      an unknown time zone or an empty site name is refused.
+    tests:
+      - kind: integration
+        plan: "packages/core/test/integration/administration.test.ts (each SQL block of docs/administration.md, by its marker; a block without a known marker, or a marker without a block, fails)."
+    evidence: [test]
+out_of_scope:
+  - Administration pages (gap items #84, #86, #88).
