@@ -1,40 +1,39 @@
-item: fix-e2e-bites
-stories: [S-02.02.02, S-03.01.03, S-02.01.01, S-02.02.01]
-design: [S15]
-title: "Part review fixes in the comparison suite: an absence of mail is read after the whole wait; the shown date's weekday is checked"
+item: economy
+stories: []
+design: [S7, S10, S17]
+title: "Part review, economy: one helper each for secrets, deadlines, a seminar id's form and the not-available wording; unused exports and isbot dropped"
 tier: standard
 tier_reason: >-
-  Stage 9 (part review), bite check R5. Two comparison tests whose point is that no (further) mail is sent read the
-  mailbox at once, so a mail sent after the page answered escaped them (S15 ★, mail only after a stored booking); and
-  the drivers' date reader threw the weekday away, so a list showing a wrong date passed. The change touches only
-  e2e/drivers (two new readers for an absence, on both drivers; the date reader) and two spec lines, plus a unit test
-  of the date reader run with the lint. Standard because the specs hold required criteria and S15 is a commitment.
-  R5 findings 1-3; finding 4 is held by e2e/checks/session.spec.ts and finding 5 by the core's cancel test (S20).
-  Also the economy review's finding 9: two driver readers no spec asserts (the empty list's message, the dietary
-  field's value) are removed, so a driver reads only what a spec checks. Ledger sem3-y1r and part of sem3-59w.
+  Stage 9 (part review), the economy and fidelity review (R2): the same problem solved in more than one way, and code
+  nothing uses. One core helper makes, hashes and checks the form of a cancel token (S7) and a session id (S10); one
+  helper puts DR-07's overall deadline on the health check, the relay check and sending; one rule gives a seminar id's
+  form to the booking page, the old addresses and the test-only routes; the "not available" sentence (S17) is written
+  once. Unused exports of the core's entry point go, the server entry renders the whole page for every client and so
+  needs no isbot, and the test-only routes leave the size of a body to the server's one limit. Standard: S7, S10 and
+  S17 are commitments. Findings R2 2, 3, 4, 6, 7, 8 and the second half of 9; finding 1 is answered without a change
+  (nodemailer ships its types), finding 5 is justified. Ledger sem3-59w.
 criteria:
   - id: AC1
     text: >-
-      [S15] A booking refused because booking has closed sends no mail, read after the whole window the mail reader
-      waits, so a mail sent after the page answered is seen; on both applications.
+      [S7] [S10] A cancel token and a session id are each 32 bytes from the cryptographic source in base64url; only
+      their SHA-256 hash is stored, and a value of any other form is not looked up; one helper does all three.
     tests:
-      - kind: e2e
-        plan: "e2e/specs/F-02.02-booking.spec.ts S-02.02.02/3, with the driver's new reader for an absence."
+      - kind: unit
+        plan: "packages/core/test/unit/secret.test.ts; the sessions and cancel integration tests use it."
     evidence: [test]
   - id: AC2
     text: >-
-      [S15] Confirming a cancel a second time sends no further mail, read after the whole window; on both applications.
+      [DR-07] The health check, the relay check and sending each end at their overall deadline through one helper,
+      which gives the late value at the deadline and no sooner, passes a failure on, and leaves no timer behind.
     tests:
-      - kind: e2e
-        plan: "e2e/specs/F-03.01-cancel.spec.ts S-03.01.03/2, with the reader for an absence."
+      - kind: unit
+        plan: "packages/core/test/unit/deadline.test.ts; the health and mail transport integration tests."
     evidence: [test]
   - id: AC3
     text: >-
-      The drivers read a shown date only when its weekday is that date's; a wrong weekday is unreadable, so the list
-      and booking specs that compare dates fail on it.
+      A seminar id is digits without a leading zero within a bigint, by one rule for the booking page, the old
+      addresses and the test-only routes; /signup.php?id=0 and ?id=012 go to the list.
     tests:
       - kind: unit
-        plan: "e2e/drivers/shown-date.test.ts (node:test, run by npm run lint); the list spec on the new application with the weekday broken."
-      - kind: e2e
-        plan: "e2e/specs/F-02.01-seminar-list.spec.ts S-02.01.01/4a reads every date through the checked reader."
+        plan: "packages/core/test/unit/seminar-id.test.ts; apps/web/test/old-addresses.test.ts."
     evidence: [test]

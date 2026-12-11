@@ -1,13 +1,22 @@
-contract: fix-e2e-bites
+contract: economy
 criteria:
 - id: AC1
   evidence:
-  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.02/3] [S15] a booking sent after the closing time is not made, and the page shows the closed message"
+  - test: "packages/core/test/unit/secret.test.ts::is 32 random bytes in base64url, and only its SHA-256 hash is kept"
+  - test: "packages/core/test/unit/secret.test.ts::is made from 32 bytes of the cryptographic random source, and nothing else"
+  - test: "packages/core/test/unit/secret.test.ts::a value of any other form is not a token"
+  - test: "packages/core/test/integration/sessions.test.ts::a new session has a random 256-bit id of which only the hash is stored, with the account"
+  - test: "packages/core/test/integration/sessions.test.ts::ends at sign-out; an id of another form names nothing"
 - id: AC2
   evidence:
-  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.03/2] [S15] confirming a second time gives the same message and changes nothing"
+  - test: "packages/core/test/unit/deadline.test.ts::gives the outcome of work that settles in time, and leaves no timer behind"
+  - test: "packages/core/test/unit/deadline.test.ts::gives the late value when the work has not settled by the deadline, and no sooner"
+  - test: "packages/core/test/unit/deadline.test.ts::passes on a failure within the deadline"
+  - test: "packages/core/test/integration/health.test.ts::bounds each check: a relay that never answers is unhealthy within the bound"
+  - test: "packages/core/test/integration/mail-transport.test.ts::a relay that never answers gives \"failed\" at the deadline"
 - id: AC3
   evidence:
-  - test: "e2e/specs/F-02.01-seminar-list.spec.ts::[S-02.01.01/4a] each seminar shows its date, start time, title, room and places, and leads to its booking page"
-  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.01/2a] the booking page shows the title, date, start time, room and description"
-  - note: "e2e/drivers/shown-date.test.ts (node:test, run by npm run lint) checks the reader itself; with shortDate showing the next weekday, S-02.01.01/2 and /4a failed on the new application."
+  - test: "packages/core/test/unit/seminar-id.test.ts::is digits without a leading zero, within a bigint"
+  - test: "packages/core/test/unit/seminar-id.test.ts::names no seminar in any other form"
+  - test: "apps/web/test/old-addresses.test.ts::/signup.php?id=0 answers 301"
+  - test: "apps/web/test/old-addresses.test.ts::/signup.php?id=012 answers 301"

@@ -2,13 +2,13 @@ import { PassThrough } from 'node:stream';
 import type { EntryContext, HandleDataRequestFunction, HandleErrorFunction, RouterContextProvider } from 'react-router';
 import { ServerRouter } from 'react-router';
 import { createReadableStreamFromReadable } from '@react-router/node';
-import { isbot } from 'isbot';
-import type { RenderToPipeableStreamOptions } from 'react-dom/server';
 import { renderToPipeableStream } from 'react-dom/server';
 import { errorSummary, isNotAvailable } from '@sem3/core';
 import { failureContext, nonceContext } from './context.ts';
 
-// React Router's server entry, as its default for Node, with two additions:
+// React Router's server entry, as its default for Node, with one simplification and two additions. No route defers
+// data, so the whole page is rendered before the answer starts, for every client (the default waits so for robots
+// only, which needs the isbot package to tell them apart). The additions:
 // - the content security policy's nonce on every script the page renders (S14): React Router gives the router's nonce
 //   to the scripts it renders (Scripts, ScrollRestoration), and React to its own;
 // - the one point where a failure becomes the answer (S17). An error that means "not available" (the database
@@ -47,16 +47,13 @@ export default function handleRequest(
 
   return new Promise<Response>((resolve, reject) => {
     let shellRendered = false;
-    const userAgent = request.headers.get('user-agent');
-    const readyOption: keyof RenderToPipeableStreamOptions =
-      (userAgent && isbot(userAgent)) || routerContext.isSpaMode ? 'onAllReady' : 'onShellReady';
     let timeoutId: ReturnType<typeof setTimeout> | undefined = setTimeout(() => abort(), streamTimeout + 1000);
 
     const { pipe, abort } = renderToPipeableStream(
       <ServerRouter context={routerContext} url={request.url} nonce={nonce} />,
       {
         nonce,
-        [readyOption]() {
+        onAllReady() {
           shellRendered = true;
           const body = new PassThrough({
             final(callback) { clearTimeout(timeoutId); timeoutId = undefined; callback(); },

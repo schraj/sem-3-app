@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { sql } from 'kysely';
 import { NotAvailableError } from '../../src/errors.ts';
 import type { Mailer, OutgoingMail } from '../../src/mail/transport.ts';
-import { cancelTokenHash } from '../../src/rules/cancel-token.ts';
+import { secretHash } from '../../src/rules/secret.ts';
 import { book, openSeminar } from '../../src/use-cases/booking.ts';
 import { createAccount, createBookings, createSeminar, createTestDatabase, SAMPLE_SETTINGS, type TestDatabase } from '../../src/testing.ts';
 
@@ -45,7 +45,7 @@ describe('[S3] [S-02.02.03/1] [S-02.02.03/4] [S15] a booking', () => {
     expect(m.subject).toBe('Your place at: sem-3-it Writing');
     expect(m.text).not.toContain('no nuts');
     const token = /\/cancel\/([A-Za-z0-9_-]{43})\n/.exec(m.text)![1]!;
-    expect(row!.cancel_token_hash.equals(cancelTokenHash(token))).toBe(true);
+    expect(row!.cancel_token_hash.equals(secretHash(token))).toBe(true);
     expect(JSON.stringify(row)).not.toContain(token);
   });
 
@@ -185,7 +185,7 @@ describe('[S3] [QR-05] [B-10] bookings at the same moment', () => {
     const holder = t.db.transaction().execute(async (tx) => {
       await tx.selectFrom('seminars').select('id').where('id', '=', s).forUpdate().execute();
       await tx.insertInto('bookings').values({ seminar_id: s, account_id: a.id, name: 'A', dietary: '',
-        cancel_token_hash: cancelTokenHash(randomBytes(32).toString('base64url')), created_at: NOW.toString() }).execute();
+        cancel_token_hash: secretHash(randomBytes(32).toString('base64url')), created_at: NOW.toString() }).execute();
       await held;
     });
     await new Promise((r) => setTimeout(r, 100));
@@ -220,7 +220,7 @@ describe('[S3] [QR-05] [B-10] bookings at the same moment', () => {
     const s = await seminar();
     const p = await person();
     const row = () => ({ seminar_id: s, account_id: p.id, name: 'X', dietary: '',
-      cancel_token_hash: cancelTokenHash(randomBytes(32).toString('base64url')), created_at: NOW.toString() });
+      cancel_token_hash: secretHash(randomBytes(32).toString('base64url')), created_at: NOW.toString() });
     await t.db.insertInto('bookings').values(row()).execute();
     await expect(t.db.insertInto('bookings').values(row()).execute()).rejects.toMatchObject({ code: '23505' });
     await expect(sql`INSERT INTO bookings (seminar_id, account_id, name, dietary, cancel_token_hash, created_at)
