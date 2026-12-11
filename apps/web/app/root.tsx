@@ -101,9 +101,11 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const root = useRouteLoaderData<typeof loader>('root');
   if (notFound(error)) {
     return (
       <main>
+        <title>{pageTitle('Page not found', root)}</title>
         <h1>Page not found</h1>
         <p>There is no page at this address.</p>
         <p><Link to="/">Back to the list</Link></p>
