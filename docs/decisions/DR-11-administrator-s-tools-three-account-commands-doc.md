@@ -152,7 +152,7 @@ Run as `npm run admin -w backend -- account:create --email kim.lee@example.org -
 
 **How the password reaches the command without being seen.** Never as an argument (visible in `ps` and shell history) and never as an environment variable (visible to the same user in `/proc/<pid>/environ` and usually typed inline, hence in history). Two ways only:
 1. **Interactive (default):** when stdin is a terminal, the command prompts "New password:" and "Again:" with echo off (node:readline with a muted output stream and `setRawMode`; about 30 lines, or `@inquirer/password` 6.0.0 if the design prefers a library), and refuses if the two differ or the password is empty.
-2. **`--password-stdin`:** reads standard input (as built: all of it, less one final line ending; see Appendix C), for scripts (the walkthrough-data script of the briefing, integration tests), e.g. `… --password-stdin < pw.txt` or piped from a password manager. The document warns that `echo secret | …` puts the secret in history and shows `read -rs PW; printf '%s\n' "$PW" | …` instead. With `--password-stdin` and a terminal on stdin, it refuses rather than read a visible line.
+2. **`--password-stdin`:** reads the first line of standard input, for scripts (the walkthrough-data script of the briefing, integration tests), e.g. `… --password-stdin < pw.txt` or piped from a password manager. The document warns that `echo secret | …` puts the secret in history and shows `read -rs PW; printf '%s\n' "$PW" | …` instead. With `--password-stdin` and a terminal on stdin, it refuses rather than read a visible line.
 
 **What the schema must carry, because SQL bypasses the domain code** (this alternative depends on it; the data-model decision owns the details):
 - `accounts.email` `UNIQUE` and `CHECK (email = lower(btrim(email)))`, so neither a command nor a hand-written `INSERT` can create a duplicate or an account sign-in can never find (S-04.01.01/2, /3).
@@ -399,10 +399,10 @@ Facts from the requirements that the findings below rely on:
 
 ## Appendix C: notes after approval
 
-- **`--password-stdin` as built** (`packages/core/src/cli/password-input.ts`) reads all of standard input and drops one final line ending, rather than the first line; and it does not refuse a terminal on standard input. The decision says only "read from standard input"; alternative (b) above sketched more. Reading the whole input keeps a password that contains no line ending exactly as given. With a terminal on standard input the typed line is visible, which the guide in `docs/administration.md` avoids by giving the interactive prompt as the way for a person and `--password-stdin` for scripts. Found by the stage 9 economy review (finding 10).
+- **`--password-stdin` as built** (`packages/core/src/cli/password-input.ts`) reads all of standard input and drops one final line ending, where alternative (b) above says "the first line". The decision says only "read from standard input"; reading the whole input keeps a password that holds no line ending exactly as given. As alternative (b) says, it refuses when standard input is a terminal, so a typed password is never shown. Found by the stage 9 economy review (finding 10); the refusal was missing and was restored by the reviewer's class of entry 5 of `docs/design-changes.md`.
 
 ## Change log
 
 - 2026-12-10: proposed.
 - 2026-12-11: status line corrected to approved (PR #101, review 6289480504); entry 3 of `docs/design-changes.md`.
-- 2026-12-11: Appendix A's `--password-stdin` paragraph marked as the alternative's sketch, and Appendix C added with the behaviour as built (stage 9 economy review, finding 10); entry 5 of `docs/design-changes.md`.
+- 2026-12-11: Appendix C added: `--password-stdin` reads all of standard input, not the first line (stage 9 economy review, finding 10); entry 5 of `docs/design-changes.md`.

@@ -385,7 +385,7 @@ Requirement anchors used below:
 
 ## Appendix C: notes after approval
 
-- **"Every writer of bookings takes the seminar lock first"** (the summary's conditions from the attack) means every writer that *creates* a live booking: the conditions answer attack row b2, which is about capacity, and capacity is changed only by a new booking. Cancelling sets `cancelled_at` on one booking, frees a place and cannot overfill a seminar, so it takes no seminar lock (alternative (b), Appendix A: "cancel does not need to"); the administrator's cancel in `docs/administration.md` likewise. S3 states the rule as built. A consequence: a cancel that runs while the administrator removes the seminar does not wait for the removal, so it may still take effect; the booking is kept either way (S6). Found by the stage 9 audit.
+- **"Every writer of bookings takes the seminar lock first"** (the summary's conditions from the attack) means every writer that *creates* a live booking: the conditions answer attack row b2, which is about capacity, and capacity is changed only by a new booking. Cancelling sets `cancelled_at` on one booking, frees a place and cannot overfill a seminar, so it takes no seminar lock (alternative (b), Appendix A: "Cancelling (an `UPDATE … SET cancelled_at`) does not take the seminar lock and does not need to."); the administrator's cancel in `docs/administration.md` likewise. S3 states the rule as built. A consequence: a cancel that runs while the administrator removes the seminar does not wait for the removal, so it may still take effect; the booking is kept either way (S6). Found by the stage 9 audit.
 
 ## Change log
 
