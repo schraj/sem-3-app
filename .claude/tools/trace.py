@@ -21,7 +21,6 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 TEST_GLOBS = ["apps/**/*.test.ts", "apps/**/*.test.tsx", "packages/**/*.test.ts", "e2e/**/*.spec.ts", "e2e/**/*.test.ts", "tools/*.test.ts"]
-TITLE = re.compile(r"""\b(?:it|test|describe)(?:\.\w+)*\(\s*(['"`])(.+?)(?<!\\)\1""")
 STATEMENT = re.compile(r"^\*\*([A-Z]\d+′?)\s*(★)?\s*(.+?)\*\*\s*(.*)$")
 QR_ROW = re.compile(r"^\|\s*(QR-\d+[a-z]?)\s*\|\s*(.+?)\s*\|")
 
@@ -58,6 +57,94 @@ def junit_results(globs):
     return results
 
 
+CALL = re.compile(r"\b(it|test|describe)((?:\.\w+)*)\(")
+
+
+def skip_string(text, i):
+    """Index just past the string literal that starts at text[i] (a quote or backtick)."""
+    q, i = text[i], i + 1
+    while i < len(text):
+        c = text[i]
+        if c == "\\":
+            i += 2
+            continue
+        if q == "`" and text.startswith("${", i):
+            i = match_close(text, i + 1) + 1
+            continue
+        if c == q:
+            return i + 1
+        i += 1
+    return i
+
+
+def match_close(text, i):
+    """Index of the bracket that closes the one at text[i], skipping strings and comments."""
+    pairs = {"(": ")", "{": "}", "[": "]"}
+    stack = [pairs[text[i]]]
+    i += 1
+    while i < len(text) and stack:
+        c = text[i]
+        if c in "'\"`":
+            i = skip_string(text, i)
+            continue
+        if text.startswith("//", i):
+            i = text.find("\n", i)
+            i = len(text) if i < 0 else i
+            continue
+        if text.startswith("/*", i):
+            i = text.find("*/", i)
+            i = len(text) if i < 0 else i + 2
+            continue
+        if c in pairs:
+            stack.append(pairs[c])
+        elif stack and c == stack[-1]:
+            stack.pop()
+            if not stack:
+                return i
+        i += 1
+    return len(text) - 1
+
+
+def read_title(text, i):
+    """The string literal at text[i] (after spaces), or None."""
+    while i < len(text) and text[i].isspace():
+        i += 1
+    if i < len(text) and text[i] in "'\"`":
+        end = skip_string(text, i)
+        return text[i + 1:end - 1]
+    return None
+
+
+def calls(text):
+    """Every test or describe call: (kind, title, start, end of the call, line). `.each(table)(title, …)` is read too."""
+    out = []
+    for m in CALL.finditer(text):
+        kind, chain = m.group(1), m.group(2)
+        if kind == "test" and chain.startswith(".describe"):  # Playwright's test.describe(…)
+            kind = "describe"
+        elif chain and not re.fullmatch(r"(?:\.(?:only|skip|todo|fixme|fails|concurrent|sequential|serial|each|parallel))*", chain):
+            continue  # test.use(…), test.beforeEach(…), expect.poll and the like are not tests
+        if ".each" in chain:  # it.each(rows)('title', fn): the title follows the table
+            close = match_close(text, m.end() - 1)
+            j = close + 1
+            while j < len(text) and text[j].isspace():
+                j += 1
+            if j >= len(text) or text[j] != "(":
+                continue
+            title, open_at = read_title(text, j + 1), j
+        else:
+            title, open_at = read_title(text, m.end()), m.end() - 1
+        if title is None:
+            continue
+        end = match_close(text, open_at)
+        out.append((kind, title, m.start(), end, text.count("\n", 0, m.start()) + 1))
+    return out
+
+
+def tags(title):
+    return set(re.findall(r"\[([A-Z]+-?\d+[a-z]?′?)\]", title))
+
+
 def find_tests(repo, ids):
     """For each id, the tests whose own title or an enclosing describe's title carries `[id]`."""
     hits = {k: [] for k in ids}
@@ -65,24 +152,19 @@ def find_tests(repo, ids):
         for f in sorted(repo.glob(pat)):
             if "node_modules" in f.parts:
                 continue
-            lines = f.read_text(errors="replace").splitlines()
-            stack = []  # (indent, ids of an open describe)
-            for i, line in enumerate(lines, 1):
-                indent = len(line) - len(line.lstrip())
-                while stack and indent <= stack[-1][0] and line.strip().startswith("});"):
-                    stack.pop()
-                for m in TITLE.finditer(line):
-                    title = m.group(2)
-                    own = set(re.findall(r"\[([A-Z]+-?\d+[a-z]?′?)\]", title))
-                    if re.search(r"\bdescribe(?:\.\w+)*\(", line[: m.start() + 12]):
-                        stack.append((indent, own))
-                        continue
-                    inherited = set().union(*[s for _, s in stack]) if stack else set()
-                    for tag in sorted(own | inherited):
-                        # a split part (QR-02b) holds its row (QR-02) when the part has no row of its own
-                        sid = tag if tag in hits else re.sub(r"^(QR-\d+)[a-z]$", r"\1", tag)
-                        if sid in hits and (f"{f.relative_to(repo)}:{i}", title) not in hits[sid]:
-                            hits[sid].append((f"{f.relative_to(repo)}:{i}", title))
+            text = f.read_text(errors="replace")
+            found = calls(text)
+            describes = [(s, e, tags(t)) for k, t, s, e, _ in found if k == "describe"]
+            for kind, title, start, _, line in found:
+                if kind == "describe":
+                    continue
+                inherited = set().union(*[t for s, e, t in describes if s < start <= e]) if describes else set()
+                for tag in sorted(tags(title) | inherited):
+                    # a split part (QR-02b) holds its row (QR-02) when the part has no row of its own
+                    sid = tag if tag in hits else re.sub(r"^(QR-\d+)[a-z]$", r"\1", tag)
+                    entry = (f"{f.relative_to(repo)}:{line}", title)
+                    if sid in hits and entry not in hits[sid]:
+                        hits[sid].append(entry)
     return hits
 
 
@@ -109,12 +191,16 @@ def main(argv=None):
     hits = find_tests(repo, rows)
 
     def result_of(title):
-        exact = [v for k, v in results.items() if k == title or k.endswith(" > " + title) or k.endswith(" › " + title)]
-        if not exact:
-            exact = [v for k, v in results.items() if title in k]
-        if not exact:
+        # exact: the report's name is the title, or ends with it after a describe (Vitest " > ", Playwright " › ");
+        # a template literal's ${…} stands for at least one character, an each-table's %s/$name for one value
+        pat = re.escape(title)
+        pat = re.sub(r"\\\$\\\{.*?\\\}", ".+", pat)
+        pat = re.sub(r"%[sdifjo#%]|\\\$\w+", ".+", pat)
+        rx = re.compile(r"(?:^|.* > |.* › )" + pat + r"$")
+        got = [v for k, v in results.items() if rx.match(k)]
+        if not got:
             return None
-        return "fail" if "fail" in exact else ("pass" if "pass" in exact else "skipped")
+        return "fail" if "fail" in got else ("pass" if "pass" in got else "skipped")
 
     def bite_cell(sid):
         b = bites.get(sid)

@@ -13,7 +13,7 @@ test('the scan has pages to scan', () => {
 });
 
 for (const p of pages) {
-  test(`accessibility: ${p.name}`, async ({ page, driver }) => {
+  test(`[QR-17] accessibility: ${p.name}`, async ({ page, driver }) => {
     if (p.as) await driver.loginAs(p.as);
     if (p.open) await p.open(page, driver);
     else if (p.path) await page.goto(p.path);
