@@ -4,11 +4,18 @@ import type { Route } from './+types/list';
 import { requestContext, servicesContext } from '../context.ts';
 import { pageTitle } from '../root.tsx';
 
-// The list of seminars (S-02.01.01, S-02.01.02): for anyone, signed in or not.
+// The list of seminars (S-02.01.01, S-02.01.02): for anyone, signed in or not. The loader gives the page what it
+// shows, already in the form shown (DR-08), so that nothing of the core reaches the browser's copy of this module.
 export async function loader({ context }: Route.LoaderArgs) {
   const { db } = context.get(servicesContext);
   const { now, settings } = context.get(requestContext);
-  return { seminars: await listSeminars(db, { now, zone: settings.timeZone }) };
+  const seminars = await listSeminars(db, { now, zone: settings.timeZone });
+  return {
+    seminars: seminars.map((s) => ({
+      id: s.id, date: shortDate(s.date), start: s.start, title: s.title, room: s.room,
+      places: s.places.full ? 'Full' : `${s.places.left} left`,
+    })),
+  };
 }
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -30,11 +37,11 @@ export default function SeminarList({ loaderData }: Route.ComponentProps) {
           <tbody>
             {seminars.map((s) => (
               <tr key={s.id}>
-                <td>{shortDate(s.date)}</td>
+                <td>{s.date}</td>
                 <td>{s.start}</td>
                 <td><Link to={`/seminars/${s.id}`}>{s.title}</Link></td>
                 <td>{s.room}</td>
-                <td>{s.places.full ? 'Full' : `${s.places.left} left`}</td>
+                <td>{s.places}</td>
               </tr>
             ))}
           </tbody>

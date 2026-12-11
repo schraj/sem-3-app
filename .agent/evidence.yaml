@@ -6,6 +6,7 @@ criteria:
       - test: "packages/core/test/unit/dates.test.ts::a day begins at midnight in the zone, by the wall clock"
       - test: "packages/core/test/unit/dates.test.ts::does not depend on the zone the server runs in"
       - test: "packages/core/test/integration/list-seminars.test.ts::lists those dated today or later in the site's zone; yesterday's are not listed"
+      - test: "apps/web/test/list.test.tsx::asks the core for the seminars offered at the request's instant in the zone of the request's settings"
       - test: "e2e/specs/F-02.01-seminar-list.spec.ts::[S-02.01.01/2] [QR-03a] seminars dated today or later are listed; yesterday's are not"
   - id: AC2
     evidence:
@@ -53,3 +54,11 @@ criteria:
     evidence:
       - test: "e2e/checks/accessibility.spec.ts::accessibility: seminar list"
       - test: "e2e/checks/accessibility.spec.ts::accessibility: seminar list with a full seminar and one with places"
+  - id: AC10
+    evidence:
+      - test: "apps/web/test/list.test.tsx::says \"There are no seminars planned at the moment.\""
+  - id: AC11
+    evidence:
+      - test: "e2e/specs/F-02.01-seminar-list.spec.ts::[S-02.01.01/1] a visitor who is not signed in can open the list of seminars @smoke"
+      - test: "e2e/checks/accessibility.spec.ts::accessibility: seminar list"
+      - test: "apps/web/test/list.test.tsx::gives each row in the form shown (DR-08): the short date, and places left or \"Full\""

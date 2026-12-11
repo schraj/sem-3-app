@@ -18,6 +18,8 @@ criteria:
         plan: packages/core/test/unit/dates.test.ts, instants on either side of midnight in London, in a test process whose zone is far from London.
       - kind: integration
         plan: packages/core/test/integration/list-seminars.test.ts at 23:30 UTC in July (already the next day in London).
+      - kind: unit
+        plan: apps/web/test/list.test.tsx, the list route asks the core with the zone of the request's settings (reviewer PR #109, finding 1).
       - kind: e2e
         plan: e2e/specs/F-02.01-seminar-list.spec.ts, [S-02.01.01/2], on both applications.
     evidence: [test]
@@ -84,8 +86,24 @@ criteria:
       - kind: e2e
         plan: e2e/checks/accessibility.spec.ts with both states listed in e2e/checks/pages.ts.
     evidence: [test]
+  - id: AC10
+    text: >-
+      The list with no seminar says "There are no seminars planned at the moment." (S-02.01.01/5; one-side-only, O-15:
+      legacy's sample seminars may not be removed, so no comparison can show it).
+    tests:
+      - kind: unit
+        plan: apps/web/test/list.test.tsx renders the page with no seminar (reviewer PR #109, finding 2).
+    evidence: [test]
+  - id: AC11
+    text: >-
+      The pages' scripts run in the browser without an error nothing caught; the list page's browser code carries
+      nothing of the core (the loader gives the rows in the form shown).
+    tests:
+      - kind: e2e
+        plan: e2e/fixtures.ts fails any test in which a page's script threw; every spec and check of the new target runs under it.
+    evidence: [test]
 out_of_scope:
   - Signing in and the header's sign-in state (W2), the booking page (W3), cancelling (W4); the tests of F-02.01 that need them stay in e2e/pending/.
   - The 503 "not available" page and the security headers (W5); here the settings only raise the failure.
-  - The empty list's message compared with legacy (O-15, one-side-only); it is in the list page and its accessibility scan.
+  - The empty list's message compared with legacy (O-15, one-side-only); it is held on the new side by AC10.
 design: [S2, S5, S12, S13, S16, S17, S20, S22]

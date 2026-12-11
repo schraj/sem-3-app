@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import type { Database, ServerConfig } from '@sem3/core';
 import { fixedClock } from '@sem3/core';
 import { createApp } from '../server/app.ts';
+import { createSeminar } from '@sem3/core/testing';
 
 // The server wiring with a stub core (design §10): the set-up helpers are replaced, and the database is an object
 // that fails the test if anything touches it.
@@ -17,7 +18,7 @@ const services = { db: untouchable, clock: fixedClock('2026-12-10T12:00:00Z') };
 const notReached = () => Promise.reject(new Error('React Router is not reached in these tests'));
 
 let close: (() => Promise<void>) | undefined;
-afterEach(async () => { await close?.(); close = undefined; });
+afterEach(async () => { await close?.(); close = undefined; vi.clearAllMocks(); });
 
 async function serve(testRoutes: boolean): Promise<string> {
   const app = createApp({ config: { siteUrl: SITE, testRoutes } as ServerConfig, services, build: notReached,
@@ -53,6 +54,7 @@ describe('[S16] [QR-12] test-only routes', () => {
     const base = await serve(true);
     const r = await post(base, '/test-only/seminars', { title: 'sem-3-x', date: '2026-12-20' }, { origin: 'https://evil.example' });
     expect(r.status).toBe(403);
+    expect(createSeminar).not.toHaveBeenCalled();
   });
 
   it('refuse incomplete set-up', async () => {
