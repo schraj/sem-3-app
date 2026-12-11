@@ -110,3 +110,4 @@ The design was approved in PR #101 (review 6289480504). An entry's heading names
   - Nothing built changes. The application never had the switch.
 - **Why, and who found it:** the owner's answers on #163 (stage 13). The text said "pending", and the answer had come.
 - **Sections changed:** §2, §16
+- **Reviewer's class:** `same` (PR #164 review 6306891536)
