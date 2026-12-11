@@ -7,10 +7,12 @@ export type MailSecurity = 'starttls-auth' | 'starttls' | 'none';
 export type DatabaseConfig = { databaseUrl: string };
 
 export type ServerConfig = DatabaseConfig & {
-  /** The site's address: an http(s) origin with an optional path and no trailing slash. Every link starts with it. */
+  /** The site's address: an http(s) origin, with no path and no trailing slash. Every link starts with it. */
   siteUrl: string;
   port: number;
   testRoutes: boolean;
+  /** Vite's development server instead of the built application: only when NODE_ENV is exactly `development`. */
+  development: boolean;
   mail: {
     host: string;
     port: number;
@@ -41,7 +43,10 @@ function databaseUrl(env: Env, problems: string[]): string {
   return v ?? '';
 }
 
-/** The site address as given, if it is an http(s) origin with an optional path and nothing else; else a problem. */
+/**
+ * The site address as given, if it is an http(s) origin and nothing else; else a problem. It has no path: the
+ * application's routes, redirects and cookie are at the root of its host.
+ */
 export function checkSiteUrl(v: string | undefined): string | null {
   if (!v) return 'SITE_URL is not set (it has no default)';
   let u: URL;
@@ -50,8 +55,9 @@ export function checkSiteUrl(v: string | undefined): string | null {
   if (u.username || u.password) return 'SITE_URL must not carry a user name or password';
   if (u.search || u.hash || v.includes('?') || v.includes('#')) return 'SITE_URL must not carry a query or a fragment';
   if (v.endsWith('/')) return 'SITE_URL must not end with a slash';
+  if (u.pathname !== '/') return 'SITE_URL must not carry a path: the application is served at the root of its host';
   // What the browser would make of it must be what was written: no white space, no back slashes, no odd forms.
-  if (u.href !== `${v}/` && u.href !== v) return 'SITE_URL is not in its plain form (scheme, host, optional port and path)';
+  if (u.href !== `${v}/` && u.href !== v) return 'SITE_URL is not in its plain form (scheme, host and optional port)';
   return null;
 }
 
@@ -96,6 +102,7 @@ export function loadServerConfig(env: Env = process.env): ServerConfig {
     siteUrl: env.SITE_URL as string,
     port: appPort,
     testRoutes: env.TEST_ROUTES === 'on',
+    development: env.NODE_ENV === 'development',
     mail: {
       host,
       port: mailPort,

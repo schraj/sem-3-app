@@ -36,6 +36,13 @@ describe('[S16] configuration', () => {
     expect(problems({ ...base, SMTP_SECURITY: 'plain' }).join('\n')).toContain('SMTP_SECURITY must be one of');
   });
 
+  it('serves the built application unless NODE_ENV is exactly development', () => {
+    expect(loadServerConfig({ ...base, NODE_ENV: 'development' }).development).toBe(true);
+    for (const v of [undefined, '', 'production', 'Development', 'dev', 'test']) {
+      expect(loadServerConfig({ ...base, NODE_ENV: v }).development, String(v)).toBe(false);
+    }
+  });
+
   it('[QR-13] enables test-only routes only when the switch is exactly on', () => {
     expect(loadServerConfig({ ...base, TEST_ROUTES: 'on' }).testRoutes).toBe(true);
     for (const v of ['ON', 'true', '1', 'yes', '']) expect(loadServerConfig({ ...base, TEST_ROUTES: v }).testRoutes).toBe(false);
@@ -55,7 +62,7 @@ describe('[S16] configuration', () => {
 });
 
 describe('[S8] the site address', () => {
-  it.each(['http://localhost:3000', 'https://seminars.example.org', 'https://example.org/seminars'])('accepts %s', (v) => {
+  it.each(['http://localhost:3000', 'https://seminars.example.org', 'http://127.0.0.1:8080'])('accepts %s', (v) => {
     expect(checkSiteUrl(v)).toBeNull();
   });
   it.each([
@@ -65,6 +72,8 @@ describe('[S8] the site address', () => {
     ['https://u:p@example.org', 'password'],
     ['https://EXAMPLE.org', 'plain form'],
     ['seminars.example.org', 'not an address'],
+    ['https://example.org/seminars', 'path'],
+    ['https://example.org/a/b', 'path'],
   ])('refuses %s', (v, why) => {
     expect(checkSiteUrl(v)).toContain(why);
   });

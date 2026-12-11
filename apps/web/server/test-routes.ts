@@ -1,4 +1,5 @@
-import express, { type Request, type Response, type Router } from 'express';
+import express, { type NextFunction, type Request, type Response, type Router } from 'express';
+import { isNotAvailable } from '@sem3/core';
 import { createAccount, createBookings, createSeminar, moveSeminar, removeSeminar, renameAccount } from '@sem3/core/testing';
 import type { Services } from '../app/context.ts';
 
@@ -12,8 +13,13 @@ export function testRoutes({ db, clock }: Services): Router {
   const r = express.Router();
   r.use(express.json({ limit: '16kb' }));
 
-  const handle = (fn: (req: Request) => Promise<object>) => async (req: Request, res: Response) => {
-    try { res.status(201).json(await fn(req)); } catch (e) { res.status(400).json({ error: (e as Error).message }); }
+  // A refused set-up is 400 with its reason. "Not available" is not a refusal: it goes on to the server's one answer
+  // for it, 503 (S17).
+  const handle = (fn: (req: Request) => Promise<object>) => async (req: Request, res: Response, next: NextFunction) => {
+    try { res.status(201).json(await fn(req)); } catch (e) {
+      if (isNotAvailable(e)) return next(e);
+      res.status(400).json({ error: (e as Error).message });
+    }
   };
 
   r.post('/seminars', handle(async (req) => {

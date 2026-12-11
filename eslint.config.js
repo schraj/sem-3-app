@@ -71,7 +71,7 @@ export default tseslint.config(
   // site-request.ts replaces the client's host; same-origin.ts compares the client's Origin with the site's (S13) and
   // builds nothing from it.
   { files: ['apps/web/server/site-request.ts', 'apps/web/server/same-origin.ts'], rules: { 'no-restricted-syntax': ['error', ...clockReads, ...envReads, ...bookingDeletes] } },
-  { files: ['packages/core/src/config.ts', 'packages/core/src/testing.ts', 'packages/core/src/cli/db-types.ts', 'apps/web/server/main.ts'],
+  { files: ['packages/core/src/config.ts', 'packages/core/src/testing.ts', 'packages/core/src/cli/db-types.ts'],
     rules: { 'no-restricted-syntax': ['error', ...clockReads, ...hostReads, ...bookingDeletes] } },
   { files: ['apps/web/app/**/*.{ts,tsx}', 'apps/web/server/**/*.ts'], rules: { 'no-restricted-imports': ['error', webImports] } },
   { files: ['packages/core/src/**/*.ts'], rules: { 'no-restricted-imports': ['error', coreImports] } },

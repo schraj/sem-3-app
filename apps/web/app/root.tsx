@@ -103,6 +103,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   if (notFound(error)) {
     return (
       <main>
+        <title>Page not found</title>
         <h1>Page not found</h1>
         <p>There is no page at this address.</p>
         <p><Link to="/">Back to the list</Link></p>

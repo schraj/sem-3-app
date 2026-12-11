@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AddressInfo } from 'node:net';
 import type { Database, Mailer, ServerConfig } from '@sem3/core';
-import { createHashChecks, fixedClock } from '@sem3/core';
+import { createHashChecks, fixedClock, NotAvailableError } from '@sem3/core';
 import { createApp } from '../server/app.ts';
 import { createSeminar, moveSeminar, removeSeminar, renameAccount } from '@sem3/core/testing';
 
@@ -90,6 +90,19 @@ describe('[S16] [QR-13] test-only routes', () => {
     vi.mocked(removeSeminar).mockRejectedValueOnce(new Error('no such seminar made by a test'));
     expect((await post(base, '/test-only/seminars/3/move', { date: '2026-12-11' })).status).toBe(400);
     expect((await post(base, '/test-only/seminars/3/remove', {})).status).toBe(400);
+  });
+
+  it('[S17] [QR-09] a database that cannot be reached is "not available", 503, as everywhere: not a refused set-up', async () => {
+    const base = await serve(true);
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      vi.mocked(createSeminar).mockRejectedValueOnce(Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }));
+      const r = await post(base, '/test-only/seminars', { title: 'sem-3-x', date: '2026-12-20' });
+      expect(r.status).toBe(503);
+      expect(await r.text()).toBe('The seminar booking site is not available at the moment. Please try again later.');
+      vi.mocked(moveSeminar).mockRejectedValueOnce(new NotAvailableError('the pool is full'));
+      expect((await post(base, '/test-only/seminars/3/move', { date: '2026-12-11' })).status).toBe(503);
+    } finally { quiet.mockRestore(); }
   });
 
   it('refuse a request that is not from this site before any route runs [S13]', async () => {

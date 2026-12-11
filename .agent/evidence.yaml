@@ -1,6 +1,17 @@
-contract: part-review-trace
+contract: fix-web-departures
 criteria:
 - id: AC1
   evidence:
-  - artifact: docs/trace.md
-  - note: "trace.py over this branch: 25 statements and 24 quality requirements, 49 with tests, 0 without. Only titles changed; CI runs every retitled test. Each of the 414 tests cited has its result from one local run of every suite at 8074e25 (all pass); the tool itself is held by .claude/tools/test_trace.py (9 cases, run with python3 -m unittest), which fails when the file condition or the unescaping is removed."
+  - test: "apps/web/test/not-found.test.ts::/sem-3-nothing-here: 404, its title, the site's header and footer"
+  - test: "apps/web/test/not-found.test.ts::/seminars/4/extra: 404, its title, the site's header and footer"
+  - test: "e2e/checks/accessibility.spec.ts::[QR-17] accessibility: page not found"
+- id: AC2
+  evidence:
+  - test: "apps/web/test/test-routes.test.ts::[S17] [QR-09] a database that cannot be reached is \"not available\", 503, as everywhere: not a refused set-up"
+- id: AC3
+  evidence:
+  - test: "packages/core/test/unit/config.test.ts::serves the built application unless NODE_ENV is exactly development"
+  - note: "apps/web/server/main.ts is no longer exempt from the S16 lint (eslint.config.js), so a process.env read there now fails lint."
+- id: AC4
+  evidence:
+  - test: "packages/core/test/unit/config.test.ts::refuses https://example.org/seminars"
