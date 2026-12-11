@@ -33,10 +33,24 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   return {
     db, url,
     drop: async () => {
+      // The pool resolves its end before its connections have finished closing; a forced drop at that moment
+      // terminates them mid-close, and the error it raises reaches nothing that handles it. So wait until the server
+      // shows no connection to the database (about 5 seconds at most), and force only a connection a test left open,
+      // saying so, so that a leak shows as a leak and not as this race.
       await db.destroy();
       const c = new pg.Client({ connectionString: withDatabase(base, 'postgres') });
       await c.connect();
-      try { await c.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`); } finally { await c.end(); }
+      try {
+        let open = 0;
+        for (let waited = 0; waited < 5_000; waited += 50) {
+          const { rows } = await c.query('SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = $1', [name]);
+          open = rows[0].n;
+          if (open === 0) break;
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        if (open > 0) console.warn(`test database ${name}: ${open} connection(s) still open after 5 s; a test left them open, and the drop now terminates them`);
+        await c.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+      } finally { await c.end(); }
     },
   };
 }
