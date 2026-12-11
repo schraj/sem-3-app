@@ -102,3 +102,10 @@ export async function removeSeminar(db: Database, seminarId: string, now: Tempor
     .where('title', 'like', madeByTests).executeTakeFirst();
   if (r.numUpdatedRows !== 1n) throw new Error('no such seminar made by a test');
 }
+
+/** The account is renamed (as the administrator would rename it). Refuses an account no test made. */
+export async function renameAccount(db: Database, email: string, name: string): Promise<void> {
+  const r = await db.updateTable('accounts').set({ name }).where('email', '=', email).where('email', 'like', madeByTests)
+    .executeTakeFirst();
+  if (r.numUpdatedRows !== 1n) throw new Error('no such account made by a test');
+}

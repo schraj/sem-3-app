@@ -27,6 +27,12 @@ const envReads = [
   { selector: "MemberExpression[object.name='process'][property.name='env']", message: 'S16: read settings through loadServerConfig/loadDatabaseConfig (packages/core/src/config.ts), which allow no unsafe default.' },
 ];
 
+// S6: bookings are kept: no code deletes one (cancelling sets its cancellation time).
+const bookingDeletes = [
+  { selector: "CallExpression[callee.property.name='deleteFrom'][arguments.0.value=/^bookings(\\s|$)/]", message: 'S6: bookings are kept; cancel one by setting cancelled_at, never delete it.' },
+  { selector: 'TemplateElement[value.raw=/\\bdelete\\s+from\\s+("?public"?\\.)?"?bookings\\b/i]', message: 'S6: bookings are kept; cancel one by setting cancelled_at, never delete it.' },
+];
+
 // S1: the web layer reaches the core through its entry point only and opens no database or mail itself; the core
 // knows nothing of the web layer or its frameworks.
 const webImports = {
@@ -59,14 +65,14 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
-  { files: app, rules: { 'no-restricted-syntax': ['error', ...clockReads, ...hostReads, ...envReads] } },
+  { files: app, rules: { 'no-restricted-syntax': ['error', ...clockReads, ...hostReads, ...envReads, ...bookingDeletes] } },
   // The modules whose job is the thing the rule keeps elsewhere.
-  { files: ['packages/core/src/clock.ts'], rules: { 'no-restricted-syntax': ['error', ...hostReads, ...envReads] } },
+  { files: ['packages/core/src/clock.ts'], rules: { 'no-restricted-syntax': ['error', ...hostReads, ...envReads, ...bookingDeletes] } },
   // site-request.ts replaces the client's host; same-origin.ts compares the client's Origin with the site's (S13) and
   // builds nothing from it.
-  { files: ['apps/web/server/site-request.ts', 'apps/web/server/same-origin.ts'], rules: { 'no-restricted-syntax': ['error', ...clockReads, ...envReads] } },
+  { files: ['apps/web/server/site-request.ts', 'apps/web/server/same-origin.ts'], rules: { 'no-restricted-syntax': ['error', ...clockReads, ...envReads, ...bookingDeletes] } },
   { files: ['packages/core/src/config.ts', 'packages/core/src/testing.ts', 'packages/core/src/cli/db-types.ts', 'apps/web/server/main.ts'],
-    rules: { 'no-restricted-syntax': ['error', ...clockReads, ...hostReads] } },
+    rules: { 'no-restricted-syntax': ['error', ...clockReads, ...hostReads, ...bookingDeletes] } },
   { files: ['apps/web/app/**/*.{ts,tsx}', 'apps/web/server/**/*.ts'], rules: { 'no-restricted-imports': ['error', webImports] } },
   { files: ['packages/core/src/**/*.ts'], rules: { 'no-restricted-imports': ['error', coreImports] } },
 );

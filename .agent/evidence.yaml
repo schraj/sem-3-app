@@ -1,102 +1,54 @@
-contract: w3-booking-and-mail
+contract: w4-cancel
 criteria:
 - id: AC1
   evidence:
-  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.01/1] a visitor who is not signed in is asked to sign in instead of seeing the booking page"
-  - test: "e2e/specs/F-01.01-sign-in.spec.ts::[S-01.01.05/2] the page asked for is kept through a failed attempt, and sign-in then goes there"
-  - test: "e2e/specs/F-01.02-sign-out.spec.ts::[S-01.02.01/1a] [S-01.02.01/1c] [S-01.02.01/2] signing out ends the session: the page offers \"Sign in\", and the booking page asks for sign-in again"
-  - test: "e2e/checks/booking.spec.ts::[S9] [B-14] a booking sent after the session ended returns, after signing in, to that seminar's booking page"
-  - test: "e2e/checks/booking.spec.ts::[S25] an unknown seminar sends a signed-in member of staff to the list"
-  - test: "e2e/checks/booking.spec.ts::[S2] [S25] a removed seminar cannot be opened or booked: both go to the list"
-  - test: "apps/web/test/booking.test.tsx::is sent to sign in with the seminar's page carried, before the seminar is looked up"
-  - test: "apps/web/test/booking.test.tsx::[B-14] sending a booking goes to sign-in carrying the seminar's page, and nothing is booked"
+  - test: "packages/core/test/integration/cancel.test.ts::shows the name copied at booking and the seminar, and changes nothing"
+  - test: "packages/core/test/integration/cancel.test.ts::[S-03.01.05/1] does not depend on the seminar's date: today and past seminars too"
+  - test: "apps/web/test/cancel.test.tsx::[S-03.01.01/1] asks the core with the token, and shows whose place at which seminar, in the long date form"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.01/1] the link shows whose place at which seminar, and a way to confirm"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.01/2] opening the link cancels nothing"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.01/3] [S-03.01.04/1a] whoever holds the link can see the booking and cancel it without signing in"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.01/5a] the name shown is the one copied at booking, not the account's current name"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.05/1] a booking can be cancelled on the seminar's day, after booking has closed"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.05/1] a booking can be cancelled after the seminar has taken place"
+  - test: "e2e/checks/cancel.spec.ts::[S7] [S25] the link works for whoever holds it, and confirming twice answers 404 the second time"
 - id: AC2
   evidence:
-  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.01/2a] the booking page shows the title, date, start time, room and description"
-  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.01/3a] [S-02.02.01/3b] while booking is open, the page shows the name, which cannot be changed, a dietary needs field, and when sign-up closes"
-  - test: "e2e/specs/F-01.01-sign-in.spec.ts::[S-01.01.01/3] while signed in, every page says who is signed in and offers to sign out"
-  - test: "apps/web/test/booking.test.tsx::asks the core at the request's instant in the settings' zone, and shows the seminar in the form shown (DR-08)"
+  - test: "packages/core/test/integration/cancel.test.ts::sets only the cancellation time, at the request's instant, and keeps the booking"
+  - test: "packages/core/test/integration/cancel.test.ts::frees the place at once: the same person may book again, and a full seminar has a place"
+  - test: "apps/web/test/cancel.test.tsx::[S-03.01.02/2] cancels at the request's instant and says so"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.02/2] confirming cancels the place and says so @smoke"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.02/3] the place is free at once: the list counts it, and someone else can book it"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.02/4] no mail is sent when a booking is cancelled"
+  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.05/2] after cancelling, the same person can book the seminar again"
+  - test: "e2e/specs/F-02.01-seminar-list.spec.ts::[S-02.01.02/1] a cancelled booking does not take a place"
 - id: AC3
   evidence:
-  - test: "packages/core/test/unit/closing.test.ts::is open at 16:59:59 and closed from 17:00:00 on the day before (summer: London is UTC+1)"
-  - test: "packages/core/test/unit/closing.test.ts::[B-12] for seminars dated the day after a clock change, still 17:00 local on the change day"
-  - test: "packages/core/test/unit/closing.test.ts::does not depend on the zone the server runs in"
-  - test: "packages/core/test/integration/book.test.ts::[S5] [S-02.02.02/1] [S-02.02.02/3] [S-02.02.02/4] closed from 17:00 the day before (also past seminars): nothing stored"
-  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.02/1] [S-02.02.02/2a] booking is open two days ahead, and closed for a seminar today, with no way to book"
-  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.02/3] a booking sent after the closing time is not made, and the page shows the closed message"
-  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.02/4] a seminar in the past is closed in the same way"
+  - test: "packages/core/test/integration/cancel.test.ts::an already cancelled booking: \"gone\" on opening and on confirming, and nothing changes"
+  - test: "packages/core/test/integration/cancel.test.ts::a booking whose seminar was removed: \"gone\", and it stays live"
+  - test: "packages/core/test/integration/cancel.test.ts::an unknown token, and values of any other form, are \"gone\""
+  - test: "packages/core/test/integration/cancel.test.ts::a value of another form is never looked up"
+  - test: "apps/web/test/cancel.test.tsx::[S-03.01.03/1] [S-03.01.03/3a] a link that names no live booking, or none at all, gets the not-found message with 404"
+  - test: "apps/web/test/cancel.test.tsx::[S-03.01.03/2] a link that names no live booking gets the same not-found message with 404"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.03/1] a booking already cancelled gets the not-found message and no way to cancel"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.03/2] confirming a second time gives the same message and changes nothing"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.03/3a] a damaged link gets the same message"
+  - test: "e2e/specs/F-03.01-cancel.spec.ts::[S-03.01.03/3b] [S-04.02.02/3b] the link of a booking whose seminar was removed gets the same message"
+  - test: "e2e/checks/cancel.spec.ts::[S7] [S-03.01.03/3a] a link with no token, or a value of another form, gets the not-found message with status 404"
 - id: AC4
   evidence:
-  - test: "packages/core/test/unit/dietary.test.ts::keep the first 200 code points, never splitting a character"
-  - test: "packages/core/test/unit/dietary.test.ts::are trimmed of legacy's trim characters only"
-  - test: "packages/core/test/integration/book.test.ts::stores the seminar, the session's account, the name copied, the dietary needs, the time and the token's hash; then mails"
-  - test: "apps/web/test/booking.test.tsx::books for the account of the session, never one the form names, with the site's address for the link"
-  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.03/2] [S-02.02.04/1] booking, with no dietary needs, thanks the member of staff, names the address the confirmation went to, and offers the list @smoke"
-  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.03/3] a booking takes one place on the list"
+  - test: "packages/core/test/integration/cancel.test.ts::exactly one takes effect; the other is \"gone\""
+  - test: "packages/core/test/integration/cancel.test.ts::one that waits for the other's row lock sees it cancelled and changes nothing"
+  - test: "packages/core/test/unit/lint-rules.test.ts::refuses export const f = (db: { deleteFrom: (t: string) => unknown }) => db.deleteFrom('bookings');"
+  - test: "packages/core/test/unit/lint-rules.test.ts::allows deleting other rows, and setting a cancellation time"
 - id: AC5
   evidence:
-  - test: "packages/core/test/integration/book.test.ts::[S-02.02.02/3] closed is decided before full: a seminar both closed and full says closed"
-  - test: "packages/core/test/integration/book.test.ts::[S-02.02.05/1] [S-02.02.05/3] an existing place is refused before capacity, also on a full seminar"
-  - test: "packages/core/test/integration/book.test.ts::[S-02.02.06/1a] [B-02] full at the capacity and beyond; a cancelled booking takes no place"
-  - test: "packages/core/test/integration/book.test.ts::[S-02.02.07/1] a refused booking stores nothing anywhere (no waiting list)"
-  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.05/1] a second booking by the same person is refused"
-  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.05/3] a person who already has a place on a full seminar is told so, not that it is full"
-  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.06/1a] [S-02.02.07/1] a booking on a seminar with more bookings than places is refused, and says nothing of a waiting list"
-  - test: "e2e/checks/booking.spec.ts::[S2] [S3] [S-02.02.06/1a] [B-02] a booking on a seminar whose bookings equal its capacity is refused"
-  - test: "apps/web/test/booking.test.tsx::[S-02.02.05/1] [S-02.02.06/1a] [S-02.02.02/3] shows each refusal in legacy's words"
+  - test: "e2e/specs/F-01.03-every-page.spec.ts::[S-01.03.01/1a] [S-01.03.01/2] the list, sign-in, booking and cancel pages show the site name and end with the contact line"
+  - test: "e2e/checks/accessibility.spec.ts::accessibility: cancel page, the question"
+  - test: "e2e/checks/accessibility.spec.ts::accessibility: cancel page, cancelled"
+  - test: "e2e/checks/accessibility.spec.ts::accessibility: cancel page, not found"
 - id: AC6
   evidence:
-  - test: "packages/core/test/integration/book.test.ts::20 people at once for 1 place: exactly one booking"
-  - test: "packages/core/test/integration/book.test.ts::one person twice at once: one booking, one \"already\""
-  - test: "packages/core/test/integration/book.test.ts::a booking waits for the seminar's lock and then sees the booking made meanwhile"
-  - test: "packages/core/test/integration/book.test.ts::a wait over 5 seconds for the lock is \"not available\", with nothing stored"
-  - test: "packages/core/test/integration/book.test.ts::the database refuses a second live booking for one person on one seminar"
-- id: AC7
-  evidence:
-  - test: "packages/core/test/unit/confirmation-mail.test.ts::has legacy's subject and body, line by line, with the link joined by one slash"
-  - test: "packages/core/test/unit/confirmation-mail.test.ts::a site address with a path keeps it, still with one slash before /cancel"
-  - test: "e2e/specs/F-02.03-confirmation-mail.spec.ts::[S-02.03.01/1] the mail goes to the bare address, from the site's sender, as plain text"
-  - test: "e2e/specs/F-02.03-confirmation-mail.spec.ts::[S-02.03.01/2] the subject is \"Your place at: {title}\""
-  - test: "e2e/specs/F-02.03-confirmation-mail.spec.ts::[S-02.03.01/3] [S-02.03.01/4] the body is exactly the agreed text, with the name at the time of booking and the fixed closing"
-  - test: "e2e/specs/F-02.03-confirmation-mail.spec.ts::[S-02.03.01/5] the dietary needs are not in the mail"
-  - test: "e2e/specs/F-02.03-confirmation-mail.spec.ts::[S-02.03.02/2] [QR-08] the link starts with the site's address"
-  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.03/4] a confirmation mail goes to the account's address"
-- id: AC8
-  evidence:
-  - test: "packages/core/test/integration/mail-transport.test.ts::by default upgrades with STARTTLS, authenticates, and sends"
-  - test: "packages/core/test/integration/mail-transport.test.ts::a relay that does not offer STARTTLS gets nothing, by default and at the starttls level: no fall back to clear text"
-  - test: "packages/core/test/integration/mail-transport.test.ts::a certificate the client does not trust gets nothing"
-  - test: "packages/core/test/integration/mail-transport.test.ts::by default, a relay that does not offer authentication gets nothing"
-  - test: "packages/core/test/integration/mail-transport.test.ts::wrong credentials, a refused message, and a relay that is down each give \"failed\""
-  - test: "packages/core/test/integration/mail-transport.test.ts::a relay that never answers gives \"failed\" at the deadline"
-  - test: "packages/core/test/integration/mail-transport.test.ts::the overall deadline holds even when the relay keeps the connection busy"
-  - test: "packages/core/test/integration/book.test.ts::[DR-07] the mail is sent only after the booking is committed, so a slow relay holds no lock"
-  - test: "packages/core/test/integration/book.test.ts::[QR-06] [S-02.03.03/1] [B-07] stands when the mail cannot be sent, and says so"
-  - test: "apps/web/test/booking.test.tsx::[B-07] says when the confirmation could not be sent, and the place stands"
-  - test: "apps/web/test/booking.test.tsx::[S-02.02.04/1] thanks the member of staff and names the address the confirmation went to"
-- id: AC9
-  evidence:
-  - test: "packages/core/test/unit/cancel-token.test.ts::is 32 random bytes in base64url, and only its SHA-256 hash is kept"
-  - test: "packages/core/test/unit/cancel-token.test.ts::a value of any other form is not a token"
-  - test: "packages/core/test/integration/book.test.ts::stores the seminar, the session's account, the name copied, the dietary needs, the time and the token's hash; then mails"
-- id: AC10
-  evidence:
-  - test: "packages/core/test/integration/book.test.ts::an unknown, malformed or removed seminar is gone; nothing is stored or sent"
-  - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.02/3] a booking sent after the closing time is not made, and the page shows the closed message"
-  - test: "e2e/checks/booking.spec.ts::[S2] [S25] a removed seminar cannot be opened or booked: both go to the list"
-- id: AC11
-  evidence:
-  - test: "e2e/specs/F-04.03-settings.spec.ts::[S-04.03.01/1a] the site name is in the browser title of the list, sign-in and booking pages"
-  - test: "e2e/specs/F-01.02-sign-out.spec.ts::[S-01.02.01/1a] [S-01.02.01/1c] [S-01.02.01/2] signing out ends the session: the page offers \"Sign in\", and the booking page asks for sign-in again"
-- id: AC12
-  evidence:
-  - test: "e2e/checks/accessibility.spec.ts::accessibility: booking page, open"
-  - test: "e2e/checks/accessibility.spec.ts::accessibility: booking page, closed"
-  - test: "e2e/checks/accessibility.spec.ts::accessibility: booking page, after booking"
-  - test: "e2e/checks/accessibility.spec.ts::accessibility: booking page, after a refusal"
-- id: AC13
-  evidence:
-  - test: "apps/web/test/test-routes.test.ts::switched on, move and remove a seminar, and answer with nothing a page would show"
-  - test: "apps/web/test/test-routes.test.ts::refuse to move or remove a seminar no test made (the core refuses it)"
-  - test: "apps/web/test/test-routes.test.ts::do not exist unless switched on: every such path answers 404"
-  - test: "packages/core/test/integration/test-helpers.test.ts::refuses a seminar no test made, and changes nothing"
+  - test: "apps/web/test/test-routes.test.ts::switched on, rename an account, and answer with nothing a page would show"
+  - test: "packages/core/test/integration/test-helpers.test.ts::renames an account a test made"
+  - test: "packages/core/test/integration/test-helpers.test.ts::refuses an account no test made, and changes nothing"

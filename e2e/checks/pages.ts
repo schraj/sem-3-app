@@ -68,4 +68,28 @@ export const pages: ScannedPage[] = [
       await driver.book('');
     },
   },
+  {
+    name: 'cancel page, the question',
+    open: async (_page, driver) => {
+      await driver.openLink(await cancelLink(driver, 'sem-3-checks Cancel question'));
+    },
+  },
+  {
+    name: 'cancel page, cancelled',
+    open: async (_page, driver) => {
+      await driver.openLink(await cancelLink(driver, 'sem-3-checks Cancelled'));
+      await driver.confirmCancel();
+    },
+  },
+  { name: 'cancel page, not found', path: '/cancel' },
 ];
+
+/** The cancel link of a new booking, from its confirmation mail, made by a member of staff signed in for it. */
+async function cancelLink(driver: Driver, title: string): Promise<string> {
+  const s = await driver.givenSeminar({ title, date: day(10), start: '10:00', room: 'Room 1' });
+  const p = await driver.loginAs('member of staff');
+  await driver.openBookingPage(s);
+  await driver.book('');
+  const [mail] = await driver.mailsTo(p.email, 1);
+  return mail!.link!;
+}

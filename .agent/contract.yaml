@@ -1,165 +1,85 @@
-item: w3-booking-and-mail
-stories: [S-02.02.01, S-02.02.02, S-02.02.03, S-02.02.04, S-02.02.05, S-02.02.06, S-02.02.07, S-02.03.01, S-02.03.02, S-02.03.03, S-01.01.01, S-01.01.05, S-01.02.01, S-04.03.01]
-design: [S1, S2, S3, S4, S5, S7, S8, S9, S15, S16, S18, S20, S21, S24, S25]
-title: The booking page, booking a place, and the confirmation mail with its cancel link
+item: w4-cancel
+stories: [S-03.01.01, S-03.01.02, S-03.01.03, S-03.01.04, S-03.01.05, S-01.03.01, S-04.02.02, S-02.01.02, S-02.02.05, S-02.03.02]
+design: [S1, S2, S6, S7, S8, S16, S18, S20, S24, S25]
+title: The cancel page and cancelling a booking from the link in its confirmation mail
 tier: full
 design_approval: "#101"
 tier_reason: >-
-  What the application stores and sends: the booking page (signed-in only, checked before the seminar is looked up),
-  the booking use case (one transaction that locks the seminar's row, then the checks in legacy's order: not removed,
-  open, no live booking, below capacity; DR-06), the closing time at 17:00 the day before in the site's zone (DR-08),
-  dietary needs trimmed and kept to 200 code points (S21), the cancel token (256 random bits, its hash stored, S7), the
-  mail transport (Nodemailer; STARTTLS and authentication by default; a 15-second deadline; DR-07) and the
-  confirmation mail's text (S15). It writes bookings and sends mail, so it is full tier, signed off by the operator's
-  approval of the design (PR #101). No migration: the bookings table exists since the scaffold.
+  What the application stores: cancelling sets a booking's cancellation time, once and atomically (S6), through a
+  capability in the link (S7, DR-03: only the token's hash is stored, any other case gets one not-found answer, on GET
+  and POST alike). It adds the cancel page at /cancel/:token and /cancel, the cancel use case in the core, a lint
+  rule that no code deletes a booking, and a test-only route that renames an account a test made. No migration: the
+  bookings table and its token hash exist since the scaffold. Full tier, signed off by the operator's approval of
+  the design (PR #101).
 rollback: >-
-  Revert the squashed commit. Bookings made meanwhile stay in the table (the previous code shows them only as places
-  taken on the list); their cancel links then answer 404 until the cancel page (W4) is back. No schema change.
+  Revert the squashed commit. Cancellations made meanwhile stay recorded (their places stay free on the list); cancel
+  links then answer 404 until the page is back. No schema change.
 data_checks: >-
-  None beyond the tests: no migration. The integration tests run on a fresh database migrated from main and check
-  each row a booking stores (seminar, account, name copied, dietary needs, time, token hash, no cancellation).
+  None beyond the tests: no migration. The integration tests run on a fresh database migrated from main and check that
+  a cancellation sets only cancelled_at, once, and deletes nothing.
 criteria:
   - id: AC1
     text: >-
-      Only a signed-in, active account may open a booking page or book; that is checked before the seminar is looked
-      up; a visitor is sent to sign in with the seminar's page carried along, and after signing in lands on it; a
-      booking sent without a valid session goes to sign-in with the seminar's page carried (fixes B-14); an unknown or
-      removed seminar sends a signed-in member of staff to the list.
+      Anyone holding the link, signed in or not, opening /cancel/{token} of a live booking whose seminar is not removed
+      sees "Cancel the place for {name copied at booking} at {title} on {long date} at {start}?" and a button "Yes,
+      cancel my place"; opening it changes nothing; the seminar's date does not matter.
     tests:
+      - kind: integration
+        plan: "packages/core/test/integration/cancel.test.ts (what the page is given; opening changes nothing; a past seminar)."
       - kind: e2e
-        plan: "e2e/specs/F-02.02-booking.spec.ts [S-02.02.01/1]; e2e/specs/F-01.01-sign-in.spec.ts [S-01.01.05/2]; e2e/specs/F-01.02-sign-out.spec.ts, on both applications."
-      - kind: e2e
-        plan: "e2e/checks/booking.spec.ts (B-14; unknown and removed seminars go to the list)."
-      - kind: unit
-        plan: "apps/web/test/booking.test.tsx (the route with a stub core: sign-in is asked before the core is; a booking without a session goes to sign-in carrying the seminar)."
+        plan: "e2e/specs/F-03.01-cancel.spec.ts [S-03.01.01/1], [S-03.01.01/2], [S-03.01.01/3] [S-03.01.04/1a], [S-03.01.01/5a], [S-03.01.05/1] x2, on both applications."
     evidence: [test]
   - id: AC2
     text: >-
-      The page shows the title, the long date, the start time, the room and the description with its line breaks;
-      while booking is open, the member of staff's name (not editable), an optional dietary needs field, a "Sign up"
-      button and "Sign-up closes at 17:00 the day before."; the frame says who is signed in.
+      Confirming sets the booking's cancellation time once, at the request's instant, deleting nothing; the page says
+      "Your place at {title} has been cancelled. Thank you for letting us know."; the place is free at once and the same
+      person may book again; no mail is sent.
     tests:
+      - kind: integration
+        plan: "cancel.test.ts (only cancelled_at changes; the row is kept; the place is free)."
       - kind: e2e
-        plan: "e2e/specs/F-02.02-booking.spec.ts [S-02.02.01/2a], [S-02.02.01/3a] [S-02.02.01/3b]; e2e/specs/F-01.01-sign-in.spec.ts [S-01.01.01/3], on both applications."
+        plan: "e2e/specs/F-03.01-cancel.spec.ts [S-03.01.02/2] @smoke, [S-03.01.02/3], [S-03.01.02/4]; F-02.02 [S-02.02.05/2]; F-02.01 [S-02.01.02/1], on both applications."
     evidence: [test]
   - id: AC3
     text: >-
-      Booking closes at 17:00:00 on the day before the seminar's date by the wall clock in the site's zone, also on
-      the days after a clock change; once closed (and for a past seminar) the page says "Sign-up for this seminar has
-      closed.", offers no way to book and offers "Back to the list"; a booking sent after closing stores nothing and
-      sends nothing.
+      A token that is malformed, unknown, already cancelled, or whose seminar is removed, and /cancel with no token, all
+      get "This booking could not be found, or it has already been cancelled." with no way to cancel and status 404, on
+      GET and on POST; a value is looked up only if it has the token's exact form.
     tests:
-      - kind: unit
-        plan: "packages/core/test/unit/closing.test.ts (16:59:59 and 17:00:00; 30 March and 26 October 2026; the server's zone far from London)."
       - kind: integration
-        plan: "packages/core/test/integration/book.test.ts (closed at the request's instant: nothing stored)."
+        plan: "cancel.test.ts (each case, opening and confirming; a value of another form is not looked up)."
+      - kind: unit
+        plan: "apps/web/test/cancel.test.tsx (the route with a stub core: status 404 for not found on GET and POST, and for a link with no token)."
       - kind: e2e
-        plan: "e2e/specs/F-02.02-booking.spec.ts [S-02.02.02/1] [S-02.02.02/2a], [S-02.02.02/3], [S-02.02.02/4], on both applications."
+        plan: "e2e/specs/F-03.01-cancel.spec.ts [S-03.01.03/1], [S-03.01.03/2], [S-03.01.03/3a], [S-03.01.03/3b] [S-04.02.02/3b], on both applications; e2e/checks/cancel.spec.ts (/cancel with no token)."
     evidence: [test]
   - id: AC4
     text: >-
-      A booking stores the seminar, the account of the session (never one from the request), a copy of the account's
-      name, the dietary needs trimmed of legacy's trim characters and kept to 200 code points, the time, and the hash
-      of a new 256-bit token; the page then says "Thank you, your place is booked. A confirmation has been sent to
-      {email}." and offers "Back to the list"; the list shows one place fewer.
+      Of two cancellations of one booking at the same moment exactly one takes effect; the other gets the not-found
+      message; no code deletes a booking (lint).
     tests:
-      - kind: unit
-        plan: "packages/core/test/unit/text.test.ts (the dietary rule: 200 code points, never a split character)."
       - kind: integration
-        plan: "book.test.ts (each stored field; a name or account id sent in the form is ignored)."
-      - kind: e2e
-        plan: "e2e/specs/F-02.02-booking.spec.ts [S-02.02.03/2] [S-02.02.04/1] @smoke, [S-02.02.03/3], on both applications."
+        plan: "cancel.test.ts (two at once; a forced interleaving)."
+      - kind: unit
+        plan: "packages/core/test/unit/lint-rules.test.ts (a delete from bookings is refused by the lint)."
     evidence: [test]
   - id: AC5
     text: >-
-      The checks run in legacy's order: removed, closed, "You already have a place on this seminar.", then "Sorry,
-      this seminar is full." when live bookings are at or above the capacity (fixes B-02); a refusal stores and sends
-      nothing and shows the form again; nothing about a waiting list is shown or stored.
+      The cancel page shows the site name and the contact line like every page, has the title "Cancel - {site name}",
+      one heading "Cancel a place", "Back to the list", and passes the accessibility scan in each state (the question,
+      cancelled, not found); the outcome is announced in a region present before it changes.
     tests:
-      - kind: integration
-        plan: "book.test.ts (the order; at capacity; above capacity; cancelled bookings not counted)."
       - kind: e2e
-        plan: "e2e/specs/F-02.02-booking.spec.ts [S-02.02.05/1], [S-02.02.05/3], [S-02.02.06/1a] [S-02.02.07/1], on both applications."
-      - kind: e2e
-        plan: "e2e/checks/booking.spec.ts (B-02: a seminar whose bookings equal its capacity refuses a booking). Held on the new side, not compared: S-02.02.06/1b and /2 are `convention` (the defect fixed), and a comparison test that legacy fails would fail the legacy job on every pull request."
+        plan: "e2e/specs/F-01.03-every-page.spec.ts on both applications; e2e/checks/accessibility.spec.ts over the cancel pages added to e2e/checks/pages.ts."
     evidence: [test]
   - id: AC6
     text: >-
-      However many bookings arrive at once, a seminar never gets more live bookings than its capacity and a person
-      never two live bookings on one seminar; bookings of one seminar are decided one at a time under its row lock; a
-      lock wait over 5 seconds ends as "not available" with nothing stored.
+      The test-only route renames an account, only one whose address starts with "sem-3-" (accounts the tests made), and
+      answers with nothing a page would show.
     tests:
       - kind: integration
-        plan: "book.test.ts (20 concurrent bookings for 1 place; one person twice at once; a forced interleaving that holds the lock; the 5-second wait)."
-    evidence: [test]
-  - id: AC7
-    text: >-
-      The confirmation mail goes, after the booking has committed, to the account's bare address, from the settings'
-      sender, plain text UTF-8, subject "Your place at: {title}", body exactly as S-02.03.01/3 with the name copied at
-      booking, the fixed closing "Staff Development", no dietary needs, and the link {SITE_URL}/cancel/{token}.
-    tests:
-      - kind: unit
-        plan: "packages/core/test/unit/confirmation-mail.test.ts (the text, line by line; the link joined with one slash)."
-      - kind: e2e
-        plan: "e2e/specs/F-02.03-confirmation-mail.spec.ts [S-02.03.01/1], /2, /3 /4, /5, [S-02.03.02/2] [QR-08]; e2e/specs/F-02.02-booking.spec.ts [S-02.02.03/4], on both applications."
-    evidence: [test]
-  - id: AC8
-    text: >-
-      The transport requires the STARTTLS upgrade with a verified certificate and authentication unless the
-      configuration names a weaker level; it never falls back to clear text; a send has an overall deadline of 15
-      seconds; when the relay refuses, cannot be reached or does not answer in time, the booking stands and the page
-      says "Thank you, your place is booked. The confirmation could not be sent to {email}." (fixes B-07); the
-      transport's debug logging is off.
-    tests:
-      - kind: integration
-        plan: "packages/core/test/integration/mail-transport.test.ts with a local SMTP server (smtp-server) offering and refusing STARTTLS and AUTH, refusing the message, and never answering; book.test.ts (the booking stands when the mail fails)."
-      - kind: unit
-        plan: "apps/web/test/booking.test.tsx (the page's words for a confirmation sent and one not sent)."
-    evidence: [test]
-  - id: AC9
-    text: >-
-      The cancel token is 32 bytes from a cryptographic source in base64url (43 characters), made once when the booking
-      is stored and placed only in its mail; only its SHA-256 hash is stored; no page shows it.
-    tests:
-      - kind: unit
-        plan: "packages/core/test/unit/cancel-token.test.ts (form, length, hash)."
-      - kind: integration
-        plan: "book.test.ts (the stored hash is the hash of the token in the mail; the token is not stored)."
-    evidence: [test]
-  - id: AC10
-    text: >-
-      A seminar with the removed mark cannot be booked or opened (the page goes to the list), through the one "not
-      removed" rule; a seminar moved by the administrator after the page was opened is judged at the booking's instant.
-    tests:
-      - kind: integration
-        plan: "book.test.ts (removed; moved to today between opening and booking)."
-      - kind: e2e
-        plan: "e2e/specs/F-02.02-booking.spec.ts [S-02.02.02/3] (moved), on both applications."
-    evidence: [test]
-  - id: AC11
-    text: >-
-      The site name is in the browser title of the list, the sign-in and the booking pages; signing out ends the
-      session and the booking page then asks for sign-in again.
-    tests:
-      - kind: e2e
-        plan: "e2e/specs/F-04.03-settings.spec.ts [S-04.03.01/1a]; e2e/specs/F-01.02-sign-out.spec.ts, on both applications."
-    evidence: [test]
-  - id: AC12
-    text: >-
-      The booking page, open, closed, after booking and after a refusal, passes the accessibility scan; the outcome
-      of booking is announced (an alert or status region present before it changes).
-    tests:
-      - kind: e2e
-        plan: "e2e/checks/accessibility.spec.ts over the booking pages added to e2e/checks/pages.ts."
-    evidence: [test]
-  - id: AC13
-    text: >-
-      The test-only routes move a seminar to another date and mark it removed, only for seminars whose title starts
-      with "sem-3-" (rows the tests made), and answer with nothing a page would show.
-    tests:
-      - kind: integration
-        plan: "apps/web/test/test-routes.test.ts."
+        plan: "apps/web/test/test-routes.test.ts; packages/core/test/integration/test-helpers.test.ts."
     evidence: [test]
 out_of_scope:
-  - The cancel page and cancelling (W4); the tests that follow a cancel link ([S-02.02.05/2], [S-02.03.02/1], [S-02.01.02/1]) stay in e2e/pending/.
-  - Security headers and the health answer (W5).
+  - Old addresses such as /cancel.php?id=n (W5, design §6.3).
+  - Security headers, the health answer and the 503 page (W5).
