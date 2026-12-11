@@ -85,3 +85,16 @@ The design was approved in PR #101 (review 6289480504). An entry's heading names
 - **Why, and who found it:** the stage 9 economy review (finding 7). No route defers data, so telling robots apart changed nothing anyone could observe. The reviewer of PR #130 (finding 3) noted that the appendix still listed it.
 - **Sections changed:** DR-01
 - **Reviewer's class:** pending: asked of the reviewer on this pull request.
+
+## 7. S24 and the not-available page's title; §12, the time-zone name risk (`1d46fff`)
+
+- **Approved:**
+  - S24 ★: "each page has one main heading, a language and a title \"{page} - {site name}\"".
+  - S17 ★: the not-available page is "rendered without reading the database and therefore … without the site name or contact address".
+  - §12 lists no risk for migration 0002's time-zone check.
+- **Now:**
+  - S24 (`docs/system-design.md:309`) adds: "(the \"not available\" page, which is rendered without reading the database, has its page name only, S17)". This is what the page has always done (`apps/web/app/root.tsx`, the error boundary's not-available branch). The two statements now agree in their text.
+  - §12 (`docs/system-design.md:212`) adds the risk that a later PostgreSQL drops a time-zone name a settings row holds, so that restoring a dump fails on `settings`, and what would show it early.
+- **Why, and who found it:** the reviewer's re-check of the stage 9 audit. For S24, S24's text and S17's disagreed. For §12, the response to audit finding 14 said the risk was noted, and it was not.
+- **Sections changed:** S24, §12
+- **Reviewer's class:** pending: asked of the reviewer on this pull request.
