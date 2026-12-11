@@ -54,7 +54,7 @@ describe('[S23] [QR-19] [S-01.02.01] each old address gets its answer before any
   });
 });
 
-describe('[S23] no route of the application ends in .php', () => {
+describe('[S23] [QR-19] no route of the application ends in .php', () => {
   it('the built route table', async () => {
     const built = path.join(path.dirname(fileURLToPath(import.meta.url)), '../build/server/index.js');
     const { routes } = (await import(built)) as ServerBuild;
