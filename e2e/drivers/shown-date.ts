@@ -5,9 +5,20 @@ const MONTHS: Record<string, string> = { Jan: '01', Feb: '02', Mar: '03', Apr: '
   Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12', January: '01', February: '02', March: '03', April: '04',
   June: '06', July: '07', August: '08', September: '09', October: '10', November: '11', December: '12' };
 
-/** "Thu 17 Dec 2026" or "Thursday 17 December 2026" -> 2026-12-17; anything else is returned marked unreadable. */
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const FULL_WEEKDAYS: Record<string, string> = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday',
+  Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
+
+/**
+ * "Thu 17 Dec 2026" or "Thursday 17 December 2026" -> 2026-12-17. Anything else, a weekday that is not that date's
+ * included, is returned marked unreadable: the weekday is part of the date as shown.
+ */
 export function isoDate(shown: string): string {
-  const m = /^\w+ (\d{1,2}) (\w+) (\d{4})$/.exec(shown.trim());
-  if (!m || !MONTHS[m[2]!]) return `unreadable date: ${shown}`;
-  return `${m[3]}-${MONTHS[m[2]!]}-${m[1]!.padStart(2, '0')}`;
+  const m = /^(\w+) (\d{1,2}) (\w+) (\d{4})$/.exec(shown.trim());
+  if (!m || !MONTHS[m[3]!]) return `unreadable date: ${shown}`;
+  const iso = `${m[4]}-${MONTHS[m[3]!]}-${m[2]!.padStart(2, '0')}`;
+  const weekday = WEEKDAYS[new Date(`${iso}T12:00:00Z`).getUTCDay()]!;
+  if (m[1] !== weekday && m[1] !== FULL_WEEKDAYS[weekday]) return `unreadable date: ${shown}`;
+  return iso;
 }

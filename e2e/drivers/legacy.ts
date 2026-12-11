@@ -4,7 +4,7 @@ import type {
   SignInPage, Where,
 } from './driver.ts';
 import { legacySetup } from './legacy-setup.ts';
-import { mailsMentioning, mailsTo } from './mail.ts';
+import { mailsMentioning, mailsMentioningWithinWindow, mailsTo, mailsToWithinWindow } from './mail.ts';
 import { settleFromNow } from './settle.ts';
 import { isoDate } from './shown-date.ts';
 
@@ -134,12 +134,11 @@ export class LegacyDriver implements Driver {
         return { date: text(td[0] ?? null), start: text(td[1] ?? null), title: text(td[2] ?? null),
           room: text(td[3] ?? null), places: text(td[4] ?? null), link: !!tr.querySelector('a[href*="signup.php"]') };
       });
-      const p = [...document.querySelectorAll('#main > p')].map((e) => text(e));
-      return { heading: text(document.querySelector('h1')), rows, empty: p.find((t) => t.startsWith('There are no')) ?? null };
+      return { heading: text(document.querySelector('h1')), rows };
     });
     const rows: ListRow[] = r.rows.filter((x) => x.title.startsWith(prefix)).map((x) => ({
       date: isoDate(x.date), start: x.start, title: x.title, room: x.room, places: x.places, leadsToBooking: x.link }));
-    return { where: whereIs(this.page.url()), frame: await this.frame(), heading: r.heading, rows, emptyMessage: r.empty };
+    return { where: whereIs(this.page.url()), frame: await this.frame(), heading: r.heading, rows };
   }
 
   async signIn(email: string, password: string): Promise<SignInPage | Landing> {
@@ -198,7 +197,7 @@ export class LegacyDriver implements Driver {
         title: text(main.querySelector('h1')), when, description,
         name: nameP ? text(nameP.querySelector('b')) : null,
         nameEditable: !!form && form.querySelectorAll('input:not([type=hidden]):not([type=submit]), textarea:not([name=dietary])').length > 0,
-        hasDietary: !!dietary, dietary: dietary?.value ?? '',
+        hasDietary: !!dietary,
         canBook: !!form?.querySelector('input[type=submit]'),
         closing: [...main.querySelectorAll('p.small')].map((p) => text(p))[0] ?? null,
         message: msg ? text(msg) : null,
@@ -210,7 +209,7 @@ export class LegacyDriver implements Driver {
       where: whereIs(this.page.url()), frame: await this.frame(), title: r.title,
       date: m ? isoDate(m[1]!) : `unreadable: ${r.when}`, start: m ? m[2]! : '', room: m ? m[3]! : '',
       description: r.description, nameShown: r.name, nameEditable: r.nameEditable, hasDietaryField: r.hasDietary,
-      canBook: r.canBook, closingNote: r.closing, message: r.message, dietaryInForm: r.dietary, offersBackToList: r.back,
+      canBook: r.canBook, closingNote: r.closing, message: r.message, offersBackToList: r.back,
     };
   }
 
@@ -231,6 +230,14 @@ export class LegacyDriver implements Driver {
 
   async mailsMentioning(text: string, atLeast = 0): Promise<Mail[]> {
     return mailsMentioning(this.env.mailURL, this.env.baseURL, text, atLeast);
+  }
+
+  async mailsToWithinWindow(address: string): Promise<Mail[]> {
+    return mailsToWithinWindow(this.env.mailURL, this.env.baseURL, address);
+  }
+
+  async mailsMentioningWithinWindow(text: string): Promise<Mail[]> {
+    return mailsMentioningWithinWindow(this.env.mailURL, this.env.baseURL, text);
   }
 
   async openLink(link: string): Promise<CancelPage | Landing> {

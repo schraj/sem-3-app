@@ -45,6 +45,20 @@ export function mailsMentioning(mailURL: string, siteURL: string, text: string, 
   return search(mailURL, siteURL, `"${text}"`, atLeast);
 }
 
+/**
+ * Every mail to `address` that arrives within the whole window `mailsTo` would wait, oldest first. For a spec whose
+ * point is that no mail (or no further mail) is sent: a mail sent after the page answered is seen, as `mailsTo` would
+ * see it, and not missed by reading the mailbox at once.
+ */
+export function mailsToWithinWindow(mailURL: string, siteURL: string, address: string): Promise<Mail[]> {
+  return search(mailURL, siteURL, `to:"${address}"`, Infinity);
+}
+
+/** Every mail, to anyone, whose subject or text contains `text`, arriving within the whole window; see above. */
+export function mailsMentioningWithinWindow(mailURL: string, siteURL: string, text: string): Promise<Mail[]> {
+  return search(mailURL, siteURL, `"${text}"`, Infinity);
+}
+
 async function search(mailURL: string, siteURL: string, terms: string, atLeast: number): Promise<Mail[]> {
   const query = encodeURIComponent(terms);
   let found: Summary[];

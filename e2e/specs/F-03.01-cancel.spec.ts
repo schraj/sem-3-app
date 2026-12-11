@@ -92,7 +92,7 @@ test.describe('[S-03.01.03] A booking that cannot be cancelled', () => {
     expect(page.confirmLabel).toBeNull();
   });
 
-  test('[S-03.01.03/2] confirming a second time gives the same message and changes nothing', async ({ driver }) => {
+  test('[S-03.01.03/2] [S15] confirming a second time gives the same message and changes nothing', async ({ driver }) => {
     const { s, link } = await booked(driver);
     const other = await driver.inNewBrowser();
     await driver.openLink(link);
@@ -103,7 +103,7 @@ test.describe('[S-03.01.03] A booking that cannot be cancelled', () => {
     expect(second.message).toBe(GONE);
     expect(second.confirmLabel).toBeNull();
     expect((await driver.openList(s.title)).rows[0]!.places).toBe('5 left');
-    expect(await driver.mailsMentioning(s.title)).toHaveLength(1);
+    expect(await driver.mailsMentioningWithinWindow(s.title)).toHaveLength(1);
   });
 
   test('[S-03.01.03/3a] a damaged link gets the same message', async ({ driver }) => {

@@ -1,21 +1,40 @@
-item: design-text
-stories: []
-design: []
-title: "Design text as built (part review); --password-stdin refuses a terminal, as DR-11 approved"
+item: fix-e2e-bites
+stories: [S-02.02.02, S-03.01.03, S-02.01.01, S-02.02.01]
+design: [S15]
+title: "Part review fixes in the comparison suite: an absence of mail is read after the whole wait; the shown date's weekday is checked"
 tier: standard
 tier_reason: >-
-  Stage 9 (part review). Mostly documents: the design's text corrected where it said more or other than was built
-  (S3, S17, §4, §8, §9, DR-06 and DR-11 appendices), logged as design-change entry 5. One code change, in
-  packages/core/src/cli/password-input.ts: the administrator's --password-stdin refuses a terminal on standard input,
-  which DR-11 (a commitment) approved and the code had dropped; the reviewer classed the first version of entry 5
-  weaker for it, and the approved design is restored in code. Standard, not light, because DR-11 is a commitment
-  and the command handles passwords. Ledger sem3-05f.
+  Stage 9 (part review), bite check R5. Two comparison tests whose point is that no (further) mail is sent read the
+  mailbox at once, so a mail sent after the page answered escaped them (S15 ★, mail only after a stored booking); and
+  the drivers' date reader threw the weekday away, so a list showing a wrong date passed. The change touches only
+  e2e/drivers (two new readers for an absence, on both drivers; the date reader) and two spec lines, plus a unit test
+  of the date reader run with the lint. Standard because the specs hold required criteria and S15 is a commitment.
+  R5 findings 1-3; finding 4 is held by e2e/checks/session.spec.ts and finding 5 by the core's cancel test (S20).
+  Also the economy review's finding 9: two driver readers no spec asserts (the empty list's message, the dietary
+  field's value) are removed, so a driver reads only what a spec checks. Ledger sem3-y1r and part of sem3-59w.
 criteria:
   - id: AC1
     text: >-
-      [DR-11] With --password-stdin and a terminal on standard input, the command refuses before reading anything;
-      from a pipe or a file it reads all of standard input less one final line ending, and refuses an empty one.
+      [S15] A booking refused because booking has closed sends no mail, read after the whole window the mail reader
+      waits, so a mail sent after the page answered is seen; on both applications.
+    tests:
+      - kind: e2e
+        plan: "e2e/specs/F-02.02-booking.spec.ts S-02.02.02/3, with the driver's new reader for an absence."
+    evidence: [test]
+  - id: AC2
+    text: >-
+      [S15] Confirming a cancel a second time sends no further mail, read after the whole window; on both applications.
+    tests:
+      - kind: e2e
+        plan: "e2e/specs/F-03.01-cancel.spec.ts S-03.01.03/2, with the reader for an absence."
+    evidence: [test]
+  - id: AC3
+    text: >-
+      The drivers read a shown date only when its weekday is that date's; a wrong weekday is unreadable, so the list
+      and booking specs that compare dates fail on it.
     tests:
       - kind: unit
-        plan: "packages/core/test/unit/password-input.test.ts, with standard input replaced by a stream marked as a terminal or not."
+        plan: "e2e/drivers/shown-date.test.ts (node:test, run by npm run lint); the list spec on the new application with the weekday broken."
+      - kind: e2e
+        plan: "e2e/specs/F-02.01-seminar-list.spec.ts S-02.01.01/4a reads every date through the checked reader."
     evidence: [test]
