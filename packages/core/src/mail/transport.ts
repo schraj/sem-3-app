@@ -14,8 +14,15 @@ export type OutgoingMail = { from: string; to: string; subject: string; text: st
 /** `sent` only when the relay accepted the message within the deadline; `failed` in every other case. */
 export type SendResult = 'sent' | 'failed';
 export type Mailer = { send(mail: OutgoingMail): Promise<SendResult> };
+export type RelayCheck = {
+  /**
+   * Whether the relay can be used as a booking's mail would use it: connect, greet, upgrade and authenticate as the
+   * configuration demands, then quit, within `withinMs` (QR-16). Never throws.
+   */
+  check(withinMs: number): Promise<boolean>;
+};
 
-export function createMailer(mail: ServerConfig['mail'], opts: { deadlineMs?: number } = {}): Mailer {
+export function createMailer(mail: ServerConfig['mail'], opts: { deadlineMs?: number } = {}): Mailer & RelayCheck {
   const deadlineMs = opts.deadlineMs ?? SEND_DEADLINE_MS;
   const transport = nodemailer.createTransport({
     host: mail.host,
@@ -32,6 +39,18 @@ export function createMailer(mail: ServerConfig['mail'], opts: { deadlineMs?: nu
   });
 
   return {
+    async check(withinMs) {
+      let timer: NodeJS.Timeout | undefined;
+      const late = new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), withinMs); });
+      try {
+        return await Promise.race([transport.verify().then(() => true, (e: unknown) => {
+          console.error(`mail: the relay check failed (${(e as { code?: string }).code ?? (e as Error).name})`);
+          return false;
+        }), late]);
+      } finally {
+        clearTimeout(timer);
+      }
+    },
     async send(m) {
       const sending = transport.sendMail({ from: m.from, to: m.to, subject: m.subject, text: m.text, textEncoding: 'quoted-printable' });
       let timer: NodeJS.Timeout | undefined;

@@ -26,3 +26,7 @@ function shared<T>(name: string): RouterContext<T> {
 
 export const servicesContext = shared<Services>('services');
 export const requestContext = shared<RequestState>('request');
+/** The nonce of this response's content security policy, for the scripts the page renders (S14). */
+export const nonceContext = shared<string>('nonce');
+/** Set when the request met a failure that means "not available" (S17); the server entry answers it with 503. */
+export const failureContext = shared<{ notAvailable: boolean }>('failure');

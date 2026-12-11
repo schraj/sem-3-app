@@ -1,8 +1,9 @@
-import { Form, Link, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from 'react-router';
-import type { ReactNode } from 'react';
+import { Form, isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteError, useRouteLoaderData } from 'react-router';
+import { useContext, type ReactNode } from 'react';
 import { readSettings } from '@sem3/core';
 import type { Route } from './+types/root';
 import { requestContext, servicesContext } from './context.ts';
+import { Nonce } from './nonce.ts';
 import { sessionStorageFor } from './session.server.ts';
 import './styles.css';
 
@@ -31,8 +32,15 @@ export function pageTitle(page: string, root: { siteName: string } | undefined):
   return root ? `${page} - ${root.siteName}` : page;
 }
 
+/** Whether an error page is the not-found page; every other error page is the not-available page (S17). */
+const notFound = (error: unknown) => isRouteErrorResponse(error) && error.status === 404;
+
 export function Layout({ children }: { children: ReactNode }) {
-  const site = useRouteLoaderData<typeof loader>('root');
+  const error = useRouteError();
+  // The not-available page shows nothing read from the database: no site name, no contact line (S17).
+  const rootData = useRouteLoaderData<typeof loader>('root');
+  const site = error && !notFound(error) ? undefined : rootData;
+  const nonce = useContext(Nonce);
   return (
     <html lang="en">
       <head>
@@ -59,8 +67,8 @@ export function Layout({ children }: { children: ReactNode }) {
         </header>
         {children}
         {site && <footer className="site">Questions about a seminar? Contact {site.contactEmail}</footer>}
-        <ScrollRestoration />
-        <Scripts />
+        <ScrollRestoration nonce={nonce} />
+        <Scripts nonce={nonce} />
       </body>
     </html>
   );
@@ -68,4 +76,23 @@ export function Layout({ children }: { children: ReactNode }) {
 
 export default function App() {
   return <Outlet />;
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  if (notFound(error)) {
+    return (
+      <main>
+        <h1>Page not found</h1>
+        <p>There is no page at this address.</p>
+        <p><Link to="/">Back to the list</Link></p>
+      </main>
+    );
+  }
+  return (
+    <main>
+      <title>Not available</title>
+      <h1>Not available</h1>
+      <p>The seminar booking site is not available at the moment. Please try again later.</p>
+    </main>
+  );
 }
