@@ -131,3 +131,69 @@ From `docs/item-times.tsv` (`ci_wait_min`):
 | parity-final | ~8 |
 
 Total: about 93 minutes over 10 items; with part 1's 84, about 177 minutes over 21 items. A run took about 3 to 4 minutes of work after a negligible queue. Waits above two runs came from a second round after a review or a merge of `main`.
+
+## Part 3: closing reviews, fix round, answers and handover (stages 11 to 14), and the run's total
+
+True at commit `6dbb3d4` (the last code commit). Computed on 2026-12-11 from every workflow run of the repository so far (566 runs, 2026-12-10T22:43:57Z to 2026-12-11T22:58:08Z), with the same script (`ci/job-minutes.py` in `schraj/sem-3-notes`). The figures are cumulative; the last column is stages 11 to 14 alone (the difference from part 2).
+
+| workflow / job | jobs run | pull_request | pull_request_review | push | schedule | workflow_run | minutes | stages 11 to 14 alone |
+|---|---|---|---|---|---|---|---|---|
+| ci / parity-legacy | 150 | 255 | 0 | 118 | 32 | 0 | 405 | 129 |
+| merge-gate / merge-gate | 235 | 0 | 0 | 0 | 0 | 235 | 235 | 77 |
+| ci / e2e-full | 70 | 44 | 0 | 147 | 34 | 0 | 225 | 92 |
+| ci / e2e-smoke | 87 | 178 | 0 | 0 | 0 | 0 | 178 | 47 |
+| ci / backend | 173 | 106 | 0 | 45 | 24 | 0 | 175 | 58 |
+| ci / e2e-plan | 173 | 104 | 0 | 45 | 24 | 0 | 173 | 57 |
+| ci / frontend | 173 | 104 | 0 | 45 | 24 | 0 | 173 | 57 |
+| ci / lint | 173 | 104 | 0 | 45 | 24 | 0 | 173 | 57 |
+| ci / parity | 152 | 107 | 0 | 51 | 13 | 0 | 171 | 42 |
+| ci / design-changes | 104 | 104 | 0 | 0 | 0 | 0 | 104 | 26 |
+| ci / e2e | 104 | 104 | 0 | 0 | 0 | 0 | 104 | 26 |
+| ci / evidence-gate | 95 | 95 | 0 | 0 | 0 | 0 | 95 | 22 |
+| merge-gate-trigger / review-arrived | 72 | 4 | 68 | 0 | 0 | 0 | 72 | 20 |
+| ci / main-red | 52 | 0 | 0 | 42 | 10 | 0 | 52 | 14 |
+| **total** | 1813 | 1309 | 68 | 538 | 185 | 235 | **2335** | **724** |
+
+by workflow: ci 2028, merge-gate 235, merge-gate-trigger 72. The run's total is **2335 Linux minutes**.
+
+What the figures say:
+- **The legacy job is still the largest single cost:** 405 minutes, 17% of the total; with `parity`, 25%. This project's rule runs the whole comparison suite on every pull request and every push to `main`.
+- **The merge gate and its trigger** (307 minutes, 13%) are billed a whole minute each for a few seconds of work.
+- **From the handover on, the tiers are off** (`E2E_TIERS` deleted at about 21:52Z): each pull request runs `e2e-full` instead of `e2e-smoke`, about the same minutes at this suite's size (52 comparison tests and 78 to 84 checks in one shard). The evidence-gate job is gone from 6dbb3d4 on.
+
+### Red main and waiting
+
+From `node ci/red-main-report.mjs --limit 600` (the whole-suite runs of `main`):
+
+56 whole-suite run(s) of main read, 2026-12-10T23:03:59Z to 2026-12-11T22:53:59Z; main went red 0 time(s).
+
+| runs | count | queued, median | queued, p90 | working, median | working, p90 |
+|---|---|---|---|---|---|
+| pull requests | 104 | 0.0 min | 0.1 min | 3.2 min | 4.2 min |
+| main | 69 | 0.0 min | 0.0 min | 3.6 min | 4.3 min |
+
+**Correction to parts 1 and 2: two runs on `main` were red, in the backend job, and this file did not record them.** The report above counts only the whole-suite E2E result, which passed in both. The cause was investigated at the time, as a flaky teardown seen first on PR #115 (ledger task sem3-56j, PR #117), but the red runs on `main` were not written down here; they are now, from the runs' logs:
+
+| run | commit | when | what failed | cause |
+|---|---|---|---|---|
+| 48686946499 | `51ea2f2` (push) | 2026-12-11T01:03Z | `backend`: every test passed; Vitest reported one unhandled error, `terminating connection due to administrator command` (code 57P01), and failed the job | A test file dropped its database `WITH (FORCE)` while the pool still held an idle connection; PostgreSQL ended that connection, and `pg` raised an `error` event on a client that had no listener. |
+| 48696399274 | `2239497` (push) | 2026-12-11T02:13Z | `backend`: 23 files and 189 tests passed; the same unhandled 57P01 error | The same. |
+
+The test helper's teardown was fixed in PR #117 (`95c286c`, merged 02:27Z): after the pool ends it waits until PostgreSQL shows no connection to the database before dropping it (`packages/core/src/testing.ts`, guarded by `test-database.test.ts`). The underlying fault, an `error` event with no listener, is the one closing-review finding #140 later reported from the running server; PR #156 (`63a5a51`) gives every pooled connection its own listener, with `packages/core/test/integration/database-connection-lost.test.ts` failing first. Neither commit was at fault: the scheduled run on `51ea2f2` passed at 01:27Z, and the next push run after `2239497` passed at 02:27Z. No run on `main` has failed since: every one after 02:13Z passed, 24 of 24 scheduled runs over the whole build. No culprit search was needed, because no commit had broken a test.
+
+### My minutes waiting on CI, per work item (stages 11 to 14)
+
+From `docs/item-times.tsv` (`ci_wait_min`):
+
+| item | ci_wait_min |
+|---|---|
+| fix-unlistened-errors | 8 |
+| fix-switched-off-tests | 12 |
+| gate-no-skipped-tests | 11 |
+| fix-round-cheap | 7 |
+| process-zero-tests | 4 |
+| handover-guide | 8 |
+| handover-newcomer | 8 |
+| handover-residue | 9 |
+
+Total: 67 minutes over 8 items; with parts 1 and 2, about 244 minutes over 29 items. Stages that are not work items add about 42 minutes more (`docs/stage-times.tsv`).
