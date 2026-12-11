@@ -7,7 +7,7 @@
   "scripts": {
     "build": "npm run build -w @sem3/core && npm run build -w @sem3/web",
     "typecheck": "npm run typecheck -w @sem3/core && npm run typecheck -w @sem3/web && tsc -p e2e",
-    "lint": "eslint .",
+    "lint": "eslint . && node e2e/lint/check-e2e.mjs && node --test e2e/lint/",
     "test": "npm test -w @sem3/core && npm test -w @sem3/web",
     "db:migrate": "npm run db:migrate -w @sem3/core",
     "db:seed": "npm run db:seed -w @sem3/core --",
