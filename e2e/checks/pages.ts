@@ -34,4 +34,38 @@ export const pages: ScannedPage[] = [
     },
   },
   { name: 'seminar list while signed in', path: '/', as: 'member of staff' },
+  {
+    name: 'booking page, open',
+    as: 'member of staff',
+    open: async (_page, driver) => {
+      const s = await driver.givenSeminar({ title: 'sem-3-checks Open for booking', date: day(10), start: '10:00', room: 'Room 1',
+        capacity: 5, description: 'A first line.\nA second line.' });
+      await driver.openBookingPage(s);
+    },
+  },
+  {
+    name: 'booking page, closed',
+    as: 'member of staff',
+    open: async (_page, driver) => {
+      await driver.openBookingPage(await driver.givenSeminar({ title: 'sem-3-checks Closed for booking', date: day(0), start: '10:00', room: 'Room 1' }));
+    },
+  },
+  {
+    name: 'booking page, after booking',
+    as: 'member of staff',
+    open: async (_page, driver) => {
+      await driver.openBookingPage(await driver.givenSeminar({ title: 'sem-3-checks Booked', date: day(10), start: '10:00', room: 'Room 1' }));
+      await driver.book('No nuts');
+    },
+  },
+  {
+    name: 'booking page, after a refusal',
+    as: 'member of staff',
+    open: async (_page, driver) => {
+      const s = await driver.givenSeminar({ title: 'sem-3-checks Refused', date: day(10), start: '10:00', room: 'Room 1', capacity: 1 });
+      await driver.givenBookings(s, 1);
+      await driver.openBookingPage(s);
+      await driver.book('');
+    },
+  },
 ];

@@ -1,10 +1,11 @@
 import { test, expect, uniq } from '../fixtures.ts';
+import type { BookingPage } from '../drivers/driver.ts';
 import { day } from '../dates.ts';
 
 // F-02.01: the list of seminars (S-02.01.01, S-02.01.02). Each test reads back only the rows of its own seminars
 // (their titles share a prefix the test made). The list with no seminar at all is one-side-only (O-15 in
-// docs/differences.md): legacy's sample seminars may not be removed. The tests that need signing in, the booking page
-// or cancelling wait in e2e/pending/F-02.01-seminar-list.spec.ts.
+// docs/differences.md): legacy's sample seminars may not be removed. The test that needs cancelling waits in
+// e2e/pending/F-02.01-seminar-list.spec.ts.
 
 test.describe('[S-02.01.01] See the coming seminars', () => {
   test('[S-02.01.01/1] a visitor who is not signed in can open the list of seminars @smoke', async ({ driver }) => {
@@ -39,6 +40,16 @@ test.describe('[S-02.01.01] See the coming seminars', () => {
     await driver.givenSeminar({ title: `${prefix} A late`, date: day(4), start: '15:00', room: 'R' });
     const list = await driver.openList(prefix);
     expect(list.rows.map((r) => r.title)).toEqual([`${prefix} A late`, `${prefix} B early`, `${prefix} A`, `${prefix} C`]);
+  });
+
+  test('[S-02.01.01/4a] each seminar shows its date, start time, title, room and places, and leads to its booking page', async ({ driver }) => {
+    const s = await driver.givenSeminar({ title: uniq('Shown'), date: day(12), start: '14:30', room: uniq('Room'), capacity: 7 });
+    await driver.loginAs('member of staff');
+    const list = await driver.openList(s.title);
+    expect(list.rows).toEqual([{ date: s.date, start: '14:30', title: s.title, room: s.room, places: '7 left', leadsToBooking: true }]);
+    const page = await driver.openBookingFromList(s.title) as BookingPage;
+    expect(page.where).toBe('booking');
+    expect(page.title).toBe(s.title);
   });
 });
 

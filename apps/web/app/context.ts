@@ -1,10 +1,10 @@
 import { createContext, type RouterContext, type Session } from 'react-router';
-import type { Clock, Database, HashChecks, Settings } from '@sem3/core';
+import type { Clock, Database, HashChecks, Mailer, Settings } from '@sem3/core';
 import type { SessionData, SessionStorageForRequest } from './session.server.ts';
 
 // What the server hands every request (server/app.ts), and what the root route's middleware adds for the request:
 // the instant read once from the clock (S4), the settings read once (S22), and the session resolved once (S10).
-export type Services = { db: Database; clock: Clock; hashChecks: HashChecks; siteUrl: string };
+export type Services = { db: Database; clock: Clock; hashChecks: HashChecks; mailer: Mailer; siteUrl: string };
 export type RequestState = {
   now: Temporal.Instant;
   settings: Settings;

@@ -85,3 +85,20 @@ export async function createBookings(db: Database, seminarId: string, n: number,
     }).execute();
   }
 }
+
+/** Rows a test made: their titles start with `sem-3-` (the rules of conduct). A set-up that changes a row refuses others. */
+const madeByTests = 'sem-3-%';
+
+/** The seminar moves to another date (as the administrator would move it). Refuses a seminar no test made. */
+export async function moveSeminar(db: Database, seminarId: string, date: string): Promise<void> {
+  const r = await db.updateTable('seminars').set({ seminar_date: date }).where('id', '=', seminarId)
+    .where('title', 'like', madeByTests).executeTakeFirst();
+  if (r.numUpdatedRows !== 1n) throw new Error('no such seminar made by a test');
+}
+
+/** The seminar is removed (its mark set, as the administrator would). Refuses a seminar no test made. */
+export async function removeSeminar(db: Database, seminarId: string, now: Temporal.Instant): Promise<void> {
+  const r = await db.updateTable('seminars').set({ removed_at: now.toString() }).where('id', '=', seminarId)
+    .where('title', 'like', madeByTests).executeTakeFirst();
+  if (r.numUpdatedRows !== 1n) throw new Error('no such seminar made by a test');
+}

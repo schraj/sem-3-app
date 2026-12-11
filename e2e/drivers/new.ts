@@ -60,8 +60,13 @@ export class NewDriver implements Driver {
   }
 
   async givenNameChanged(_person: Person, _name: string): Promise<void> { throw notBuilt('setup: renaming'); }
-  async givenSeminarMoved(_seminar: Seminar, _date: string): Promise<void> { throw notBuilt('setup: moving a seminar'); }
-  async givenSeminarRemoved(_seminar: Seminar): Promise<void> { throw notBuilt('setup: removing a seminar'); }
+  async givenSeminarMoved(seminar: Seminar, date: string): Promise<void> {
+    await this.setUp(`/test-only/seminars/${seminar.ref}/move`, { date });
+  }
+
+  async givenSeminarRemoved(seminar: Seminar): Promise<void> {
+    await this.setUp(`/test-only/seminars/${seminar.ref}/remove`, {});
+  }
 
   async loginAs(role: string): Promise<Person> {
     if (role !== 'member of staff') throw new Error(`setup: the new application has no role "${role}"`);
@@ -90,8 +95,12 @@ export class NewDriver implements Driver {
   }
 
   /** What the page the browser landed on shows, read as that page. */
-  private async landing(): Promise<SignInPage | Landing> {
-    return whereIs(this.page.url()) === 'sign-in' ? this.readSignIn() : this.readFrame();
+  private async landing(): Promise<SignInPage | BookingPage | Landing> {
+    switch (whereIs(this.page.url())) {
+      case 'sign-in': return this.readSignIn();
+      case 'booking': return this.readBooking();
+      default: return this.readFrame();
+    }
   }
 
   async openList(prefix?: string): Promise<ListPage> {
@@ -173,11 +182,60 @@ export class NewDriver implements Driver {
     await this.act(() => this.page.locator('body > header').getByRole('button', { name: 'Sign out' }).click());
     return this.readFrame();
   }
-  async openBookingFromList(_title: string): Promise<BookingPage | Landing> { throw notBuilt('the booking page'); }
-  async openBookingPage(_seminar: Seminar): Promise<BookingPage | Landing> { throw notBuilt('the booking page'); }
-  async readBooking(): Promise<BookingPage> { throw notBuilt('the booking page'); }
-  async book(_dietary?: string): Promise<BookingPage | Landing> { throw notBuilt('booking'); }
-  async backToList(_prefix?: string): Promise<ListPage> { throw notBuilt('"Back to the list"'); }
+
+  async openBookingFromList(title: string): Promise<BookingPage | Landing> {
+    await this.act(() => this.page.getByRole('main').getByRole('row').filter({ hasText: title })
+      .getByRole('link', { name: title }).click());
+    return this.landing() as Promise<BookingPage | Landing>;
+  }
+
+  async openBookingPage(seminar: Seminar): Promise<BookingPage | Landing> {
+    await this.go(`/seminars/${seminar.ref}`);
+    return this.landing() as Promise<BookingPage | Landing>;
+  }
+
+  async readBooking(): Promise<BookingPage> {
+    const r = await this.page.evaluate(() => {
+      const text = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const main = document.querySelector('main')!;
+      const desc = main.querySelector('p.description') as HTMLElement | null;
+      const form = main.querySelector('form');
+      const nameP = form ? [...form.querySelectorAll('p')].find((p) => text(p).startsWith('Name:')) : null;
+      const dietary = main.querySelector('textarea[name="dietary"]') as HTMLTextAreaElement | null;
+      const message = text(main.querySelector('.outcome'));
+      return {
+        title: text(main.querySelector('h1')), when: text(main.querySelector('p.when')),
+        description: desc ? desc.innerText.split('\n').map((l) => l.trim()) : [],
+        name: nameP ? text(nameP.querySelector('strong')) : null,
+        nameEditable: !!form && form.querySelectorAll('input:not([type=hidden]), textarea:not([name=dietary])').length > 0,
+        hasDietary: !!dietary, dietary: dietary?.value ?? '',
+        canBook: !!form && [...form.querySelectorAll('button')].some((b) => text(b) === 'Sign up'),
+        closing: text(main.querySelector('p.small')) || null,
+        message: message || null,
+        back: [...main.querySelectorAll('a')].some((a) => text(a) === 'Back to the list'),
+      };
+    });
+    const m = /^(.*) at (.*?), (.*)$/.exec(r.when);
+    return {
+      where: whereIs(this.page.url()), frame: await this.frame(), title: r.title,
+      date: m ? isoDate(m[1]!) : `unreadable: ${r.when}`, start: m ? m[2]! : '', room: m ? m[3]! : '',
+      description: r.description, nameShown: r.name, nameEditable: r.nameEditable, hasDietaryField: r.hasDietary,
+      canBook: r.canBook, closingNote: r.closing, message: r.message, dietaryInForm: r.dietary, offersBackToList: r.back,
+    };
+  }
+
+  async book(dietary = ''): Promise<BookingPage | Landing> {
+    const main = this.page.getByRole('main');
+    await main.getByLabel('Dietary needs (optional)').fill(dietary);
+    await this.act(() => main.getByRole('button', { name: 'Sign up' }).click());
+    return this.landing() as Promise<BookingPage | Landing>;
+  }
+
+  async backToList(prefix?: string): Promise<ListPage> {
+    await this.act(() => this.page.getByRole('main').getByRole('link', { name: 'Back to the list' }).click());
+    return this.readList(prefix);
+  }
+
   async mailsTo(address: string, atLeast = 0): Promise<Mail[]> {
     return mailsTo(this.env.mailURL, this.env.baseURL, address, atLeast);
   }

@@ -15,3 +15,15 @@ export function trimLikeLegacy(s: string): string {
 export function normalEmail(typed: string): string {
   return trimLikeLegacy(typed).replace(/[A-Z]/g, (c) => c.toLowerCase());
 }
+
+/** The most dietary needs a booking keeps, in Unicode code points (S21; QR-07). */
+export const DIETARY_LIMIT = 200;
+
+/**
+ * Dietary needs as stored: trimmed like legacy, then their first 200 code points, so no character's encoding is ever
+ * split (fixes B-08). A character made of several code points can still be cut between them, as any limit in code
+ * points allows.
+ */
+export function dietaryNeeds(typed: string): string {
+  return [...trimLikeLegacy(typed)].slice(0, DIETARY_LIMIT).join('');
+}

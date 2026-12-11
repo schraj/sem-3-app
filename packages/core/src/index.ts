@@ -22,3 +22,7 @@ export { signIn } from './use-cases/sign-in.ts';
 export type { SignInResult } from './use-cases/sign-in.ts';
 export { startSession, resolveSession, endSession } from './use-cases/sessions.ts';
 export type { SignedIn } from './use-cases/sessions.ts';
+export { createMailer } from './mail/transport.ts';
+export type { Mailer } from './mail/transport.ts';
+export { openSeminar, book } from './use-cases/booking.ts';
+export type { SeminarPage, SeminarShown, BookingOutcome } from './use-cases/booking.ts';

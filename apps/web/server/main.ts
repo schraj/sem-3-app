@@ -3,7 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ServerBuild } from 'react-router';
-import { ConfigError, createDatabase, createHashChecks, loadServerConfig, systemClock, type ServerConfig } from '@sem3/core';
+import { ConfigError, createDatabase, createHashChecks, createMailer, loadServerConfig, systemClock, type ServerConfig } from '@sem3/core';
 import { createApp } from './app.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -17,7 +17,8 @@ try {
   throw e;
 }
 
-const services = { db: createDatabase(config.databaseUrl), clock: systemClock, hashChecks: createHashChecks(), siteUrl: config.siteUrl };
+const services = { db: createDatabase(config.databaseUrl), clock: systemClock, hashChecks: createHashChecks(),
+  mailer: createMailer(config.mail), siteUrl: config.siteUrl };
 const production = process.env.NODE_ENV === 'production';
 let app;
 if (production) {
