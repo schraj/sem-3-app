@@ -24,11 +24,15 @@ const nonceOf = (res: Response) => /'nonce-([^']+)'/.exec(res.headers.get('conte
 describe('[S14] [S-01.02.01] every response carries the security headers (site address http)', () => {
   const { db } = scriptedDatabase(settingsOnly);
   let app: Served;
-  beforeAll(async () => { app = await serve({ db, testRoutes: true }); });
+  beforeAll(async () => {
+    app = await serve({ db, testRoutes: true,
+      assets: (req, res, next) => (req.path === '/assets/sem-3-probe.js' ? void res.type('js').send('void 0;') : next()) });
+  });
   afterAll(() => app.close());
 
   const cases: [string, string, RequestInit?][] = [
     ['a page', '/sign-in'],
+    ['an asset', '/assets/sem-3-probe.js'],
     ['page data', '/sign-in.data'],
     ['an old address (a redirect)', '/index.php', { redirect: 'manual' }],
     ['an unknown address (an error page)', '/no-such-page'],

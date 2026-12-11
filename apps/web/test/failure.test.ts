@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { createDatabase, createHashChecks } from '@sem3/core';
 import { formPost, scriptedDatabase, serve, settingsOnly, type Served } from './served.ts';
 
@@ -7,11 +7,13 @@ import { formPost, scriptedDatabase, serve, settingsOnly, type Served } from './
 // unknown address is 404. The log names the error's kind and code, never the path or a value the request carried.
 
 const NOT_AVAILABLE = 'The seminar booking site is not available at the moment. Please try again later.';
-let log: ReturnType<typeof vi.spyOn>;
+let log: MockInstance<typeof console.error>;
 beforeAll(() => { log = vi.spyOn(console, 'error').mockImplementation(() => {}); });
 afterEach(() => { log.mockClear(); });
 afterAll(() => { log.mockRestore(); });
 const logged = () => log.mock.calls.map((c) => c.join(' ')).join('\n');
+/** What the page shows: the document without its scripts (the hydration data repeats what loaders returned). */
+const shown = (html: string) => html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
 
 describe('[S17] [S-01.03.02] a database that cannot be reached answers 503 and the not-available page', () => {
   // Nothing listens on port 1: every connection is refused at once.
@@ -59,7 +61,7 @@ describe('[S17] [S11] the bound on password-hash checks answers 503, and nothing
   it('a sign-in beyond the bound', async () => {
     const res = await fetch(app.url('/sign-in'), formPost({ email: 'sem-3-bound@example.org', password: 'x', next: '' }));
     expect(res.status).toBe(503);
-    const html = await res.text();
+    const html = shown(await res.text());
     expect(html).toContain(NOT_AVAILABLE);
     // The settings were read for this request, but the not-available page shows nothing read from the database.
     expect(html).not.toContain('sem-3 Seminars');
@@ -67,6 +69,27 @@ describe('[S17] [S11] the bound on password-hash checks answers 503, and nothing
     expect(res.headers.get('set-cookie')).toBeNull();
     expect(queries.filter((q) => /^(insert|update|delete)/i.test(q))).toEqual([]);
     expect(logged()).toMatch(/not available: NotAvailableError/);
+  });
+});
+
+describe('[S17] a page whose own data cannot be read answers 503, without what the frame read', () => {
+  // The settings are read (the frame has them); the list's query finds the database gone.
+  const { db } = scriptedDatabase((sql) => {
+    if (/from "seminars"/.test(sql)) throw Object.assign(new Error('connection lost'), { code: '57P01' });
+    return settingsOnly(sql);
+  });
+  let app: Served;
+  beforeAll(async () => { app = await serve({ db }); });
+  afterAll(() => app.close());
+
+  it('the list', async () => {
+    const res = await fetch(app.url('/'));
+    expect(res.status).toBe(503);
+    const html = shown(await res.text());
+    expect(html).toContain(NOT_AVAILABLE);
+    expect(html).not.toContain('sem-3 Seminars');
+    expect(html).not.toContain('office@example.org');
+    expect(logged()).toMatch(/not available: Error 57P01/);
   });
 });
 

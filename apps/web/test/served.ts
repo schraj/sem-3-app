@@ -6,6 +6,7 @@ import {
   Kysely, PostgresAdapter, PostgresIntrospector, PostgresQueryCompiler,
   type CompiledQuery, type DatabaseConnection, type Driver, type QueryResult,
 } from 'kysely';
+import type { RequestHandler } from 'express';
 import type { ServerBuild } from 'react-router';
 import { createHashChecks, fixedClock, type Database, type Health, type HashChecks, type Mailer, type ServerConfig } from '@sem3/core';
 import { createApp } from '../server/app.ts';
@@ -47,7 +48,7 @@ export const settingsOnly = (sql: string) => (/from "settings"/.test(sql) ? [SET
 export type Served = { url: (p: string) => string; close: () => Promise<void> };
 
 export async function serve(opts: {
-  db: Database; hashChecks?: HashChecks; health?: Health; siteUrl?: string; testRoutes?: boolean;
+  db: Database; hashChecks?: HashChecks; health?: Health; siteUrl?: string; testRoutes?: boolean; assets?: RequestHandler;
 }): Promise<Served> {
   const siteUrl = opts.siteUrl ?? SITE;
   const config = { siteUrl, testRoutes: opts.testRoutes ?? false } as ServerConfig;
@@ -56,7 +57,7 @@ export async function serve(opts: {
     services: { db: opts.db, clock: fixedClock('2026-12-10T12:00:00Z'), hashChecks: opts.hashChecks ?? createHashChecks(), siteUrl, mailer: {} as Mailer },
     health: opts.health ?? { report: async () => ({ healthy: true, failed: [] }) },
     build: (await import(built)) as ServerBuild,
-    assets: (_req, _res, next) => next(),
+    assets: opts.assets ?? ((_req, _res, next) => next()),
   });
   const server: Server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));

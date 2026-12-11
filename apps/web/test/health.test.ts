@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi, type MockInstance } from 'vitest';
 import type { Health } from '@sem3/core';
 import { scriptedDatabase, serve, type Served } from './served.ts';
 
@@ -8,7 +8,7 @@ import { scriptedDatabase, serve, type Served } from './served.ts';
 let report: Awaited<ReturnType<Health['report']>> = { healthy: true, failed: [] };
 const { db, queries } = scriptedDatabase(() => { throw new Error('the health answer reads nothing from the database'); });
 let app: Served;
-let log: ReturnType<typeof vi.spyOn>;
+let log: MockInstance<typeof console.error>;
 beforeAll(async () => {
   log = vi.spyOn(console, 'error').mockImplementation(() => {});
   app = await serve({ db, health: { report: async () => report } });

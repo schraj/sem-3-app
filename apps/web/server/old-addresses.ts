@@ -2,13 +2,13 @@ import type { NextFunction, Request, Response } from 'express';
 
 // The one table of old addresses (statement S23, design §6.3, QR-19), consulted before any route. Legacy's pages had
 // `.php` addresses, and its mails wrote `//cancel.php?id=n` (B-09); repeated slashes at the start of a path are read
-// as one first. Every redirect is to a path on this site (S8).
+// as one before the path is parsed (a path starting `//` would otherwise be read as a host). Every redirect is to a
+// path on this site (S8).
 
 type Answer = { status: 301; to: string } | { status: 404 };
 
 /** What an old address gets, or null when the address is not an old one. */
-export function oldAddress(path: string, query: URLSearchParams): Answer | null {
-  const p = path.replace(/^\/+/, '/');
+export function oldAddress(p: string, query: URLSearchParams): Answer | null {
   switch (p) {
     case '/index.php': return { status: 301, to: '/' };
     case '/login.php': {
