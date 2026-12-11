@@ -25,7 +25,7 @@ let close: (() => Promise<void>) | undefined;
 afterEach(async () => { await close?.(); close = undefined; vi.clearAllMocks(); });
 
 async function serve(testRoutes: boolean): Promise<string> {
-  const app = createApp({ config: { siteUrl: SITE, testRoutes } as ServerConfig, services, build: notReached,
+  const app = createApp({ config: { siteUrl: SITE, testRoutes } as ServerConfig, services, health: { report: async () => ({ healthy: true, failed: [] }) }, build: notReached,
     assets: (_req, res) => { res.status(404).end(); } });
   const server = app.listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));

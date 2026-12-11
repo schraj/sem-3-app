@@ -3,7 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ServerBuild } from 'react-router';
-import { ConfigError, createDatabase, createHashChecks, createMailer, loadServerConfig, systemClock, type ServerConfig } from '@sem3/core';
+import { ConfigError, createDatabase, createHashChecks, createHealth, createMailer, loadServerConfig, systemClock, type ServerConfig } from '@sem3/core';
 import { createApp } from './app.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -17,8 +17,10 @@ try {
   throw e;
 }
 
-const services = { db: createDatabase(config.databaseUrl), clock: systemClock, hashChecks: createHashChecks(),
-  mailer: createMailer(config.mail), siteUrl: config.siteUrl };
+const mailer = createMailer(config.mail);
+const services = { db: createDatabase(config.databaseUrl), clock: systemClock, hashChecks: createHashChecks(), mailer,
+  siteUrl: config.siteUrl };
+const health = createHealth({ db: services.db, relay: mailer, clock: systemClock });
 const production = process.env.NODE_ENV === 'production';
 let app;
 if (production) {
@@ -27,12 +29,13 @@ if (production) {
   const assets = express.Router();
   assets.use('/assets', express.static(path.join(client, 'assets'), { immutable: true, maxAge: '1y' }));
   assets.use(express.static(client, { maxAge: '1h' }));
-  app = createApp({ config, services, build, assets });
+  app = createApp({ config, services, health, build, assets });
 } else {
   const vite = await import('vite').then((v) => v.createServer({ root, server: { middlewareMode: true } }));
   app = createApp({
     config,
     services,
+    health,
     build: () => vite.ssrLoadModule('virtual:react-router/server-build') as Promise<ServerBuild>,
     assets: vite.middlewares,
   });
