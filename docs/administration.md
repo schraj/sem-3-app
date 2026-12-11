@@ -167,7 +167,7 @@ Change one:
 UPDATE settings SET site_name = 'Staff Development Seminars';
 ```
 
-The database refuses an empty name or address, a line break in an address, and most mistyped time zones. Use a full zone name of the form `Area/City`, like `Europe/London`: PostgreSQL also accepts some short names (`BST`, `UTC+1`) that the application reads differently or not at all, and with those every page answers "not available".
+The database refuses an empty name or address, a line break in an address, and a time zone that is not a name in its list of zones (`SELECT name FROM pg_timezone_names;`). Use a full zone name of the form `Area/City`, like `Europe/London`; short names such as `BST` or `UTC+1` are refused, because the application would read them as another zone or not at all.
 
 There is no waiting-list setting: legacy's `waitlist_enabled` did nothing, and it is not carried over.
 

@@ -1,25 +1,11 @@
-contract: w5b-accessibility
+contract: w7-zone-check
 criteria:
 - id: AC1
   evidence:
-  - test: "e2e/checks/keyboard.spec.ts::sign in, book a place and cancel it (scripts on)"
-  - test: "e2e/checks/keyboard.spec.ts::[S24] the main heading takes focus after a navigation but is never in the tab order"
-  - test: "e2e/checks/keyboard.spec.ts::[S24] after a redirect to sign-in, focus is on the sign-in heading"
+  - test: "packages/core/test/integration/schema-and-seed.test.ts::refuses an abbreviation, a POSIX offset, an unknown name, the empty string, surrounding spaces and the list entries that are not zones; accepts IANA names"
 - id: AC2
   evidence:
-  - test: "e2e/checks/keyboard.spec.ts::sign in, book a place and cancel it (scripts on)"
-  - test: "e2e/checks/keyboard.spec.ts::sign in, book a place and cancel it (scripts off)"
+  - test: "packages/core/test/integration/schema-and-seed.test.ts::every zone name or abbreviation the table accepts and Node knows has the same offset in both, winter and summer"
 - id: AC3
   evidence:
-  - test: "e2e/checks/assets.spec.ts::[QR-18] assets: seminar list"
-  - test: "e2e/checks/assets.spec.ts::[QR-18] assets: seminar list with a full seminar and one with places"
-  - test: "e2e/checks/assets.spec.ts::[QR-18] assets: sign-in page"
-  - test: "e2e/checks/assets.spec.ts::[QR-18] assets: sign-in page after a refusal"
-  - test: "e2e/checks/assets.spec.ts::[QR-18] assets: seminar list while signed in"
-  - test: "e2e/checks/assets.spec.ts::[QR-18] assets: booking page, open"
-  - test: "e2e/checks/assets.spec.ts::[QR-18] assets: booking page, closed"
-  - test: "e2e/checks/assets.spec.ts::[QR-18] assets: booking page, after booking"
-  - test: "e2e/checks/assets.spec.ts::[QR-18] assets: booking page, after a refusal"
-  - test: "e2e/checks/assets.spec.ts::[QR-18] assets: cancel page, the question"
-  - test: "e2e/checks/assets.spec.ts::[QR-18] assets: cancel page, cancelled"
-  - test: "e2e/checks/assets.spec.ts::[QR-18] assets: cancel page, not found"
+  - test: "packages/core/test/integration/schema-and-seed.test.ts::the reference-data script refuses a zone the table would refuse, before inserting"

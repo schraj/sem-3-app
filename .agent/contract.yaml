@@ -1,49 +1,50 @@
-item: w5b-accessibility
-stories: [S-01.03.01, S-02.02.02, S-03.01.02]
-design: [S24]
-title: "Accessible as built: focus after a navigation, the keyboard-only check, and no failed asset request"
+item: w7-zone-check
+stories: [S-04.03.01]
+design: [S5, S19]
+title: "The settings' time zone is a zone name both PostgreSQL and Node read the same way"
 tier: full
 design_approval: "#101"
 tier_reason: >-
-  Behaviour every user sees on every page (S24, a commitment). It adds:
-  - focus moving to the page's main heading after a navigation in the browser;
-  - the keyboard-only browser check of QR-17: sign in, book and cancel a place with the keyboard alone, with scripts
-    on and off, asserting focus or the outcome region's role after each action;
-  - the asset check of QR-18: no stylesheet, image or font request fails on any page of e2e/checks/pages.ts.
-  It touches the root route, which every page renders through, so the tier is full, signed off by the operator's
-  approval of the design (PR #101). No migration and nothing stored.
+  A migration that tightens the check on the settings' time zone (DR-09, a commitment; design §5). PostgreSQL
+  accepts an abbreviation or a POSIX offset string (for example 'BST', 'UTC+1') in AT TIME ZONE. Node reads 'BST' as
+  Asia/Dhaka, so a stored 'BST' would put every date on every page in the wrong zone without any error (S5). Node
+  does not know 'UTC+1', so every page would answer not available. The check now accepts only a name in PostgreSQL's
+  list of zone names (pg_timezone_names), which are IANA names that Node reads the same way. The reference-data
+  script asks the same check before it inserts (S19), so it refuses instead of failing on the constraint. Found by the
+  reviewer of #115 (review 6291589494, finding 2; ledger sem3-xd2).
 rollback: >-
-  Revert the squashed commit. Focus stays where the browser leaves it after a navigation; the two checks go. No data
-  is touched.
+  Revert the squashed commit and run the migration's down, which restores the previous function body. No row is
+  changed by either direction.
 data_checks: >-
-  None: nothing stored changes.
+  The check is a function the table's CHECK calls; replacing its body does not re-check existing rows. A stored zone
+  that is no longer accepted stays, and the application still reads it by Node's list (DR-09); but while it is
+  stored, every UPDATE of the settings row is refused until the zone is changed to an accepted one in the same
+  statement. Nothing is deployed, and the reference-data script writes only names the new check accepts
+  (Europe/London).
 criteria:
   - id: AC1
     text: >-
-      After a navigation in the browser (a link followed, or a form whose answer is another page), focus moves to the
-      new page's main heading, which is not in the tab order. The first load of a page leaves focus where the browser
-      puts it. A form whose answer is the same page (a refused sign-in, a booking, a cancellation) leaves focus where
-      it is; its outcome is announced by the status or alert region it changes.
+      The settings table refuses a time zone that is not a name in PostgreSQL's list of zone names: an abbreviation
+      ('BST', 'CEST'), a POSIX offset string ('UTC+1', '<+01>-1'), an unknown name, the empty string, a name with
+      spaces around it, and the list's entries that are not zones ('Factory', 'localtime', 'posixrules'). It accepts
+      IANA names ('Europe/London', 'Europe/Paris', 'Etc/GMT-1', 'UTC').
     tests:
-      - kind: e2e
-        plan: "e2e/checks/keyboard.spec.ts (after following a link, after signing in, after a redirect to sign-in: the focused element is the main heading; the first load: nothing in main is focused; the heading has tabindex -1 and one Tab forward and back does not return to it; after a refused sign-in, a booking and a cancellation the region holds the outcome and focus is not on the heading)."
+      - kind: integration
+        plan: "packages/core/test/integration/schema-and-seed.test.ts: UPDATE settings with each value."
     evidence: [test]
   - id: AC2
     text: >-
-      A member of staff signs in, books a place and cancels it with the keyboard alone (Tab, Shift+Tab, Enter,
-      Space, typing), with scripts on and with scripts off. After each action its outcome is announced: focus is on
-      the main heading or the outcome stands in a status or alert region (the refusal at sign-in, booked, cancelled).
+      Every zone name or abbreviation the table accepts and Node knows gives the same UTC offset in Node and in PostgreSQL at the
+      same instant, so an accepted zone is never read as another zone; and Node knows every name the table accepts.
     tests:
-      - kind: e2e
-        plan: "e2e/checks/keyboard.spec.ts (the whole path, once with scripts on and once off; a refused sign-in)."
+      - kind: integration
+        plan: "packages/core/test/integration/schema-and-seed.test.ts: each name of pg_timezone_names and abbreviation of pg_timezone_abbrevs that the table accepts and Node knows, compared at two instants of 2020 (winter and summer), where the two tz data versions agree; the failure lists every name that differs."
     evidence: [test]
   - id: AC3
     text: >-
-      On every page of e2e/checks/pages.ts no stylesheet, image or font request fails (status 400 or more, or no
-      answer), and the page's stylesheet is applied.
+      The reference-data script refuses, with a message naming the value, a time zone the table would refuse, before
+      inserting anything ('BST').
     tests:
-      - kind: e2e
-        plan: "e2e/checks/assets.spec.ts (every page; fails on a failed request of those kinds, and when no stylesheet loaded)."
+      - kind: integration
+        plan: "packages/core/test/integration/schema-and-seed.test.ts: seedSettings with 'BST' answers refused and no row exists."
     evidence: [test]
-out_of_scope:
-  - The accessibility scan itself, which exists since the scaffold and covers each page as it was built.
