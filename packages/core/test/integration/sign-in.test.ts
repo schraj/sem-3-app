@@ -126,13 +126,50 @@ describe('[S11] [QR-01] [QR-02b] [S-01.01.03/1] [S-01.01.03/2] [S-01.01.03/3b] [
     expect((await row(p.id)).failed_logins).toBe(4);
   });
 
-  it('five wrong passwords sent at once beside the right one never leave the account signed in after a full count', async () => {
+  it('after five wrong passwords, six right ones sent at once are all refused and record nothing', async () => {
     const p = await person();
     const deps = { db: t.db, hashChecks: createHashChecks({ running: 8 }) };
     for (let i = 0; i < 5; i++) await signIn(deps, { email: p.email, password: 'x' }, at(0));
     const many = await Promise.all(Array.from({ length: 6 }, () => signIn(deps, { email: p.email, password: p.password }, at(1))));
     expect(many.every((r) => r.outcome === 'refused')).toBe(true);
     expect((await row(p.id)).failed_logins).toBe(5);
+  });
+});
+
+describe('[S11] the lock is decided when the attempt is recorded, not when the account was read (DR-10)', () => {
+  /** A hash check that gives its answer only when released, after the attempt has read the account. */
+  function held(): HashChecks & { started: Promise<void>; release: () => void } {
+    let started!: () => void, release!: () => void;
+    const s = new Promise<void>((r) => { started = r; }), r = new Promise<void>((x) => { release = x; });
+    return { started: s, release, verify: async (p: string, h: string) => { started(); await r; return verifyPassword(p, h); } };
+  }
+
+  async function lockMeanwhile(p: { id: string; email: string }) {
+    const deps = { db: t.db, hashChecks: createHashChecks() };
+    for (let i = 0; i < 5; i++) await signIn(deps, { email: p.email, password: 'x' }, at(0));
+    return row(p.id);
+  }
+
+  it('a right password whose check ends after the account was locked meanwhile is refused and records nothing', async () => {
+    const p = await person();
+    const hc = held();
+    const attempt = signIn({ db: t.db, hashChecks: hc }, { email: p.email, password: p.password }, at(1));
+    await hc.started;
+    const locked = await lockMeanwhile(p);
+    hc.release();
+    expect((await attempt).outcome).toBe('refused');
+    expect(await row(p.id)).toEqual(locked);
+  });
+
+  it('a wrong password whose check ends after the account was locked meanwhile is not counted', async () => {
+    const p = await person();
+    const hc = held();
+    const attempt = signIn({ db: t.db, hashChecks: hc }, { email: p.email, password: 'x' }, at(1));
+    await hc.started;
+    const locked = await lockMeanwhile(p);
+    hc.release();
+    expect((await attempt).outcome).toBe('refused');
+    expect(await row(p.id)).toEqual(locked);
   });
 });
 
