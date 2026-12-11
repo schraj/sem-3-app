@@ -40,7 +40,7 @@ test('[S10] [QR-10] signing in again gives a new id, and signing out ends the se
   }
 });
 
-test('[S13] [S25] signing out needs a form from this site: a visit to the address, or a post from elsewhere, changes nothing', async ({ page, driver }) => {
+test('[S13] [QR-21] [S25] signing out needs a form from this site: a visit to the address, or a post from elsewhere, changes nothing', async ({ page, driver }) => {
   const p = await driver.loginAs('member of staff');
   await page.goto('/sign-out');
   expect(new URL(page.url()).pathname).toBe('/');

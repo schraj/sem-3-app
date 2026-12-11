@@ -15,7 +15,7 @@ const logged = () => log.mock.calls.map((c) => c.join(' ')).join('\n');
 /** What the page shows: the document without its scripts (the hydration data repeats what loaders returned). */
 const shown = (html: string) => html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
 
-describe('[S17] [S-01.03.02] a database that cannot be reached answers 503 and the not-available page', () => {
+describe('[S17] [QR-09] [S-01.03.02] a database that cannot be reached answers 503 and the not-available page', () => {
   // Nothing listens on port 1: every connection is refused at once.
   const db = createDatabase('postgres://nobody@127.0.0.1:1/sem3_none');
   let app: Served;

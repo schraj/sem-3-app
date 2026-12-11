@@ -84,7 +84,7 @@ describe('[S7] [S20] [S-03.01.03/1] [S-03.01.03/2] [S-03.01.03/3a] [S-03.01.03/3
     expect((await rows(b.seminarId))[0]!.cancelled_at).toBeNull();
   });
 
-  it('an unknown token, and values of any other form, are "gone"', async () => {
+  it('[QR-23] an unknown token, and values of any other form, are "gone"', async () => {
     const b = await booked();
     for (const v of [randomBytes(32).toString('base64url'), b.token.slice(0, 42), `${b.token}A`, b.token.replace(/.$/, '+'), '', '1',
       `${b.token.slice(0, 42)}%`]) {

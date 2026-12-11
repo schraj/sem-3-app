@@ -17,7 +17,7 @@ criteria:
   - test: "packages/core/test/unit/password.test.ts::refuses a stored hash with other parameters, without computing it"
 - id: AC5
   evidence:
-  - test: "packages/core/test/unit/config.test.ts::requires credentials at the default mail level and refuses them at a weaker one"
+  - test: "packages/core/test/unit/config.test.ts::[QR-13] requires credentials at the default mail level and refuses them at a weaker one"
 - id: AC6
   evidence:
   - test: "packages/core/test/unit/run-command.test.ts::logs an unexpected error by its name and code, never its message"
