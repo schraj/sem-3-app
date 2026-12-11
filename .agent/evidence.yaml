@@ -3,9 +3,12 @@ criteria:
 - id: AC1
   evidence:
   - note: >-
-      ci/junit-check.test.mjs (node --test, run by npm run lint in the lint job, which writes no JUnit): five cases
-      pass, among them 'a skipped test fails the job, and is named' and 'a report with no test fails, unless an empty
-      shard is allowed'; all five failed before ci/junit-check.mjs existed. On the reports of main's run 48722168172
+      ci/junit-check.test.mjs (node --test, run by npm run lint in the lint job, which writes no JUnit): six cases
+      pass, among them 'a skipped test fails the job, and is named', 'a report with no test fails, unless an empty
+      shard is allowed' and 'an inverted test fails the job, and is named, even where an empty shard is allowed'; the
+      first five failed before ci/junit-check.mjs existed. After review 6306021360, the missing-report case runs with
+      --allow-empty too, and fails when the check ignores a missing report; the inverted case fails when the check
+      ignores the `fail` mark (the report it reads is what Playwright 1.x writes for test.fail()). On the reports of main's run 48722168172
       (backend 262, frontend 133, new 52, checks 71, legacy 52) the check passes: nothing in the suites is skipped today.
 - id: AC2
   evidence:

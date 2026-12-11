@@ -1,7 +1,7 @@
 item: gate-no-skipped-tests
 stories: []
 design: []
-title: "Gate (fix round #141, #149): a skipped test or a report with no test fails its job; a comparison of no test fails"
+title: "Gate (fix round #141, #149): a skipped or inverted test, or a report with no test, fails its job; a comparison of no test fails"
 tier: light
 tier_reason: >-
   A gate change with its own tests and wiring, and nothing else (ci/junit-check.mjs, its use in .github/workflows/ci.yml,
@@ -12,10 +12,11 @@ criteria:
   - id: AC1
     text: >-
       Every test job (backend, frontend, e2e-smoke, each e2e-full shard and the checks, each legacy shard) fails when
-      its JUnit report holds a skipped test, or holds no test (an empty shard of a split suite apart), or is missing.
+      its JUnit report holds a skipped test or an inverted one (Playwright's `fail` mark), or holds no test (an empty
+      shard of a split suite apart), or is missing (an empty shard included).
     tests:
       - kind: unit
-        plan: "ci/junit-check.test.mjs: the check on written reports, five cases."
+        plan: "ci/junit-check.test.mjs: the check on written reports, six cases."
     # node --test runs it in the lint job and writes no JUnit: the evidence is a note naming the run.
     evidence: [note]
   - id: AC2
