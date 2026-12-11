@@ -4,7 +4,8 @@ import { day } from '../dates.ts';
 
 // QR-17 and S24 on the new application: a member of staff signs in, books a place and cancels it with the keyboard
 // alone, with scripts on and with scripts off. After each action its outcome is announced: focus is on the new
-// page's main heading, or the outcome stands in a status or alert region. Set-up (an account, a seminar) and reading
+// page's main heading, or, where the answer is the same page, the outcome stands in a status or alert region and
+// focus is left where it was. Set-up (an account, a seminar) and reading
 // the mail are not keyboard work and use the driver.
 
 /** What the focused element is: its role-like kind and its name (a field's label, a control's text). */
@@ -34,6 +35,8 @@ for (const scripts of [true, false]) {
       const title = uniq('Keyboard seminar');
       await driver.givenSeminar({ title, date: day(14), start: '10:00', room: 'R', capacity: 5 });
       const heading = (text: string) => (scripts ? expect.poll(() => focused(page)).toBe(`h1: ${text}`) : Promise.resolve());
+      // The region is shown in the same render as the move of focus would be, so it is read once the region stands.
+      const notOnHeading = async () => expect(await focused(page)).not.toMatch(/^h1: /);
 
       await page.goto('/');
       expect(await focused(page), 'the first load leaves focus to the browser').toBe('nothing');
@@ -50,6 +53,7 @@ for (const scripts of [true, false]) {
       await page.keyboard.type('sem-3-e2e-wrong');
       await page.keyboard.press('Enter');
       await expect(page.getByRole('alert')).toHaveText('Sorry, that email address and password do not match our records.');
+      await notOnHeading();
 
       await tabTo(page, 'input: Password');
       await page.keyboard.type(p.password);
@@ -67,12 +71,14 @@ for (const scripts of [true, false]) {
       await tabTo(page, 'button: Sign up');
       await page.keyboard.press('Space');
       await expect(page.getByRole('status')).toHaveText(/^Thank you, your place is booked\./);
+      await notOnHeading();
 
       const [mail] = await driver.mailsTo(p.email, 1);
       await page.goto(mail!.link!);
       await tabTo(page, 'button: Yes, cancel my place');
       await page.keyboard.press('Enter');
       await expect(page.getByRole('status')).toHaveText(`Your place at ${title} has been cancelled. Thank you for letting us know.`);
+      await notOnHeading();
     });
   });
 }
@@ -81,9 +87,10 @@ test('[S24] the main heading takes focus after a navigation but is never in the 
   await page.goto('/');
   await page.getByRole('link', { name: 'Sign in' }).click();
   await expect.poll(() => focused(page)).toBe('h1: Sign in');
-  const order: string[] = [];
-  for (let i = 0; i < 6; i++) { await page.keyboard.press('Tab'); order.push(await focused(page)); }
-  expect(order).not.toContain('h1: Sign in');
+  expect(await page.locator('main h1').getAttribute('tabindex')).toBe('-1');
+  // One Tab forward from the heading and one back: a heading in the tab order would take focus again.
+  await page.keyboard.press('Tab');
+  expect(await focused(page)).not.toBe('h1: Sign in');
   await page.keyboard.press('Shift+Tab');
   expect(await focused(page)).not.toBe('h1: Sign in');
 });

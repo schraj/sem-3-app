@@ -35,21 +35,25 @@ export function pageTitle(page: string, root: { siteName: string } | undefined):
 const notFound = (error: unknown) => isRouteErrorResponse(error) && error.status === 404;
 
 /**
- * After a navigation in the browser, focus moves to the new page's main heading (S24), as a page load would leave a
- * screen reader at the top of the new page. The heading is made focusable by script only, so it is never in the tab
- * order. The first render (the page as loaded) is left alone: the browser places focus then.
+ * After a navigation in the browser to another page, focus moves to the new page's main heading (S24), as a page load
+ * would leave a screen reader at the top of the new page. The heading is made focusable by script only, so it is never
+ * in the tab order. The first render (the page as loaded) is left alone: the browser places focus then. A form whose
+ * answer is the same page (a refused sign-in, a booking, a cancellation) leaves focus where it is: its outcome is
+ * announced by the status or alert region it changes, which a move of focus would talk over.
  */
 function useFocusHeadingAfterNavigation() {
-  const { key } = useLocation();
-  const shown = useRef(key);
+  const { key, pathname, search } = useLocation();
+  const shown = useRef({ key, page: pathname + search });
   useEffect(() => {
-    if (shown.current === key) return;
-    shown.current = key;
+    const before = shown.current;
+    if (before.key === key) return;
+    shown.current = { key, page: pathname + search };
+    if (before.page === pathname + search) return;
     const heading = document.querySelector<HTMLElement>('main h1');
     if (!heading) return;
     heading.tabIndex = -1;
     heading.focus();
-  }, [key]);
+  }, [key, pathname, search]);
 }
 
 export function Layout({ children }: { children: ReactNode }) {

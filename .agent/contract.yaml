@@ -22,10 +22,11 @@ criteria:
     text: >-
       After a navigation in the browser (a link followed, or a form whose answer is another page), focus moves to the
       new page's main heading, which is not in the tab order. The first load of a page leaves focus where the browser
-      puts it.
+      puts it. A form whose answer is the same page (a refused sign-in, a booking, a cancellation) leaves focus where
+      it is; its outcome is announced by the status or alert region it changes.
     tests:
       - kind: e2e
-        plan: "e2e/checks/keyboard.spec.ts (after following a link, after signing in, after a redirect to sign-in: the focused element is the main heading; the first load: nothing in main is focused)."
+        plan: "e2e/checks/keyboard.spec.ts (after following a link, after signing in, after a redirect to sign-in: the focused element is the main heading; the first load: nothing in main is focused; the heading has tabindex -1 and one Tab forward and back does not return to it; after a refused sign-in, a booking and a cancellation the region holds the outcome and focus is not on the heading)."
     evidence: [test]
   - id: AC2
     text: >-
