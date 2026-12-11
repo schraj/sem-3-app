@@ -18,13 +18,17 @@ You need Node 26 (`.nvmrc`) and Docker.
 ```sh
 docker run -d --name sem3-pg -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:5433:5432 postgres:17
 docker run -d --name sem3-mail -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.27
+until docker exec sem3-pg pg_isready -U postgres -q; do sleep 1; done
+docker exec sem3-pg createdb -U postgres sem3_dev   # the application's own database, made inside the container
 npm ci
-export DATABASE_URL=postgres://postgres@localhost:5433/postgres
+export DATABASE_URL=postgres://postgres@localhost:5433/sem3_dev
 npm run db:migrate
 npm run db:seed -- --site-name 'Staff Development Seminars' --contact-email 'staffdev@example.org' \
   --mail-from 'Staff Development <staffdev@example.org>' --time-zone 'Europe/London'
 SITE_URL=http://localhost:3000 SMTP_HOST=localhost SMTP_PORT=1025 SMTP_SECURITY=none npm run dev
 ```
+
+The application uses a database of its own name, `sem3_dev`, made inside the container. If `db:migrate` stops with `failed: error 3D000` (no such database), the server that answered on port 5433 is not this container: another PostgreSQL listens there. Stop it, or publish the container on another port and use that port in `DATABASE_URL` and `TEST_DATABASE_URL`. Nothing has been written to the other server.
 
 The server listens on `PORT` (3000 by default; change `SITE_URL` with it). It keeps the terminal: run the commands below in a second terminal, with `DATABASE_URL` exported there too. It logs that the `session` cookie is not signed: that is expected, because the cookie carries only a random id that the server looks up in the database, so a signature would add nothing (decision record DR-05).
 
@@ -39,7 +43,7 @@ printf '%s\n' "$PASSWORD" | npm run admin -- account:create --email anna.berg@ex
 The seed creates the settings only: no account and no seminar. To have a seminar to book, add one in the database (the section "Seminars" of [docs/administration.md](docs/administration.md) has the statements). Without `psql` on your machine, use the one in the container:
 
 ```sh
-docker exec -i sem3-pg psql -U postgres -c "INSERT INTO seminars (title, seminar_date, start_time, room) VALUES ('Writing for the web', '2027-03-14', '10:00', 'Room 2')"
+docker exec -i sem3-pg psql -U postgres -d sem3_dev -c "INSERT INTO seminars (title, seminar_date, start_time, room) VALUES ('Writing for the web', '2027-03-14', '10:00', 'Room 2')"
 ```
 
 The administrator's other jobs (a new password, ending a lockout, removing seminars, changing the settings, reading bookings) are in the same document.

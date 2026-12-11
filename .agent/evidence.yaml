@@ -1,11 +1,19 @@
-contract: fix-unlistened-errors
+contract: fix-round-cheap
 criteria:
 - id: AC1
   evidence:
-  - test: "packages/core/test/integration/database-connection-lost.test.ts::while idle, does not end the server's process: the next query opens a new connection"
+  - test: "e2e/checks/cancel.spec.ts::[S7] [S-03.01.02/2] a cancel that succeeds answers 200, as a form post and as the page's own request"
 - id: AC2
   evidence:
-  - test: "packages/core/test/integration/database-connection-lost.test.ts::while in use by a transaction, fails that transaction only: the process lives and the next query opens a new connection"
+  - test: "packages/core/test/unit/config.test.ts::[QR-13] refuses the test-only routes on a site served over https: they are for a test copy, never a real site"
+  - test: "packages/core/test/unit/config.test.ts::[QR-13] enables test-only routes only when the switch is exactly on"
 - id: AC3
   evidence:
-  - test: "apps/web/test/start-up.test.ts::when its port is already taken, says so and ends with a failure status, never claiming to listen"
+  - test: "e2e/checks/accessibility.spec.ts::[QR-17] every route that renders a page is scanned at least once"
+- id: AC4
+  evidence:
+  - note: >-
+      Shown on 2026-12-11 against a PostgreSQL on port 5433 that has no database sem3_dev:
+      DATABASE_URL=postgres://postgres@localhost:5433/sem3_dev npm run db:migrate stopped with "failed: error 3D000"
+      and exit status 2, and wrote nothing to that server. Before, the README used the server's default database
+      "postgres", which every PostgreSQL has, so the migration wrote into whichever server answered.

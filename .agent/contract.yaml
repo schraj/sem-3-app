@@ -1,41 +1,37 @@
-item: fix-unlistened-errors
-stories: []
-design: [S17, S18]
-title: "Fix round, findings #140 and #145: a database connection that the server ends, idle or in use, no longer ends the server; a failure to listen ends start-up with a failure status"
-tier: standard
+item: fix-round-cheap
+stories: [S-03.01.02]
+design: [S7, S16, S24]
+title: "Fix round: the cheap lower-severity findings (a successful cancel answers 200; the test-only routes refused on an https site; every page route is scanned; the README's own database)"
+tier: light
 tier_reason: >-
-  Fix round (stage 12), high finding #140 (and #145, the same fault, which also asks about shutdown and crash
-  handling). The class of fault: an 'error' event, or an error handed to a callback, that nothing reads ends the
-  process or hides a failure. The pg pool had no listener, so a connection the database ended while idle (restart,
-  failover, an administrator's command) killed the server, which then stayed down. The reviewer of this PR (review
-  6305908006) found the neighbouring route the first commit missed: a connection in use by a query or a transaction
-  has no pool listener, so a database restart during a booking also ended the process. Every connection now gets its
-  own listener when it opens. Other neighbours checked: the relay check's SMTP connection listened with `once`, so a
-  second error from it would also have ended the process, and now listens with `on`; mail sends and the health check's
-  late outcomes already have handlers; the commands and the tests use the same createDatabase. A failure to listen at
-  start-up (the port taken) was handed by Express 5 to the listen callback and ignored: the server said it was
-  listening and ended with status 0; it now says it cannot listen and ends with status 1. Standard: it touches
-  availability (QR-09, S17) and the log (S18).
+  Four contained changes from the closing reviews, each shown by a test or check before its fix. The cancel route's
+  loader now knows, within one request, that its own action has just cancelled, so a successful cancel answers 200
+  instead of 404 (#152 item 7); the page's words do not change. The configuration refuses TEST_ROUTES=on when the site
+  address is https (#146, #152 item 12). The accessibility check fails when a page route is missing from the scan list
+  (#152 item 13). The README makes and uses a database of the application's own name, so a different PostgreSQL on the
+  port fails loudly instead of being written to (#150). No design statement, decision record or gate changes.
 criteria:
   - id: AC1
-    text: >-
-      [S17] [QR-09] A database connection that the server ends while it is idle in the pool does not end the
-      process: it is logged in one line (S18), and the next query opens a new connection.
+    text: "[S-03.01.02/2] A cancel that succeeds answers status 200 with the cancelled message, both as a plain form post and as the page's own request."
     tests:
-      - kind: integration
-        plan: "packages/core/test/integration/database-connection-lost.test.ts: a child process holds an idle connection, the test terminates its backend, and the child queries again."
+      - kind: e2e
+        plan: "e2e/checks/cancel.spec.ts, a new check that failed (404) before the fix."
     evidence: [test]
   - id: AC2
-    text: >-
-      [S17] [QR-09] A database connection that the server ends while a transaction uses it fails that transaction
-      only: the process lives, the end is logged in one line (S18), and the next query opens a new connection.
+    text: "[QR-13] The server refuses to start with the test-only routes switched on when the site address is https."
     tests:
-      - kind: integration
-        plan: "database-connection-lost.test.ts: the child holds the connection in an open transaction when its backend is terminated."
+      - kind: unit
+        plan: "packages/core/test/unit/config.test.ts, a new test; the existing switch test now sets an http test-copy address in its setup."
     evidence: [test]
   - id: AC3
-    text: "[S17] When the server cannot listen on its port, it says so and ends with a failure status; it never claims to be listening."
+    text: "[QR-17] Every route that renders a page is in the accessibility scan's list."
     tests:
-      - kind: integration
-        plan: "apps/web/test/start-up.test.ts: main.ts is started on a port already taken."
+      - kind: e2e
+        plan: "e2e/checks/accessibility.spec.ts, a new check reading apps/web/app/routes.ts."
     evidence: [test]
+  - id: AC4
+    text: "The README's first run makes the database sem3_dev in its own container and uses it, so a different server on the port stops the migration with error 3D000 and is not written to."
+    tests:
+      - kind: manual
+        plan: "Run the README's db:migrate line against a server lacking sem3_dev: it stops with 'failed: error 3D000', exit 2."
+    evidence: [note]
