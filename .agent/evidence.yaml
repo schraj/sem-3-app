@@ -3,4 +3,4 @@ criteria:
 - id: AC1
   evidence:
   - artifact: docs/trace.md
-  - note: "trace.py over this branch: 25 statements and 24 quality requirements, 49 with tests, 0 without. Only titles changed; CI runs every retitled test."
+  - note: "trace.py over this branch: 25 statements and 24 quality requirements, 49 with tests, 0 without. Only titles changed; CI runs every retitled test. Each of the 414 tests cited has its result from one local run of every suite at 8074e25 (all pass); the tool itself is held by .claude/tools/test_trace.py (9 cases, run with python3 -m unittest), which fails when the file condition or the unescaping is removed."
