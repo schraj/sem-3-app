@@ -57,7 +57,7 @@ test.describe('[S-02.02.02] Booking closes at 17:00 the day before', () => {
     expect(c.hasDietaryField).toBe(false);
   });
 
-  test('[S-02.02.02/3] a booking sent after the closing time is not made, and the page shows the closed message', async ({ driver }) => {
+  test('[S-02.02.02/3] [S15] a booking sent after the closing time is not made, and the page shows the closed message', async ({ driver }) => {
     const s = await driver.givenSeminar({ title: uniq('Late'), date: day(5), start: '10:00', room: 'R', capacity: 5 });
     const p = await driver.loginAs('member of staff');
     const open = await driver.openBookingPage(s) as BookingPage;
@@ -67,7 +67,7 @@ test.describe('[S-02.02.02] Booking closes at 17:00 the day before', () => {
     expect(late.message).toBe(CLOSED);
     expect(late.canBook).toBe(false);
     expect((await driver.openList(s.title)).rows[0]!.places).toBe('5 left');
-    expect(await driver.mailsTo(p.email)).toHaveLength(0);
+    expect(await driver.mailsToWithinWindow(p.email)).toHaveLength(0);
   });
 
   test('[S-02.02.02/4] a seminar in the past is closed in the same way', async ({ driver }) => {

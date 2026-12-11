@@ -55,8 +55,6 @@ export type ListPage = {
   heading: string;
   /** The rows whose title starts with the prefix asked for, in the order shown. */
   rows: ListRow[];
-  /** The text shown when the list has no seminars, or null. */
-  emptyMessage: string | null;
 };
 
 export type SignInPage = {
@@ -94,8 +92,6 @@ export type BookingPage = {
   closingNote: string | null;
   /** The outcome or refusal shown ("Sign-up for this seminar has closed.", "Thank you, …", …), or null. */
   message: string | null;
-  /** What the dietary-needs field holds. */
-  dietaryInForm: string;
   offersBackToList: boolean;
 };
 
@@ -177,6 +173,10 @@ export interface Driver {
   mailsTo(address: string, atLeast?: number): Promise<Mail[]>;
   /** Every mail in the mail catcher, to anyone, whose subject or text contains `text`, oldest first. */
   mailsMentioning(text: string, atLeast?: number): Promise<Mail[]>;
+  /** Every mail to this address that arrives within the whole time `mailsTo` would wait: to show that none comes. */
+  mailsToWithinWindow(address: string): Promise<Mail[]>;
+  /** Every mail mentioning `text` that arrives within that whole time: to show that no further one comes. */
+  mailsMentioningWithinWindow(text: string): Promise<Mail[]>;
   /** Opens a link (from a mail) as a user would by clicking it. */
   openLink(link: string): Promise<CancelPage | Landing>;
   /** Opens the link with the part that names the booking replaced by letters that name nothing (a damaged link). */

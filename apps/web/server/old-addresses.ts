@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { isSeminarId } from '@sem3/core';
 
 // The one table of old addresses (statement S23, design §6.3, QR-19), consulted before any route. Legacy's pages had
 // `.php` addresses, and its mails wrote `//cancel.php?id=n` (B-09); repeated slashes at the start of a path are read
@@ -18,7 +19,7 @@ export function oldAddress(p: string, query: URLSearchParams): Answer | null {
     case '/logout.php': return { status: 301, to: '/' };
     case '/signup.php': {
       const id = query.get('id') ?? '';
-      return { status: 301, to: /^\d{1,18}$/.test(id) ? `/seminars/${id}` : '/' };
+      return { status: 301, to: isSeminarId(id) ? `/seminars/${id}` : '/' };
     }
     case '/cancel.php': return { status: 301, to: '/cancel' };
   }

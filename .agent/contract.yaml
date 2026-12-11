@@ -1,21 +1,39 @@
-item: design-text
+item: economy
 stories: []
-design: []
-title: "Design text as built (part review); --password-stdin refuses a terminal, as DR-11 approved"
+design: [S7, S10, S17]
+title: "Part review, economy: one helper each for secrets, deadlines, a seminar id's form and the not-available wording; unused exports and isbot dropped"
 tier: standard
 tier_reason: >-
-  Stage 9 (part review). Mostly documents: the design's text corrected where it said more or other than was built
-  (S3, S17, §4, §8, §9, DR-06 and DR-11 appendices), logged as design-change entry 5. One code change, in
-  packages/core/src/cli/password-input.ts: the administrator's --password-stdin refuses a terminal on standard input,
-  which DR-11 (a commitment) approved and the code had dropped; the reviewer classed the first version of entry 5
-  weaker for it, and the approved design is restored in code. Standard, not light, because DR-11 is a commitment
-  and the command handles passwords. Ledger sem3-05f.
+  Stage 9 (part review), the economy and fidelity review (R2): the same problem solved in more than one way, and code
+  nothing uses. One core helper makes, hashes and checks the form of a cancel token (S7) and a session id (S10); one
+  helper puts DR-07's overall deadline on the health check, the relay check and sending; one rule gives a seminar id's
+  form to the booking page, the old addresses and the test-only routes; the "not available" sentence (S17) is written
+  once. Unused exports of the core's entry point go, the server entry renders the whole page for every client and so
+  needs no isbot, and the test-only routes leave the size of a body to the server's one limit. Standard: S7, S10 and
+  S17 are commitments. Findings R2 2, 3, 4, 6, 7, 8 and the second half of 9; finding 1 is answered without a change
+  (nodemailer ships its types), finding 5 is justified. Ledger sem3-59w.
 criteria:
   - id: AC1
     text: >-
-      [DR-11] With --password-stdin and a terminal on standard input, the command refuses before reading anything;
-      from a pipe or a file it reads all of standard input less one final line ending, and refuses an empty one.
+      [S7] [S10] A cancel token and a session id are each 32 bytes from the cryptographic source in base64url; only
+      their SHA-256 hash is stored, and a value of any other form is not looked up; one helper does all three.
     tests:
       - kind: unit
-        plan: "packages/core/test/unit/password-input.test.ts, with standard input replaced by a stream marked as a terminal or not."
+        plan: "packages/core/test/unit/secret.test.ts; the sessions and cancel integration tests use it."
+    evidence: [test]
+  - id: AC2
+    text: >-
+      [DR-07] The health check, the relay check and sending each end at their overall deadline through one helper,
+      which gives the late value at the deadline and no sooner, passes a failure on, and leaves no timer behind.
+    tests:
+      - kind: unit
+        plan: "packages/core/test/unit/deadline.test.ts; the health and mail transport integration tests."
+    evidence: [test]
+  - id: AC3
+    text: >-
+      A seminar id is digits without a leading zero within a bigint, by one rule for the booking page, the old
+      addresses and the test-only routes; /signup.php?id=0 and ?id=012 go to the list.
+    tests:
+      - kind: unit
+        plan: "packages/core/test/unit/seminar-id.test.ts; apps/web/test/old-addresses.test.ts."
     evidence: [test]

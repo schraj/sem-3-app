@@ -1,7 +1,22 @@
-contract: design-text
+contract: economy
 criteria:
 - id: AC1
   evidence:
-  - test: "packages/core/test/unit/password-input.test.ts::refuses --password-stdin with a terminal on standard input, and reads nothing"
-  - test: "packages/core/test/unit/password-input.test.ts::reads all of a pipe, less one final line ending"
-  - test: "packages/core/test/unit/password-input.test.ts::refuses an empty pipe"
+  - test: "packages/core/test/unit/secret.test.ts::is 32 random bytes in base64url, and only its SHA-256 hash is kept"
+  - test: "packages/core/test/unit/secret.test.ts::is made from 32 bytes of the cryptographic random source, and nothing else"
+  - test: "packages/core/test/unit/secret.test.ts::a value of any other form is not a token"
+  - test: "packages/core/test/integration/sessions.test.ts::a new session has a random 256-bit id of which only the hash is stored, with the account"
+  - test: "packages/core/test/integration/sessions.test.ts::ends at sign-out; an id of another form names nothing"
+- id: AC2
+  evidence:
+  - test: "packages/core/test/unit/deadline.test.ts::gives the outcome of work that settles in time, and leaves no timer behind"
+  - test: "packages/core/test/unit/deadline.test.ts::gives the late value when the work has not settled by the deadline, and no sooner"
+  - test: "packages/core/test/unit/deadline.test.ts::passes on a failure within the deadline"
+  - test: "packages/core/test/integration/health.test.ts::bounds each check: a relay that never answers is unhealthy within the bound"
+  - test: "packages/core/test/integration/mail-transport.test.ts::a relay that never answers gives \"failed\" at the deadline"
+- id: AC3
+  evidence:
+  - test: "packages/core/test/unit/seminar-id.test.ts::is digits without a leading zero, within a bigint"
+  - test: "packages/core/test/unit/seminar-id.test.ts::names no seminar in any other form"
+  - test: "apps/web/test/old-addresses.test.ts::/signup.php?id=0 answers 301"
+  - test: "apps/web/test/old-addresses.test.ts::/signup.php?id=012 answers 301"

@@ -10,6 +10,7 @@ import { sameOrigin } from './same-origin.ts';
 import { securityHeaders } from './security-headers.ts';
 import { siteRequest } from './site-request.ts';
 import { testRoutes } from './test-routes.ts';
+import { NOT_AVAILABLE } from '../app/not-available.ts';
 
 export type AppOptions = {
   config: ServerConfig;
@@ -53,7 +54,6 @@ export function createApp({ config, services, health, build, assets }: AppOption
   return app;
 }
 
-const NOT_AVAILABLE = 'The seminar booking site is not available at the moment. Please try again later.';
 
 /**
  * Errors that reach Express itself rather than React Router: an address that cannot be decoded, a failing health or

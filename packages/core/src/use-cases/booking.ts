@@ -3,7 +3,8 @@ import type { Database } from '../db/index.ts';
 import { notRemoved } from '../db/seminars.ts';
 import { NotAvailableError } from '../errors.ts';
 import type { Mailer } from '../mail/transport.ts';
-import { newCancelToken } from '../rules/cancel-token.ts';
+import { newSecret } from '../rules/secret.ts';
+import { isSeminarId } from '../rules/seminar-id.ts';
 import { isOpen } from '../rules/closing.ts';
 import { confirmationMail } from '../rules/confirmation-mail.ts';
 import { places } from '../rules/places.ts';
@@ -26,8 +27,6 @@ const shown = (r: SeminarRow): SeminarShown => ({
   id: r.id, title: r.title, date: r.seminar_date, start: r.start_time, room: r.room, description: r.description,
 });
 
-/** A seminar id as a page's address carries it: digits only, else it names no seminar. */
-const isSeminarId = (id: string) => /^[1-9]\d{0,17}$/.test(id);
 
 export type SeminarPage =
   | { kind: 'gone' }
@@ -66,7 +65,7 @@ export async function book(
   at: { now: Temporal.Instant; settings: Settings },
 ): Promise<BookingOutcome> {
   if (!isSeminarId(request.seminarId)) return { kind: 'gone' };
-  const { token, hash } = newCancelToken();
+  const { secret: token, hash } = newSecret();
   let decided: BookingOutcome & { name?: string };
   try {
     decided = await deps.db.transaction().setIsolationLevel('read committed').execute(async (tx) => {

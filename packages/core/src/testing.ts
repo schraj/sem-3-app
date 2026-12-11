@@ -2,10 +2,11 @@
 // module import it: no page, use case or command. The server always loads that module and mounts its routes only when
 // switched on (S16).
 import pg from 'pg';
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { createDatabase, type Database } from './db/index.ts';
 import { migrateToLatest } from './db/migrate.ts';
 import { createAccount } from './use-cases/accounts.ts';
+import { newSecret } from './rules/secret.ts';
 
 export type TestDatabase = { db: Database; url: string; drop: () => Promise<void> };
 
@@ -68,9 +69,8 @@ export const SAMPLE_SETTINGS = {
 // instant passed in, from the caller's clock (S4).
 
 export { createAccount } from './use-cases/accounts.ts';
-export type { NewAccount } from './use-cases/accounts.ts';
 
-export type NewSeminar = {
+type NewSeminar = {
   title: string; date: string; start?: string | null; room?: string | null; capacity?: number;
   description?: string | null; removed?: boolean;
 };
@@ -95,7 +95,7 @@ export async function createBookings(db: Database, seminarId: string, n: number,
     const accountId = await createAccount(db, { email: `${prefix}-${i}@example.org`.toLowerCase(), password: randomBytes(12).toString('hex'), name }, now);
     await db.insertInto('bookings').values({
       seminar_id: seminarId, account_id: accountId, name, dietary: '',
-      cancel_token_hash: createHash('sha256').update(randomBytes(32)).digest(), created_at: now.toString(),
+      cancel_token_hash: newSecret().hash, created_at: now.toString(),
     }).execute();
   }
 }
