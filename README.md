@@ -26,6 +26,12 @@ npm run db:seed -- --site-name 'Staff Development Seminars' --contact-email 'sta
 SITE_URL=http://localhost:3000 SMTP_HOST=localhost SMTP_PORT=1025 SMTP_SECURITY=none npm run dev
 ```
 
+To sign in you need an account. Create one with the administrator's command, which asks for the password twice without showing it (or reads it from standard input with `--password-stdin`; never put a password on the command line):
+
+```sh
+npm run admin -- account:create --email anna.berg@example.org --name 'Anna Berg' --department 'Library'
+```
+
 The site is then at <http://localhost:3000>, and the mail it sends at <http://localhost:8025>. The seed values above are legacy's sample values; an installation passes its own. `SMTP_SECURITY=none` is for a local mail catcher only: by default the server requires STARTTLS and a login to the relay (`SMTP_USER`, `SMTP_PASS`).
 
 ## Test it
