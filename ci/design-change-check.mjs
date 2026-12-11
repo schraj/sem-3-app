@@ -2,7 +2,7 @@
 // After the operator's approval of the design, every commit that changes docs/system-design.md or a decision record
 // must be named in an entry of docs/design-changes.md at the pull request's head (the brief, stage 9.5): the entry's
 // heading names the commit by its short id (7 characters), and the entry has a line `- **Sections changed:** …` that
-// names at least one section (`§10`, `section 10`, `10.2`, `10 ("title")`) or statement (`A12`) or decision record (`DR-07`). There
+// names at least one section (`§10`, `section 10`, `10.2`, `10 ("title")`) or statement (`A12`, `S12`) or decision record (`DR-07`). There
 // is no exemption: a commit that changes the design is a design change.
 // With REQUIRE_CLASSES=on (from the end of the part review), every entry must also have a reviewer's class, given by
 // the reviewer and not by the entry's author: its line `- **Reviewer's class:** `same|stronger|weaker` (…, PR #<n>
@@ -76,9 +76,10 @@ const merges = git('log', '--merges', '--format=%H', `${base}..${head}`).split('
 const commits = [...new Set([...pathCommits, ...merges])].filter((sha) => !onlyBringsIn(sha));
 const log = existsSync(DESIGN_LOG) ? readFileSync(DESIGN_LOG, 'utf8') : '';
 const entries = log.split(/^## /m).slice(1);
-// A section is named as `§10`, `section 10`, `10.2`, or `10 ("its title")`; a statement as `A12`; a record as `DR-07`.
-// A bare number is not enough ("a few, maybe 3 lines" names nothing).
-const NAMES_A_PART = /(§\s*\d+|\bsections?\s+\d+|\b\d{1,2}(\.\d+)+\b|\b\d{1,2}\s+\(["“]|\bA\d+\b|\bDR-\d+\b)/;
+// A section is named as `§10`, `section 10`, `10.2`, or `10 ("its title")`; a statement as `A12` or `S12` (the letter
+// the design numbers its statements with); a record as `DR-07`. A bare number is not enough ("a few, maybe 3 lines"
+// names nothing).
+const NAMES_A_PART = /(§\s*\d+|\bsections?\s+\d+|\b\d{1,2}(\.\d+)+\b|\b\d{1,2}\s+\(["“]|\b[AS]\d+\b|\bDR-\d+\b)/;
 // The GitHub API, or the fixture file that stands in for it in the tests: [response, error].
 // A list answer is read page by page (`paginate`) and flattened.
 function ghApi(p, { paginate = false } = {}) {
