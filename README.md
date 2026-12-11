@@ -26,10 +26,14 @@ npm run db:seed -- --site-name 'Staff Development Seminars' --contact-email 'sta
 SITE_URL=http://localhost:3000 SMTP_HOST=localhost SMTP_PORT=1025 SMTP_SECURITY=none npm run dev
 ```
 
+The server listens on `PORT` (3000 by default; change `SITE_URL` with it). It keeps the terminal: run the commands below in a second terminal, with `DATABASE_URL` exported there too. It logs that the `session` cookie is not signed: that is expected, because the cookie carries only a random id that the server looks up in the database, so a signature would add nothing (decision record DR-05).
+
 To sign in you need an account. Create one with the administrator's command, which asks for the password twice without showing it (or reads it from standard input with `--password-stdin`; never put a password on the command line):
 
 ```sh
 npm run admin -- account:create --email anna.berg@example.org --name 'Anna Berg' --department 'Library'
+# or, from a script, with the password on standard input:
+printf '%s\n' "$PASSWORD" | npm run admin -- account:create --email anna.berg@example.org --name 'Anna Berg' --password-stdin
 ```
 
 The seed creates the settings only: no account and no seminar. To have a seminar to book, add one in the database (the section "Seminars" of [docs/administration.md](docs/administration.md) has the statements). Without `psql` on your machine, use the one in the container:
@@ -49,6 +53,7 @@ export TEST_DATABASE_URL=postgres://postgres@localhost:5433/postgres
 npm run lint && npm run typecheck
 npm run build                                       # the web tests serve the built application: build first
 npm test                                            # unit and integration tests
+npx playwright install chromium                     # once: the browser the E2E tests use
 DB_SERVER_URL=$TEST_DATABASE_URL APP_PORT=3100 DB_NAME=sem3_e2e APP_PIDFILE=/tmp/sem3-app.pid \
   SMTP_HOST=localhost SMTP_PORT=1025 ci/start-app.sh   # starts the built app on :3100, mail to the catcher
 NEW_BASE_URL=http://localhost:3100 NEW_MAIL_URL=http://localhost:8025 npm run e2e          # the suite on this application
@@ -56,7 +61,7 @@ NEW_BASE_URL=http://localhost:3100 NEW_MAIL_URL=http://localhost:8025 npm run e2
 LEGACY_BASE_URL=http://localhost:8480 LEGACY_MAIL_URL=http://localhost:8481 npm run e2e:legacy   # the suite on legacy, if it runs locally
 ```
 
-`ci/start-app.sh` creates the database `DB_NAME` afresh, migrates and seeds it, and starts the server in the background; it writes the process id to `APP_PIDFILE`. The tests read mail from the catcher's web address (`NEW_MAIL_URL`, `LEGACY_MAIL_URL`; the defaults are in `e2e/targets.json`), so the server must send to the same catcher: change `SMTP_PORT` and the mail address together. Every test makes its own data, so the suite can run again on the same database.
+`ci/start-app.sh` creates the database `DB_NAME` afresh, migrates and seeds it, and starts the server in the background; it writes the process id to `APP_PIDFILE` and prints where its log is (`/tmp/sem3-app-<port>.log`). The tests read mail from the catcher's web address (`NEW_MAIL_URL`, `LEGACY_MAIL_URL`; the defaults are in `e2e/targets.json`), so the server must send to the same catcher: change `SMTP_PORT` and the mail address together. Every test makes its own data, so the suite can run again on the same database.
 
 ## Stop it
 
