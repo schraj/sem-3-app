@@ -44,16 +44,19 @@ def read_qrs(text):
 
 
 def junit_results(globs):
+    """(classname, name) -> pass | fail | skipped, over every report. Vitest names a test `describe > title` and gives
+    the file within its package as classname; Playwright names it `describe › title` with the file within its test
+    root."""
     results = {}
     for g in globs:
         for f in glob.glob(g, recursive=True):
             for tc in ET.parse(f).iter("testcase"):
                 failed = any(c.tag in ("failure", "error") for c in tc)
                 skipped = any(c.tag == "skipped" for c in tc)
-                name = tc.get("name", "")
-                prev = results.get(name)
+                key = (tc.get("classname", ""), tc.get("name", ""))
+                prev = results.get(key)
                 now = "skipped" if skipped else ("fail" if failed else "pass")
-                results[name] = "fail" if "fail" in (prev, now) else now
+                results[key] = "fail" if "fail" in (prev, now) else now
     return results
 
 
@@ -111,14 +114,41 @@ def read_title(text, i):
         i += 1
     if i < len(text) and text[i] in "'\"`":
         end = skip_string(text, i)
-        return text[i + 1:end - 1]
+        # the title as the test runner sees it: an escaped quote or backslash stands for itself
+        return re.sub(r"\\(['\"`\\])", r"\1", text[i + 1:end - 1])
     return None
 
 
+def code_mask(text):
+    """For each index, whether it is code (not inside a comment or a string literal)."""
+    mask = [True] * len(text)
+    i = 0
+    while i < len(text):
+        if text.startswith("//", i):
+            j = text.find("\n", i)
+            j = len(text) if j < 0 else j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i)
+            j = len(text) if j < 0 else j + 2
+        elif text[i] in "'\"`":
+            j = skip_string(text, i)
+        else:
+            i += 1
+            continue
+        for k in range(i, j):
+            mask[k] = False
+        i = j
+    return mask
+
+
 def calls(text):
-    """Every test or describe call: (kind, title, start, end of the call, line). `.each(table)(title, …)` is read too."""
+    """Every test or describe call: (kind, title, start, end of the call, line, describe path). `.each(table)(title, …)`
+    is read too; a call written inside a comment or a string is not a call."""
     out = []
+    code = code_mask(text)
     for m in CALL.finditer(text):
+        if not code[m.start()]:
+            continue
         kind, chain = m.group(1), m.group(2)
         if kind == "test" and chain.startswith(".describe"):  # Playwright's test.describe(…)
             kind = "describe"
@@ -154,15 +184,16 @@ def find_tests(repo, ids):
                 continue
             text = f.read_text(errors="replace")
             found = calls(text)
-            describes = [(s, e, tags(t)) for k, t, s, e, _ in found if k == "describe"]
+            describes = [(s, e, t) for k, t, s, e, _ in found if k == "describe"]
             for kind, title, start, _, line in found:
                 if kind == "describe":
                     continue
-                inherited = set().union(*[t for s, e, t in describes if s < start <= e]) if describes else set()
+                around = [t for s, e, t in describes if s < start <= e]  # outermost first (they are found in order)
+                inherited = set().union(*[tags(t) for t in around]) if around else set()
                 for tag in sorted(tags(title) | inherited):
                     # a split part (QR-02b) holds its row (QR-02) when the part has no row of its own
                     sid = tag if tag in hits else re.sub(r"^(QR-\d+)[a-z]$", r"\1", tag)
-                    entry = (f"{f.relative_to(repo)}:{line}", title)
+                    entry = (f"{f.relative_to(repo)}:{line}", title, str(f.relative_to(repo)), tuple(around))
                     if sid in hits and entry not in hits[sid]:
                         hits[sid].append(entry)
     return hits
@@ -190,14 +221,19 @@ def main(argv=None):
     results = junit_results(a.junit)
     hits = find_tests(repo, rows)
 
-    def result_of(title):
-        # exact: the report's name is the title, or ends with it after a describe (Vitest " > ", Playwright " › ");
-        # a template literal's ${…} stands for at least one character, an each-table's %s/$name for one value
-        pat = re.escape(title)
-        pat = re.sub(r"\\\$\\\{.*?\\\}", ".+", pat)
-        pat = re.sub(r"%[sdifjo#%]|\\\$\w+", ".+", pat)
-        rx = re.compile(r"(?:^|.* > |.* › )" + pat + r"$")
-        got = [v for k, v in results.items() if rx.match(k)]
+    def pattern(text):
+        # a template literal's ${…} stands for one value, as does an each-table's %s or $name
+        p = re.escape(text)
+        p = re.sub(r"\\\$\\\{.*?\\\}", ".+?", p)
+        return re.sub(r"%[sdifjo#%]|\\\$\w+", ".+?", p)
+
+    def result_of(path, around, title):
+        # the report's file must be this file (its classname is the path within the package or the test root), and its
+        # name the test's describe path and title, joined as Vitest (" > ") or Playwright (" › ") join them
+        segs = [pattern(t) for t in (*around, title)]
+        rx = re.compile("^(?:" + " > ".join(segs) + "|" + " › ".join(segs) + ")$")
+        got = [v for (cls, name), v in results.items()
+               if cls and (path == cls or path.endswith("/" + cls)) and rx.match(name)]
         if not got:
             return None
         return "fail" if "fail" in got else ("pass" if "pass" in got else "skipped")
@@ -217,8 +253,8 @@ def main(argv=None):
     for heading, ids in (("Statements of the design", stmts), ("Quality requirements", qrs)):
         out += [f"## {heading}", "", "| Id | Tests (file:line, title, result) | Bite check |", "|---|---|---|"]
         for sid, text in ids.items():
-            cell = "<br>".join(f"`{loc}` {t.replace('|', '\\|')}" + (f" — **{r}**" if (r := result_of(t)) else "")
-                               for loc, t in hits[sid]) or "**none**"
+            cell = "<br>".join(f"`{loc}` {t.replace('|', '\\|')}" + (f" — **{r}**" if (r := result_of(path, around, t)) else "")
+                               for loc, t, path, around in hits[sid]) or "**none**"
             short = text[:90] + ("…" if len(text) > 90 else "")
             out.append(f"| **{sid}** {short.replace('|', '\\|')} | {cell} | {bite_cell(sid)} |")
         out.append("")

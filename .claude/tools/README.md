@@ -42,6 +42,10 @@ It only shows that a test names a statement. Whether that test would fail if the
 brief's bite check (stage 9.3) is for: its results, one row per break in `docs/bites.tsv` (`id`, `result`, `break`,
 `evidence`), fill the bite column; a row with none reads `not shown to bite`.
 
+With `--junit`, each test's result is taken from the report entry for the same file and the same full name (its
+`describe` titles and its own, as Vitest joins them with ` > ` and Playwright with ` › `). Its tests:
+`python3 -m unittest .claude/tools/test_trace.py`.
+
 ## gh_app_token.py
 
 Lets the agent act on GitHub as a GitHub App's bot and not as a person: it mints installation tokens
