@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createRoutesStub, RouterContextProvider } from 'react-router';
 import type { Database } from '@sem3/core';
 import { listSeminars } from '@sem3/core';
-import { requestContext, servicesContext } from '../app/context.ts';
+import { requestContext, servicesContext, type RequestState, type Services } from '../app/context.ts';
 import SeminarList, { loader } from '../app/routes/list.tsx';
 
 // The list route with a stub core (design §10): what it asks the core, and what it shows.
@@ -23,8 +23,9 @@ const settings = { siteName: 'S', contactEmail: 'c@example.org', mailFrom: 'S <c
 /** What React Router passes a loader for a GET of the list. */
 function argsFor(): Parameters<typeof loader>[0] {
   const context = new RouterContextProvider();
-  context.set(servicesContext, { db, clock: () => now });
-  context.set(requestContext, { now, settings });
+  // Only what the list route reads; the rest of the request's state is not its business.
+  context.set(servicesContext, { db, clock: () => now } as Services);
+  context.set(requestContext, { now, settings, signedIn: null } as unknown as RequestState);
   const request = new Request('http://localhost/');
   return { context, request, url: new URL(request.url), params: {}, pattern: '/' } as unknown as Parameters<typeof loader>[0];
 }

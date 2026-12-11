@@ -1,0 +1,84 @@
+contract: w2-sign-in-out
+criteria:
+- id: AC1
+  evidence:
+  - test: "packages/core/test/unit/text.test.ts::trims exactly the characters legacy trims (space, tab, LF, CR, NUL, VT) from both ends, and no others"
+  - test: "packages/core/test/unit/text.test.ts::an email address is trimmed and its ASCII capitals made small; other letters stay as typed"
+  - test: "packages/core/test/integration/sign-in.test.ts::signs in with the address trimmed and in small letters, records the time and sets the count to zero"
+  - test: "packages/core/test/integration/sign-in.test.ts::the password must match exactly: capitals count and nothing is trimmed"
+  - test: "e2e/specs/F-01.01-sign-in.spec.ts::[S-01.01.01/1] the address typed is trimmed and read in small letters; the password must match exactly @smoke"
+- id: AC2
+  evidence:
+  - test: "packages/core/test/integration/sign-in.test.ts::an unknown address is refused, checks one hash (of no one) and records nothing"
+  - test: "packages/core/test/integration/sign-in.test.ts::a wrong password, a locked account and an inactive account get the same outcome as an unknown address"
+  - test: "e2e/checks/sign-in.spec.ts::[S-01.01.02/3] after a refusal the form keeps the address as normalised and not the password"
+  - test: "e2e/specs/F-01.01-sign-in.spec.ts::[S-01.01.02/1] [S-01.01.02/2] an unknown address, a wrong password and a locked account get the same message"
+- id: AC3
+  evidence:
+  - test: "packages/core/test/integration/sign-in.test.ts::four wrong passwords do not lock; the fifth does, and the right password is refused until 15 minutes after it"
+  - test: "packages/core/test/integration/sign-in.test.ts::an attempt while locked records nothing, so it does not extend the lock"
+  - test: "packages/core/test/integration/sign-in.test.ts::once a lockout has ended, the count starts again: one wrong password does not lock again (DR-10)"
+  - test: "packages/core/test/integration/sign-in.test.ts::wrong passwords sent at once are each counted"
+  - test: "packages/core/test/integration/sign-in.test.ts::five wrong passwords sent at once beside the right one never leave the account signed in after a full count"
+  - test: "e2e/specs/F-01.01-sign-in.spec.ts::[S-01.01.03/2] [QR-01] four wrong passwords do not lock the account; five do, and then the right password is refused"
+  - test: "e2e/specs/F-01.01-sign-in.spec.ts::[S-01.01.03/3a] [S-01.01.03/4] a locked account is refused with the failed sign-in message, which does not say it is locked"
+- id: AC4
+  evidence:
+  - test: "packages/core/test/integration/sign-in.test.ts::an unknown address is refused, checks one hash (of no one) and records nothing"
+  - test: "packages/core/test/integration/sign-in.test.ts::signs in with the address trimmed and in small letters, records the time and sets the count to zero"
+  - test: "packages/core/test/integration/sign-in.test.ts::runs at most 2 at once and lets 20 wait; one more is \"not available\" without a hash check"
+- id: AC5
+  evidence:
+  - test: "packages/core/test/integration/sign-in.test.ts::an inactive account: the right password records nothing; a wrong one is counted"
+  - test: "packages/core/test/integration/sessions.test.ts::[QR-24] ends at the first request after its account is marked inactive"
+- id: AC6
+  evidence:
+  - test: "packages/core/test/integration/sessions.test.ts::a new session has a random 256-bit id of which only the hash is stored, with the account"
+  - test: "packages/core/test/integration/sessions.test.ts::ends after 30 minutes without a request: 29:59 later it is live, 30:00 after the last request it is gone"
+  - test: "packages/core/test/integration/sessions.test.ts::an earlier request seen later does not move the time of activity back"
+  - test: "packages/core/test/integration/sessions.test.ts::ends at sign-out; an id of another form names nothing"
+  - test: "packages/core/test/integration/sessions.test.ts::expired sessions are swept when a session starts"
+  - test: "e2e/checks/session.spec.ts::[S10] [QR-10] [QR-15] a visitor has no session; sign-in sets a cookie scripts cannot read, ending with the browser"
+  - test: "e2e/checks/session.spec.ts::[S10] [QR-10] signing in again gives a new id, and signing out ends the session on the server"
+- id: AC7
+  evidence:
+  - test: "apps/web/test/session-cookie.test.ts::cannot be read by scripts, is not sent on cross-site sub-requests, and ends with the browser"
+  - test: "apps/web/test/session-cookie.test.ts::is sent only over TLS when the site address is https"
+  - test: "e2e/checks/session.spec.ts::[S10] [QR-10] [QR-15] a visitor has no session; sign-in sets a cookie scripts cannot read, ending with the browser"
+- id: AC8
+  evidence:
+  - test: "e2e/checks/session.spec.ts::[S10] [QR-10] signing in again gives a new id, and signing out ends the session on the server"
+  - test: "e2e/checks/session.spec.ts::[S13] [S25] signing out needs a form from this site: a visit to the address, or a post from elsewhere, changes nothing"
+  - test: "e2e/specs/F-01.01-sign-in.spec.ts::[S-01.01.01/1] the address typed is trimmed and read in small letters; the password must match exactly @smoke"
+  - test: "e2e/specs/F-01.01-sign-in.spec.ts::[S-01.01.03/2] [QR-01] four wrong passwords do not lock the account; five do, and then the right password is refused"
+- id: AC9
+  evidence:
+  - test: "packages/core/test/unit/return-path.test.ts::keeps a path of this site, with its query"
+  - test: "packages/core/test/unit/return-path.test.ts::another host goes to the list"
+  - test: "packages/core/test/unit/return-path.test.ts::dots that leave two slashes goes to the list"
+  - test: "packages/core/test/unit/return-path.test.ts::a tab inside goes to the list"
+  - test: "e2e/checks/sign-in.spec.ts::[S9] [S-01.01.05/2] [S-01.01.05/3] the page asked for is kept through a refusal, and sign-in then goes there"
+  - test: "e2e/checks/sign-in.spec.ts::[S9] [QR-22] sign-in with next=https://evil.example/ goes to the list of this site"
+  - test: "e2e/checks/sign-in.spec.ts::[S9] [QR-22] sign-in with next=/..//evil.example goes to the list of this site"
+- id: AC10
+  evidence:
+  - test: "e2e/specs/F-01.01-sign-in.spec.ts::[S-01.01.07/1] the sign-in page says whom to email about a forgotten password"
+  - test: "e2e/checks/accessibility.spec.ts::accessibility: sign-in page"
+  - test: "e2e/checks/accessibility.spec.ts::accessibility: sign-in page after a refusal"
+  - test: "e2e/checks/accessibility.spec.ts::accessibility: seminar list while signed in"
+- id: AC11
+  evidence:
+  - test: "packages/core/test/integration/accounts.test.ts::stores the address in its normal form, active, and the password only as its hash"
+  - test: "packages/core/test/integration/accounts.test.ts::refuses an address already used, in any capitals, and what is not an address"
+  - test: "packages/core/test/integration/accounts.test.ts::makes an account with the password from standard input, less its final line ending"
+  - test: "packages/core/test/integration/accounts.test.ts::takes no password from the command line"
+  - test: "packages/core/test/integration/accounts.test.ts::with no terminal and no --password-stdin, asks for --password-stdin and makes nothing"
+  - test: "packages/core/test/integration/accounts.test.ts::refuses an address already used, with exit status 1"
+- id: AC12
+  evidence:
+  - test: "apps/web/test/test-routes.test.ts::do not exist unless switched on: every such path answers 404"
+  - test: "apps/web/test/test-routes.test.ts::switched on, return only the identifier of what they made"
+  - test: "apps/web/test/test-routes.test.ts::refuse incomplete set-up"
+- id: AC13
+  evidence:
+  - test: "e2e/specs/F-02.01-seminar-list.spec.ts::[S-02.01.01/1] a member of staff who is signed in sees the list too"

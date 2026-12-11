@@ -41,7 +41,7 @@ criteria:
       its normal form and not the password; an unknown address is counted nowhere.
     tests:
       - kind: integration
-        plan: sign-in.test.ts (the four refusals are one outcome; nothing stored for an unknown address); apps/web/test/sign-in.test.ts (the page after a refusal).
+        plan: sign-in.test.ts (the four refusals are one outcome; nothing stored for an unknown address); e2e/checks/sign-in.spec.ts (the form after a refusal).
       - kind: e2e
         plan: e2e/specs/F-01.01-sign-in.spec.ts [S-01.01.02/1] [S-01.01.02/2], on both applications.
     evidence: [test]
@@ -53,10 +53,8 @@ criteria:
       ended the count starts again (DR-10). Two attempts at once never lose a count, and an attempt that finds the
       account locked never extends the lock.
     tests:
-      - kind: unit
-        plan: packages/core/test/unit/lockout.test.ts (the boundary at 14:59 and 15:00, the count of 4 and 5).
       - kind: integration
-        plan: sign-in.test.ts with a controlled clock (QR-01, QR-02b, S-01.01.04/1, concurrent wrong passwords).
+        plan: sign-in.test.ts with a controlled clock (the count of 4 and 5; 14:59 and 15:00 after the last wrong password; QR-02b; S-01.01.04/1; concurrent attempts).
       - kind: e2e
         plan: e2e/specs/F-01.01-sign-in.spec.ts [S-01.01.03/2] [QR-01], [S-01.01.03/3a] [S-01.01.03/4], on both applications.
     evidence: [test]
@@ -85,7 +83,7 @@ criteria:
       account is marked inactive; expired rows are swept at sign-in.
     tests:
       - kind: integration
-        plan: sessions.test.ts with a controlled clock (29:59 and 30:00; inactive; the sweep; only the hash stored); apps/web/test/session.test.ts over HTTP (new id at sign-in, no cookie for visitors, old cookie dead after sign-out).
+        plan: sessions.test.ts with a controlled clock (29:59 and 30:00; inactive; the sweep; only the hash stored); e2e/checks/session.spec.ts in a browser (new id at sign-in, no cookie for visitors, old cookies dead after sign-out).
     evidence: [test]
   - id: AC7
     text: >-
@@ -93,7 +91,7 @@ criteria:
       when the site address is https.
     tests:
       - kind: integration
-        plan: apps/web/test/session.test.ts (cookie attributes for an http and an https site address).
+        plan: apps/web/test/session-cookie.test.ts (attributes for an http and an https site address); e2e/checks/session.spec.ts (the cookie a browser holds).
     evidence: [test]
   - id: AC8
     text: >-
@@ -102,7 +100,7 @@ criteria:
       shows the list offering "Sign in"; a GET of the sign-out address changes nothing and goes to the list.
     tests:
       - kind: integration
-        plan: apps/web/test/sign-out.test.ts (POST signed in and signed out, GET, another origin).
+        plan: e2e/checks/session.spec.ts (sign-out ends the session; a GET and a post from another origin change nothing).
       - kind: e2e
         plan: e2e/specs/F-01.01-sign-in.spec.ts [S-01.01.01/1] and [S-01.01.03/2] [QR-01] (sign out between two accounts), on both applications.
     evidence: [test]
@@ -116,7 +114,7 @@ criteria:
       - kind: unit
         plan: packages/core/test/unit/return-path.test.ts (the table of hostile values).
       - kind: integration
-        plan: apps/web/test/sign-in.test.ts (next kept after a refusal; next=https://evil.example/ goes to the list, QR-22).
+        plan: e2e/checks/sign-in.spec.ts (next kept through a refusal; hostile values of next go to the list, QR-22).
     evidence: [test]
   - id: AC10
     text: >-
@@ -135,7 +133,7 @@ criteria:
       of DR-13.
     tests:
       - kind: integration
-        plan: packages/core/test/integration/accounts.test.ts (normal form, duplicate, hash); packages/core/test/integration/account-command.test.ts (the command with --password-stdin; no password argument accepted).
+        plan: packages/core/test/integration/accounts.test.ts (normal form, duplicate, hash; the command with --password-stdin; no password argument accepted; no terminal).
     evidence: [test]
   - id: AC12
     text: >-

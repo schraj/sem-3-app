@@ -19,7 +19,10 @@ test('[S10] [QR-10] [QR-15] a visitor has no session; sign-in sets a cookie scri
 test('[S10] [QR-10] signing in again gives a new id, and signing out ends the session on the server', async ({ page, driver, browser, baseURL }) => {
   await driver.loginAs('member of staff');
   const first = (await sessionCookie(page))!;
-  await driver.loginAs('member of staff');
+  // Signed in, the header offers no "Sign in": the sign-in page is opened by its address.
+  const other = await driver.givenPerson({ name: 'sem-3-checks Second' });
+  await page.goto('/sign-in');
+  expect((await driver.signInHere(other.email, other.password)).frame.signedInAs).toBe('sem-3-checks Second');
   const second = (await sessionCookie(page))!;
   expect(second.value).not.toBe(first.value);
   await driver.signOut();
@@ -27,12 +30,13 @@ test('[S10] [QR-10] signing in again gives a new id, and signing out ends the se
 
   // A browser that kept either cookie is not signed in.
   for (const kept of [first, second]) {
-    const other = await browser.newContext({ baseURL });
-    await other.addCookies([{ name: kept.name, value: kept.value, domain: kept.domain, path: kept.path }]);
-    const p = await other.newPage();
+    const elsewhere = await browser.newContext({ baseURL });
+    await elsewhere.addCookies([{ name: kept.name, value: kept.value, domain: kept.domain, path: kept.path }]);
+    const p = await elsewhere.newPage();
     await p.goto('/');
     await expect(p.locator('body > header')).not.toContainText('Signed in as');
-    await other.close();
+    await expect(p.locator('body > header')).toContainText('Sign in');
+    await elsewhere.close();
   }
 });
 
