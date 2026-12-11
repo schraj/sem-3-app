@@ -1,52 +1,49 @@
-item: w6-admin-commands
-stories: [S-04.01.01, S-04.01.02, S-04.02.01, S-04.02.02, S-04.03.01, S-04.04.01]
-design: [S1, S6, S12, S16, S18, S19]
-title: "The administrator's tools: account:set-password, account:unlock, and the tested SQL of docs/administration.md"
+item: w5b-accessibility
+stories: [S-01.03.01, S-02.02.02, S-03.01.02]
+design: [S24]
+title: "Accessible as built: focus after a navigation, the keyboard-only check, and no failed asset request"
 tier: full
 design_approval: "#101"
 tier_reason: >-
-  What is stored for an account: a new password hash, and the count of wrong passwords that decides a lockout
-  (DR-11, a commitment). It adds two server commands beside account:create, each calling one use case of the core,
-  and docs/administration.md: the SQL the administrator types for seminars, settings, marking an account inactive and
-  reading bookings, each statement run by an integration test against the schema. No migration. Full tier, signed off
-  by the operator's approval of the design (PR #101).
+  Behaviour every user sees on every page (S24, a commitment). It adds:
+  - focus moving to the page's main heading after a navigation in the browser;
+  - the keyboard-only browser check of QR-17: sign in, book and cancel a place with the keyboard alone, with scripts
+    on and off, asserting focus or the outcome region's role after each action;
+  - the asset check of QR-18: no stylesheet, image or font request fails on any page of e2e/checks/pages.ts.
+  It touches the root route, which every page renders through, so the tier is full, signed off by the operator's
+  approval of the design (PR #101). No migration and nothing stored.
 rollback: >-
-  Revert the squashed commit. The administrator sets a new password with account:create on a new address, or waits
-  for a lockout to end (or types the documented UPDATE); nothing stored is changed by the revert.
+  Revert the squashed commit. Focus stays where the browser leaves it after a navigation; the two checks go. No data
+  is touched.
 data_checks: >-
-  None beyond the tests: no migration. The integration tests check that set-password changes only the hash and
-  unlock only the count, on the one account named.
+  None: nothing stored changes.
 criteria:
   - id: AC1
     text: >-
-      `npm run admin -- account:set-password --email <address>` replaces the account's password with the one typed
-      twice at a hidden prompt, or read from standard input with --password-stdin, stored only as its hash; the
-      address is matched in its normal form; nothing else of the account changes (a lockout stays until it ends or is
-      unlocked; signed-in sessions stay). An unknown address is refused with exit status 1 and changes nothing; no
-      password is taken from the command line or printed.
+      After a navigation in the browser (a link followed, or a form whose answer is another page), focus moves to the
+      new page's main heading, which is not in the tab order. The first load of a page leaves focus where the browser
+      puts it. A form whose answer is the same page (a refused sign-in, a booking, a cancellation) leaves focus where
+      it is; its outcome is announced by the status or alert region it changes.
     tests:
-      - kind: integration
-        plan: "packages/core/test/integration/accounts.test.ts (the use case: only the hash changes, the normal form, an unknown address; the command: standard input, no --password, exit statuses, nothing printed)."
+      - kind: e2e
+        plan: "e2e/checks/keyboard.spec.ts (after following a link, after signing in, after a redirect to sign-in: the focused element is the main heading; the first load: nothing in main is focused; the heading has tabindex -1 and one Tab forward and back does not return to it; after a refused sign-in, a booking and a cancellation the region holds the outcome and focus is not on the heading)."
     evidence: [test]
   - id: AC2
     text: >-
-      `npm run admin -- account:unlock --email <address>` sets the account's count of wrong passwords to zero, so the
-      next right password signs in at once; nothing else changes; an unknown address is refused with exit status 1.
+      A member of staff signs in, books a place and cancels it with the keyboard alone (Tab, Shift+Tab, Enter,
+      Space, typing), with scripts on and with scripts off. After each action its outcome is announced: focus is on
+      the main heading or the outcome stands in a status or alert region (the refusal at sign-in, booked, cancelled).
     tests:
-      - kind: integration
-        plan: "accounts.test.ts (a locked account signs in right after the unlock; only the count changes; an unknown address; the command)."
+      - kind: e2e
+        plan: "e2e/checks/keyboard.spec.ts (the whole path, once with scripts on and once off; a refused sign-in)."
     evidence: [test]
   - id: AC3
     text: >-
-      docs/administration.md gives, for each job the administrator does in the database (add, change and remove a
-      seminar; change a setting; mark an account inactive and active again; end a lockout; read a seminar's bookings,
-      cancelled ones included), the SQL to type, and the commands for accounts. Every SQL statement in it is run by a
-      test against the current schema and its effect checked: a seminar added without a capacity has 20; a removed
-      seminar leaves the list and keeps its bookings; deleting a seminar or an account that has bookings is refused;
-      an unknown time zone or an empty site name is refused.
+      On every page of e2e/checks/pages.ts no stylesheet, image or font request fails (status 400 or more, or no
+      answer), and the page's stylesheet is applied.
     tests:
-      - kind: integration
-        plan: "packages/core/test/integration/administration.test.ts (each SQL block of docs/administration.md, by its marker; a block without a known marker, or a marker without a block, fails)."
+      - kind: e2e
+        plan: "e2e/checks/assets.spec.ts (every page; fails on a failed request of those kinds, and when no stylesheet loaded)."
     evidence: [test]
 out_of_scope:
-  - Administration pages (gap items #84, #86, #88).
+  - The accessibility scan itself, which exists since the scaffold and covers each page as it was built.
