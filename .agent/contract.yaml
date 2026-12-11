@@ -1,44 +1,21 @@
-item: fix-web-departures
+item: design-text
 stories: []
-design: [S8, S16, S17, S24]
-title: "Part review: the not-found page in the site's frame; test-only routes leave 'not available' to the server; NODE_ENV and SITE_URL checked"
+design: []
+title: "Design text as built (part review); --password-stdin refuses a terminal, as DR-11 approved"
 tier: standard
 tier_reason: >-
-  Stage 9 (part review), audit R1 findings 2, 4, 6 and 7 (departures from S24, S17, S16 and §6.5/S8). Touches the web
-  layer (a not-found route, the test-only routes' error handling, how the server picks the built application) and the
-  core's configuration (two settings). It changes §6.5 of the approved design, logged in docs/design-changes.md (entry
-  4) for the reviewer's class. Standard tier: S8, S16, S17 and S24 are commitments. Ledger sem3-208.
+  Stage 9 (part review). Mostly documents: the design's text corrected where it said more or other than was built
+  (S3, S17, §4, §8, §9, DR-06 and DR-11 appendices), logged as design-change entry 5. One code change, in
+  packages/core/src/cli/password-input.ts: the administrator's --password-stdin refuses a terminal on standard input,
+  which DR-11 (a commitment) approved and the code had dropped; the reviewer classed the first version of entry 5
+  weaker for it, and the approved design is restored in code. Standard, not light, because DR-11 is a commitment
+  and the command handles passwords. Ledger sem3-05f.
 criteria:
   - id: AC1
     text: >-
-      [S24] An address no route answers gets the not-found page with status 404, its title "Page not found - {site
-      name}", and the site's header (site name, sign-in link) and footer, whatever the method of the request (S16: a
-      switched-off test-only route among them); it is in the accessibility scan.
-    tests:
-      - kind: integration
-        plan: "apps/web/test/not-found.test.ts on the served application; e2e/checks/pages.ts adds the page to the scan."
-    evidence: [test]
-  - id: AC2
-    text: >-
-      [S17] A test-only route that meets "not available" (the database cannot be reached) answers 503 with the
-      not-available text, as every other request does; only a refused set-up answers 400.
-    tests:
-      - kind: integration
-        plan: "apps/web/test/test-routes.test.ts."
-    evidence: [test]
-  - id: AC3
-    text: >-
-      [S16] The server serves the built application unless NODE_ENV is exactly `development`; the setting is read with
-      the rest of the configuration, and the server's start-up module reads no environment variable itself.
+      [DR-11] With --password-stdin and a terminal on standard input, the command refuses before reading anything;
+      from a pipe or a file it reads all of standard input less one final line ending, and refuses an empty one.
     tests:
       - kind: unit
-        plan: "packages/core/test/unit/config.test.ts; the S16 lint now covers apps/web/server/main.ts."
-    evidence: [test]
-  - id: AC4
-    text: >-
-      [S8] Start-up refuses a SITE_URL that carries a path, since the application's routes, redirects and cookie are at
-      the root of its host.
-    tests:
-      - kind: unit
-        plan: "packages/core/test/unit/config.test.ts."
+        plan: "packages/core/test/unit/password-input.test.ts, with standard input replaced by a stream marked as a terminal or not."
     evidence: [test]

@@ -1,7 +1,8 @@
 import { UsageError } from './run.ts';
 
 // Reading a password for a command: from standard input (everything up to the end, less one final line ending), or
-// at a prompt on the terminal that shows nothing of what is typed, asked twice.
+// at a prompt on the terminal that shows nothing of what is typed, asked twice. Standard input is read only from a pipe
+// or a file: with a terminal there, what is typed would show on the screen, so the command refuses (DR-11).
 
 async function readAll(stream: NodeJS.ReadStream): Promise<string> {
   const chunks: Buffer[] = [];
@@ -33,6 +34,7 @@ function hiddenLine(prompt: string): Promise<string> {
 
 export async function readPassword({ fromStdin }: { fromStdin: boolean }): Promise<string> {
   if (fromStdin) {
+    if (process.stdin.isTTY) throw new UsageError('--password-stdin reads a pipe or a file, not the terminal: leave it out to be asked at a hidden prompt');
     const p = await readAll(process.stdin);
     if (!p) throw new UsageError('no password on standard input');
     return p;
