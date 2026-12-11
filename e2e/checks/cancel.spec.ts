@@ -35,3 +35,33 @@ test('[S7] [S25] the link works for whoever holds it, and confirming twice answe
   expect((await late).status()).toBe(404);
   expect(second.message).toBe(GONE);
 });
+
+for (const scripts of [true, false]) {
+  test.describe(`[S24] the cancel page, scripts ${scripts ? 'on' : 'off'}`, () => {
+    test.use({ javaScriptEnabled: scripts });
+
+    test(`its title is "Cancel - {site name}", and its outcome stands in a status region present before it changes ${scripts ? '(scripts on)' : '(scripts off)'}`, async ({ page, driver }) => {
+      // Set-up and the mail through the driver; the pages by hand, since the driver's waits need scripts.
+      const p = await driver.givenPerson({ name: uniq('Titled') });
+      const s = await driver.givenSeminar({ title: uniq('Titled'), date: day(10), start: '10:00', room: 'R' });
+      await page.goto('/sign-in');
+      await page.getByLabel('Email address').fill(p.email);
+      await page.getByLabel('Password').fill(p.password);
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      await page.getByRole('link', { name: s.title }).click();
+      await page.getByRole('button', { name: 'Sign up' }).click();
+      await expect(page.getByRole('status')).toHaveText(/^Thank you, your place is booked\./);
+      const [mail] = await driver.mailsTo(p.email, 1);
+      await page.goto(mail!.link!);
+      const site = (await page.locator('header .site-name').textContent())!.trim();
+      expect(site).not.toBe('');
+      expect(await page.title()).toBe(`Cancel - ${site}`);
+      const region = page.getByRole('status');
+      await expect(region).toHaveCount(1);
+      await expect(region).toHaveText('');
+      await page.getByRole('button', { name: 'Yes, cancel my place' }).click();
+      await expect(region).toHaveText(`Your place at ${s.title} has been cancelled. Thank you for letting us know.`);
+      expect(await page.title()).toBe(`Cancel - ${site}`);
+    });
+  });
+}
