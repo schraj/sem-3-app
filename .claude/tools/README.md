@@ -59,13 +59,15 @@ file (see the top of the file). `operator/build.sh` calls it as `APP_TOKEN_TOOL`
 Counts the `required` criteria and quality requirements of `docs/criteria-classes.tsv` at the three levels of the
 brief's stage 10, and writes `docs/parity-final.md`. A criterion is at level 1 when a comparison test that carries
 its tag (`[S-02.01.01/3a]`, `[QR-04]`) passed on both applications, or was approved as an exception. It is at
-level 2 when no such comparison exists but a passing test of the new application carries the tag. Otherwise it is
-not tested. It reads the comparison's JSON (`parity.py compare --json`) and the new application's JUnit reports
+level 2 when no such comparison exists but a passing test of the new application carries the tag. Otherwise, or
+when a comparison test carrying the tag did not pass on both, it is not shown. A level-1 criterion that an entry of
+the one-side-only list of `docs/differences.md` also names is shown on both only in part, and the report lists it
+with the new-side tests that hold the rest. It reads the comparison's JSON (`parity.py compare --json`) and the new application's JUnit reports
 (backend, frontend, the E2E suite and the checks) from the same CI run.
 
 ```
 python3 .claude/tools/parity-levels.py --classes docs/criteria-classes.tsv --comparison parity.json \
-    --junit '<run>/**/new-*.xml' --junit '<run>/**/checks.xml' --junit '<run>/**/backend/*.xml' \
+    --differences docs/differences.md --junit '<run>/**/new-*.xml' --junit '<run>/**/checks.xml' --junit '<run>/**/backend/*.xml' \
     --junit '<run>/**/frontend/*.xml' --commit <sha> --runs '<the runs, as text>' -o docs/parity-final.md
 ```
 

@@ -145,3 +145,14 @@ describe('[S5] the settings time zone is a zone name', () => {
     } finally { await fresh.drop(); }
   });
 });
+
+describe('[S-04.02.01/1] a seminar in the database', () => {
+  it('needs a title and a date: a row without either is refused', async () => {
+    const insert = (row: Record<string, unknown>) => t.db.insertInto('seminars').values(row as never).execute();
+    await expect(insert({ seminar_date: '2027-01-05' })).rejects.toMatchObject({ code: '23502' });
+    await expect(insert({ title: 'sem-3-needs-no-date' })).rejects.toMatchObject({ code: '23502' });
+    await insert({ title: 'sem-3-needs-both', seminar_date: '2027-01-05' });
+    const mine = await t.db.selectFrom('seminars').select('title').where('title', 'like', 'sem-3-needs-%').execute();
+    expect(mine.map((r) => r.title)).toEqual(['sem-3-needs-both']);
+  });
+});

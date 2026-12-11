@@ -37,7 +37,7 @@ const post = (base: string, path: string, body: object, headers: Record<string, 
   fetch(`${base}${path}`, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', ...headers } });
 
 describe('[S16] [QR-13] test-only routes', () => {
-  it('do not exist unless switched on: every such path answers 404', async () => {
+  it('[S-04.01.01/1a] do not exist unless switched on: every such path answers 404', async () => {
     const base = await serve(false);
     for (const path of ['/test-only/seminars', '/test-only/seminars/7/bookings', '/test-only/accounts',
       '/test-only/seminars/7/move', '/test-only/seminars/7/remove', '/test-only/accounts/rename']) {

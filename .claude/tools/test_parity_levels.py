@@ -33,6 +33,30 @@ class Levels(unittest.TestCase):
         got = levels(cmp, [('x.test.ts', '[S-01.01.01/1ab] near miss', True, 'core.xml')])
         self.assertEqual(got['S-01.01.01/1a'], 3)
 
+    def test_a_failed_comparison_is_not_preserved_even_when_a_new_side_test_passes(self):
+        cmp = comparison(('specs/a.spec.ts :: S › [S-01.01.01/1] signs in', 'regression', None),
+                         ('specs/a.spec.ts :: S › [S-01.01.01/1] again', 'parity', None))
+        cases = [('test/b.test.ts', '[S-01.01.01/1] the rule', True, 'core.xml')]
+        self.assertEqual(levels(cmp, cases)['S-01.01.01/1'], 3)
+
+    def test_a_criterion_named_by_a_one_side_only_entry_is_shown_on_both_in_part(self):
+        cmp = comparison(('specs/a.spec.ts :: S › [S-01.01.01/1] signs in', 'parity', None))
+        cases = [('test/b.test.ts', '[S-01.01.01/1] at the exact instant', True, 'core.xml')]
+        r = {x['id']: x for x in pl.levels(REQUIRED, cmp, cases, {'S-01.01.01/1': ['O-11']})}
+        self.assertEqual((r['S-01.01.01/1']['level'], r['S-01.01.01/1']['in_part']), (1, True))
+        self.assertEqual(r['S-01.01.01/1']['new_only'], ['test/b.test.ts :: [S-01.01.01/1] at the exact instant'])
+        self.assertFalse(r['S-01.01.01/1a']['in_part'])
+
+    def test_the_one_side_only_entries_are_read_from_their_behaviour_column(self):
+        import tempfile
+        text = ('## approved-change\n\n| AC-1 | about S-01.01.01/1 | x | y |\n\n## one-side-only (planned)\n\n'
+                '| Id | Behaviour | Why | Held by |\n|---|---|---|---|\n'
+                '| O-1 | A lockout ends (QR-01, S-01.01.04/1). | too long; S-09.09.09/9 is compared | Integration |\n'
+                '\n## Regressions\n\n| R-1 | S-04.03.01/1a | x | y |\n')
+        with tempfile.NamedTemporaryFile('w', suffix='.md', delete=False) as f:
+            f.write(text)
+        self.assertEqual(pl.one_side_only(f.name), {'QR-01': ['O-1'], 'S-01.01.04/1': ['O-1']})
+
     def test_a_regression_is_not_level_one_and_does_not_count_as_new_side(self):
         cmp = comparison(('specs/a.spec.ts :: [S-01.01.01] Sign in › [S-01.01.01/1] signs in', 'regression', None))
         cases = [('specs/a.spec.ts', '[S-01.01.01] Sign in › [S-01.01.01/1] signs in', True, 'new-1.xml')]
@@ -55,8 +79,8 @@ class Levels(unittest.TestCase):
         cmp['counts'] = {'parity': 1, 'regression': 0, 'divergence': 0, 'broken': 0, 'not run': 0, 'pending': 0}
         cmp.update(unapproved=0, stale_exceptions=[], stale_pending_allowed=[])
         text = pl.report(result, cmp, 'abc1234', 'run 1')
-        self.assertIn('all at the first two levels: **2**, of which 1 rest in part on the second (S-02.02.03)', text)
-        self.assertIn('| 3. Not tested | 1 |', text)
+        self.assertIn('all at the first two levels: **2**, of which 1 rest in part on the second, or on a criterion shown on both in part (S-02.02.03)', text)
+        self.assertIn('| 3. Not shown (no passing test, or a comparison that did not pass on both) | 1 |', text)
 
 
 if __name__ == '__main__':

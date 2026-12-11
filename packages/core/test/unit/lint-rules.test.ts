@@ -85,7 +85,7 @@ describe('[S1] lint: the layers import across their boundary only through the co
   it('allows the web layer the core entry point', async () => {
     expect(await problems("export { loadServerConfig } from '@sem3/core';", page)).toEqual([]);
   });
-  it('refuses the set-up functions in a page, and allows them in the test-only routes', async () => {
+  it('[S-04.01.01/1a] refuses the set-up functions in a page, and allows them in the test-only routes', async () => {
     const code = "export { createBookings } from '@sem3/core/testing';";
     expect((await problems(code, page)).join('\n')).toMatch(/S1:/);
     expect(await problems(code, 'apps/web/server/test-routes.ts')).toEqual([]);

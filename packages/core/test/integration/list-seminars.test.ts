@@ -23,7 +23,7 @@ describe('[S2] [S5] [S-02.01.01/2] [QR-03a] the offered seminars', () => {
   });
 });
 
-describe('[S20] [S-04.02.02/3a] the removed mark', () => {
+describe('[S20] the removed mark', () => {
   it('a removed seminar is not listed', async () => {
     const p = prefix();
     await createSeminar(t.db, { title: `${p}kept`, date: '2026-08-01' }, now);

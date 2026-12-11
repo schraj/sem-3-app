@@ -49,6 +49,7 @@ const criteria: Record<string, string> = {
   'add-seminar': '[S-04.02.01/1] ',
   'add-seminar-with-capacity': '[S-04.02.01/1] ',
   'read-bookings': '[S-04.04.01/1] ',
+  'remove-seminar': '[S-04.02.02/3a] ',
   'cancel-booking': '[S-04.04.01/1] ',
   'change-setting': '[S-01.03.01/3] ',
 };
