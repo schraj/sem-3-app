@@ -17,3 +17,6 @@ export function createDatabase(databaseUrl: string): Database {
     dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString: databaseUrl, types, max: 10 }) }),
   });
 }
+
+/** An instant as the value a `timestamptz` column is compared with (the driver reads such columns as Date). */
+export const asTimestamp = (i: Temporal.Instant): Date => new Date(i.epochMilliseconds);

@@ -25,4 +25,13 @@ export const pages: ScannedPage[] = [
       await page.goto('/');
     },
   },
+  { name: 'sign-in page', path: '/sign-in' },
+  {
+    name: 'sign-in page after a refusal',
+    open: async (page, driver) => {
+      await page.goto('/sign-in');
+      await driver.signInHere('sem-3-checks-nobody@example.org', 'wrong');
+    },
+  },
+  { name: 'seminar list while signed in', path: '/', as: 'member of staff' },
 ];

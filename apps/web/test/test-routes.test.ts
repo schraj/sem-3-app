@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AddressInfo } from 'node:net';
 import type { Database, ServerConfig } from '@sem3/core';
-import { fixedClock } from '@sem3/core';
+import { createHashChecks, fixedClock } from '@sem3/core';
 import { createApp } from '../server/app.ts';
 import { createSeminar } from '@sem3/core/testing';
 
@@ -10,11 +10,12 @@ import { createSeminar } from '@sem3/core/testing';
 vi.mock('@sem3/core/testing', () => ({
   createSeminar: vi.fn(async () => '7'),
   createBookings: vi.fn(async () => undefined),
+  createAccount: vi.fn(async () => '11'),
 }));
 
 const SITE = 'http://localhost:3999';
 const untouchable = new Proxy({}, { get: () => { throw new Error('the database was touched'); } }) as Database;
-const services = { db: untouchable, clock: fixedClock('2026-12-10T12:00:00Z') };
+const services = { db: untouchable, clock: fixedClock('2026-12-10T12:00:00Z'), hashChecks: createHashChecks(), siteUrl: SITE };
 const notReached = () => Promise.reject(new Error('React Router is not reached in these tests'));
 
 let close: (() => Promise<void>) | undefined;
@@ -35,7 +36,7 @@ const post = (base: string, path: string, body: object, headers: Record<string, 
 describe('[S16] [QR-12] test-only routes', () => {
   it('do not exist unless switched on: every such path answers 404', async () => {
     const base = await serve(false);
-    for (const path of ['/test-only/seminars', '/test-only/seminars/7/bookings']) {
+    for (const path of ['/test-only/seminars', '/test-only/seminars/7/bookings', '/test-only/accounts']) {
       expect((await post(base, path, { title: 'sem-3-x', date: '2026-12-20' })).status, path).toBe(404);
     }
   });
@@ -48,6 +49,9 @@ describe('[S16] [QR-12] test-only routes', () => {
     const b = await post(base, '/test-only/seminars/7/bookings', { n: 2, prefix: 'sem-3-b' });
     expect(b.status).toBe(201);
     expect(await b.json()).toEqual({});
+    const a = await post(base, '/test-only/accounts', { email: 'sem-3-a@example.org', password: 'pw', name: 'sem-3-A' });
+    expect(a.status).toBe(201);
+    expect(await a.json()).toEqual({ id: '11' });
   });
 
   it('refuse a request that is not from this site before any route runs [S13]', async () => {
@@ -62,5 +66,6 @@ describe('[S16] [QR-12] test-only routes', () => {
     expect((await post(base, '/test-only/seminars', { title: 'sem-3-x' })).status).toBe(400);
     expect((await post(base, '/test-only/seminars', { title: 'sem-3-x', date: '2026-12-20', capacity: 'many' })).status).toBe(400);
     expect((await post(base, '/test-only/seminars/7/bookings', { n: 0, prefix: 'sem-3-b' })).status).toBe(400);
+    expect((await post(base, '/test-only/accounts', { email: 'sem-3-a@example.org', name: 'sem-3-A' })).status).toBe(400);
   });
 });

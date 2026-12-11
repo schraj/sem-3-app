@@ -1,5 +1,5 @@
 import express, { type Request, type Response, type Router } from 'express';
-import { createBookings, createSeminar } from '@sem3/core/testing';
+import { createAccount, createBookings, createSeminar } from '@sem3/core/testing';
 import type { Services } from '../app/context.ts';
 
 // Test-only routes (design §6.4, statement S16): mounted only when TEST_ROUTES is exactly `on`. They make data for
@@ -22,6 +22,13 @@ export function testRoutes({ db, clock }: Services): Router {
     if (b.capacity !== undefined && !Number.isInteger(b.capacity)) throw new Error('capacity must be a whole number');
     return { id: await createSeminar(db, { title: b.title, date: b.date, start: optional(b.start), room: optional(b.room),
       description: optional(b.description), capacity: b.capacity, removed: b.removed === true }, clock()) };
+  }));
+
+  r.post('/accounts', handle(async (req) => {
+    const b = req.body ?? {};
+    if (!text(b.email) || !text(b.password) || !text(b.name)) throw new Error('email, password and name are needed');
+    return { id: await createAccount(db, { email: b.email, password: b.password, name: b.name,
+      department: optional(b.department) }, clock()) };
   }));
 
   r.post('/seminars/:id/bookings', handle(async (req) => {

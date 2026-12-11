@@ -5,7 +5,7 @@ import pg from 'pg';
 import { createHash, randomBytes } from 'node:crypto';
 import { createDatabase, type Database } from './db/index.ts';
 import { migrateToLatest } from './db/migrate.ts';
-import { hashPassword } from './password.ts';
+import { createAccount } from './use-cases/accounts.ts';
 
 export type TestDatabase = { db: Database; url: string; drop: () => Promise<void> };
 
@@ -53,16 +53,8 @@ export const SAMPLE_SETTINGS = {
 // address it; never a cancel token, a password or what a page would show (statement S16). Every time stored is the
 // instant passed in, from the caller's clock (S4).
 
-export type NewAccount = { email: string; password: string; name: string; department?: string | null };
-
-/** An active account; `email` must already be in the stored form (trimmed, small letters). Returns its id. */
-export async function createAccount(db: Database, a: NewAccount, now: Temporal.Instant): Promise<string> {
-  const row = await db.insertInto('accounts').values({
-    email: a.email, password_hash: await hashPassword(a.password), name: a.name, department: a.department ?? null,
-    created_at: now.toString(),
-  }).returning('id').executeTakeFirstOrThrow();
-  return row.id;
-}
+export { createAccount } from './use-cases/accounts.ts';
+export type { NewAccount } from './use-cases/accounts.ts';
 
 export type NewSeminar = {
   title: string; date: string; start?: string | null; room?: string | null; capacity?: number;

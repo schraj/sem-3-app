@@ -42,7 +42,12 @@ export class NewDriver implements Driver {
     return (await r.json()) as { id?: string };
   }
 
-  async givenPerson(_opts: { name: string; department?: string }): Promise<Person> { throw notBuilt('setup: accounts'); }
+  async givenPerson(opts: { name: string; department?: string }): Promise<Person> {
+    const tag = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 9)}`;
+    const person = { email: `sem-3-e2e-p-${tag}@example.org`, password: `sem-3-e2e-pw-${tag}`, name: opts.name };
+    await this.setUp('/test-only/accounts', { ...person, department: opts.department ?? null });
+    return person;
+  }
 
   async givenSeminar(spec: SeminarSpec): Promise<Seminar> {
     const { id } = await this.setUp('/test-only/seminars', { title: spec.title, date: spec.date, start: spec.start,
@@ -58,7 +63,13 @@ export class NewDriver implements Driver {
   async givenSeminarMoved(_seminar: Seminar, _date: string): Promise<void> { throw notBuilt('setup: moving a seminar'); }
   async givenSeminarRemoved(_seminar: Seminar): Promise<void> { throw notBuilt('setup: removing a seminar'); }
 
-  async loginAs(_role: string): Promise<Person> { throw notBuilt('signing in'); }
+  async loginAs(role: string): Promise<Person> {
+    if (role !== 'member of staff') throw new Error(`setup: the new application has no role "${role}"`);
+    const p = await this.givenPerson({ name: `sem-3-e2e-staff-${Math.random().toString(36).slice(2, 9)}` });
+    const landed = await this.signIn(p.email, p.password);
+    if (landed.where !== 'list') throw new Error(`setup: signing in as ${role} did not reach the list`);
+    return p;
+  }
   async inNewBrowser(): Promise<Driver> {
     const browser = this.page.context().browser();
     if (!browser) throw new Error('setup: no browser');
@@ -67,9 +78,24 @@ export class NewDriver implements Driver {
     return new NewDriver(page, this.env);
   }
 
-  async openList(prefix?: string): Promise<ListPage> {
-    await this.page.goto('/');
+  private async go(path: string) {
+    await this.page.goto(path);
     await settleFromNow(this.page);
+  }
+
+  private async act(action: () => Promise<unknown>) {
+    const settled = settleFromNow(this.page);
+    await action();
+    await settled;
+  }
+
+  /** What the page the browser landed on shows, read as that page. */
+  private async landing(): Promise<SignInPage | Landing> {
+    return whereIs(this.page.url()) === 'sign-in' ? this.readSignIn() : this.readFrame();
+  }
+
+  async openList(prefix?: string): Promise<ListPage> {
+    await this.go('/');
     return this.readList(prefix);
   }
 
@@ -112,10 +138,41 @@ export class NewDriver implements Driver {
     };
   }
 
-  async signIn(_email: string, _password: string): Promise<SignInPage | Landing> { throw notBuilt('signing in'); }
-  async signInHere(_email: string, _password: string): Promise<SignInPage | Landing> { throw notBuilt('signing in'); }
-  async readSignIn(): Promise<SignInPage> { throw notBuilt('signing in'); }
-  async signOut(): Promise<Landing> { throw notBuilt('signing out'); }
+  async signIn(email: string, password: string): Promise<SignInPage | Landing> {
+    await this.go('/');
+    await this.act(() => this.page.locator('body > header').getByRole('link', { name: 'Sign in' }).click());
+    return this.signInHere(email, password);
+  }
+
+  async signInHere(email: string, password: string): Promise<SignInPage | Landing> {
+    const main = this.page.getByRole('main');
+    await main.getByLabel('Email address').fill(email);
+    await main.getByLabel('Password').fill(password);
+    await this.act(() => main.getByRole('button', { name: 'Sign in' }).click());
+    return this.landing();
+  }
+
+  async readSignIn(): Promise<SignInPage> {
+    const r = await this.page.evaluate(() => {
+      const text = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const main = document.querySelector('main');
+      const field = (label: string) => {
+        const l = [...(main?.querySelectorAll('label') ?? [])].find((e) => text(e) === label);
+        const input = l?.htmlFor ? document.getElementById(l.htmlFor) : l?.querySelector('input');
+        return (input as HTMLInputElement | null)?.value ?? '';
+      };
+      const alert = text(main?.querySelector('[role="alert"]') ?? null);
+      const forgotten = [...(main?.querySelectorAll('p') ?? [])].map((p) => text(p)).find((t) => t.startsWith('Forgotten')) ?? null;
+      return { message: alert || null, email: field('Email address'), password: field('Password'), forgotten };
+    });
+    return { where: whereIs(this.page.url()), frame: await this.frame(), message: r.message, emailInForm: r.email,
+      passwordInForm: r.password, forgottenPassword: r.forgotten };
+  }
+
+  async signOut(): Promise<Landing> {
+    await this.act(() => this.page.locator('body > header').getByRole('button', { name: 'Sign out' }).click());
+    return this.readFrame();
+  }
   async openBookingFromList(_title: string): Promise<BookingPage | Landing> { throw notBuilt('the booking page'); }
   async openBookingPage(_seminar: Seminar): Promise<BookingPage | Landing> { throw notBuilt('the booking page'); }
   async readBooking(): Promise<BookingPage> { throw notBuilt('the booking page'); }

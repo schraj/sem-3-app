@@ -13,7 +13,8 @@
     "test:ci": "vitest run --reporter=default --reporter=junit --outputFile.junit=\"$JUNIT_OUTPUT\"",
     "db:migrate": "node src/cli/db-migrate.ts",
     "db:seed": "node src/cli/db-seed.ts",
-    "db:types": "node src/cli/db-types.ts"
+    "db:types": "node src/cli/db-types.ts",
+    "admin": "node src/cli/admin.ts"
   },
   "dependencies": {
     "kysely": "0.29.9",
