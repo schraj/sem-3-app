@@ -4,7 +4,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ServerBuild } from 'react-router';
-import { ConfigError, loadServerConfig, type ServerConfig } from '@sem3/core';
+import { ConfigError, errorSummary, loadServerConfig, type ServerConfig } from '@sem3/core';
 import { createApp } from './app.ts';
 import { createServices } from './services.ts';
 
@@ -40,4 +40,12 @@ if (production) {
   });
 }
 
-app.listen(config.port, () => console.log(`listening on port ${config.port} (${production ? 'production' : 'development'})`));
+// Express 5 passes a failure to listen (the port taken, or not permitted) to this callback instead of throwing it;
+// left unread, the process would announce it was listening and then end with a success status.
+app.listen(config.port, (error) => {
+  if (error) {
+    console.error(`cannot listen on port ${config.port} (${errorSummary(error)})`);
+    process.exit(1);
+  }
+  console.log(`listening on port ${config.port} (${production ? 'production' : 'development'})`);
+});

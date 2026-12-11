@@ -95,6 +95,11 @@ export function loadServerConfig(env: Env = process.env): ServerConfig {
   }
   const mailPort = port(env, 'SMTP_PORT', 587, problems);
   const appPort = port(env, 'PORT', 3000, problems);
+  // The test-only routes make accounts and bookings without signing in: they are for a test copy, which is served
+  // over http on this machine or a CI runner. A site served over https is a real one, and never has them.
+  if (env.TEST_ROUTES === 'on' && !siteProblem && new URL(env.SITE_URL as string).protocol === 'https:') {
+    problems.push('TEST_ROUTES=on is refused with an https SITE_URL: the test-only routes are for a test copy, never a real site');
+  }
   if (problems.length) throw new ConfigError(problems);
 
   return {

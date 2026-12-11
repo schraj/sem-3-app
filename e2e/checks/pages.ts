@@ -9,15 +9,16 @@ import { day } from '../dates.ts';
  */
 export type ScannedPage = {
   name: string;                                          // unique; it is the test's title
+  module: string;                                        // the route module that renders it (apps/web/app/routes/<route>.tsx)
   path?: string;                                         // where to go, when a plain visit shows the page
   as?: string;                                           // the role to sign in as first
   open?: (page: Page, driver: Driver) => Promise<void>;  // instead of `path`, when getting there takes steps
 };
 
 export const pages: ScannedPage[] = [
-  { name: 'seminar list', path: '/' },
+  { name: 'seminar list', module: 'list', path: '/' },
   {
-    name: 'seminar list with a full seminar and one with places',
+    name: 'seminar list with a full seminar and one with places', module: 'list',
     open: async (page, driver) => {
       const full = await driver.givenSeminar({ title: 'sem-3-checks Full seminar', date: day(10), start: '10:00', room: 'Room 1', capacity: 1 });
       await driver.givenBookings(full, 1);
@@ -25,18 +26,18 @@ export const pages: ScannedPage[] = [
       await page.goto('/');
     },
   },
-  { name: 'sign-in page', path: '/sign-in' },
-  { name: 'page not found', path: '/sem-3-checks-nothing-here' },
+  { name: 'sign-in page', module: 'sign-in', path: '/sign-in' },
+  { name: 'page not found', module: 'not-found', path: '/sem-3-checks-nothing-here' },
   {
-    name: 'sign-in page after a refusal',
+    name: 'sign-in page after a refusal', module: 'sign-in',
     open: async (page, driver) => {
       await page.goto('/sign-in');
       await driver.signInHere('sem-3-checks-nobody@example.org', 'wrong');
     },
   },
-  { name: 'seminar list while signed in', path: '/', as: 'member of staff' },
+  { name: 'seminar list while signed in', module: 'list', path: '/', as: 'member of staff' },
   {
-    name: 'booking page, open',
+    name: 'booking page, open', module: 'booking',
     as: 'member of staff',
     open: async (_page, driver) => {
       const s = await driver.givenSeminar({ title: 'sem-3-checks Open for booking', date: day(10), start: '10:00', room: 'Room 1',
@@ -45,14 +46,14 @@ export const pages: ScannedPage[] = [
     },
   },
   {
-    name: 'booking page, closed',
+    name: 'booking page, closed', module: 'booking',
     as: 'member of staff',
     open: async (_page, driver) => {
       await driver.openBookingPage(await driver.givenSeminar({ title: 'sem-3-checks Closed for booking', date: day(0), start: '10:00', room: 'Room 1' }));
     },
   },
   {
-    name: 'booking page, after booking',
+    name: 'booking page, after booking', module: 'booking',
     as: 'member of staff',
     open: async (_page, driver) => {
       await driver.openBookingPage(await driver.givenSeminar({ title: 'sem-3-checks Booked', date: day(10), start: '10:00', room: 'Room 1' }));
@@ -60,7 +61,7 @@ export const pages: ScannedPage[] = [
     },
   },
   {
-    name: 'booking page, after a refusal',
+    name: 'booking page, after a refusal', module: 'booking',
     as: 'member of staff',
     open: async (_page, driver) => {
       const s = await driver.givenSeminar({ title: 'sem-3-checks Refused', date: day(10), start: '10:00', room: 'Room 1', capacity: 1 });
@@ -70,19 +71,19 @@ export const pages: ScannedPage[] = [
     },
   },
   {
-    name: 'cancel page, the question',
+    name: 'cancel page, the question', module: 'cancel',
     open: async (_page, driver) => {
       await driver.openLink(await cancelLink(driver, 'sem-3-checks Cancel question'));
     },
   },
   {
-    name: 'cancel page, cancelled',
+    name: 'cancel page, cancelled', module: 'cancel',
     open: async (_page, driver) => {
       await driver.openLink(await cancelLink(driver, 'sem-3-checks Cancelled'));
       await driver.confirmCancel();
     },
   },
-  { name: 'cancel page, not found', path: '/cancel' },
+  { name: 'cancel page, not found', module: 'cancel', path: '/cancel' },
 ];
 
 /** The cancel link of a new booking, from its confirmation mail, made by a member of staff signed in for it. */

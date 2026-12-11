@@ -1,4 +1,4 @@
-import { data, Form, Link } from 'react-router';
+import { createContext, data, Form, Link } from 'react-router';
 import { cancelBooking, findCancellable, longDate } from '@sem3/core';
 import type { Route } from './+types/cancel';
 import { requestContext, servicesContext } from '../context.ts';
@@ -17,9 +17,14 @@ type PageState =
 
 const gone = () => data({ state: 'gone', message: GONE } satisfies PageState, { status: 404 });
 
+/** Set by the action when it has just cancelled the booking, for the loader that runs after it in the same request. */
+const justCancelled = createContext(false);
+
 export async function loader({ params, context }: Route.LoaderArgs) {
   const page = await findCancellable(context.get(servicesContext).db, params.token ?? '');
-  if (page.kind === 'gone') return gone();
+  // After a confirming post the page shows the action's answer, and the booking it has just cancelled is gone: that is
+  // not a link that names no booking, so the status is the action's, not 404.
+  if (page.kind === 'gone') return context.get(justCancelled) ? ({ state: 'gone', message: GONE } satisfies PageState) : gone();
   const b = page.booking;
   return data({ state: 'question', question: { name: b.name, title: b.title, when: `${longDate(b.date)} at ${b.start ?? ''}` } } satisfies PageState);
 }
@@ -27,6 +32,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
 export async function action({ params, context }: Route.ActionArgs) {
   const outcome = await cancelBooking(context.get(servicesContext).db, params.token ?? '', context.get(requestContext).now);
   if (outcome.kind === 'gone') return gone();
+  context.set(justCancelled, true);
   return data({ state: 'cancelled', message: cancelled(outcome.title) } satisfies PageState);
 }
 
