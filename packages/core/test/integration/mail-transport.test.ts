@@ -172,7 +172,7 @@ describe('[S15] [QR-12] [DR-07] the mail transport', () => {
     try {
       const mailer = createMailer(level(r.port, 'starttls-auth'));
       expect(await mailer.send(mail)).toBe('sent');
-      await mailer.check();
+      expect(await mailer.check(5_000)).toBe(true);
       expect(await createMailer(level(r.port, 'starttls-auth', { auth: { user: 'sem3', pass: 'wrong-pass' } })).send(mail)).toBe('failed');
     } finally {
       for (const s of spies) s.mockRestore();
