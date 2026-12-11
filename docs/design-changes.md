@@ -48,7 +48,6 @@ The design was approved in PR #101 (review 6289480504). An entry's heading names
 - **Sections changed:** §6.5
 - **Reviewer's class:** `stronger` (PR #127 review 6292849598)
 
-
 ## 5. The design's text as built: S3 and the test-only set-up; S17's one answer; §4, §8, §9; notes on DR-06 and DR-11 (`7572ec7`, `90348ba`)
 
 - **Approved:**
@@ -77,4 +76,25 @@ The design was approved in PR #101 (review 6289480504). An entry's heading names
   - **The missing terminal refusal:** the reviewer, classing this entry `weaker` on its first version (PR #128 review 6292761321). The code was restored to the approved design, not the text changed.
   - **What is protected:** nothing is lost. The test-only set-up does not exist unless switched on (S16). S17's status and wording are the same at both places.
 - **Sections changed:** S3, S17, §4, §8, §9, DR-06, DR-11
+- **Reviewer's class:** `same` (PR #128 review 6292904978)
+
+## 6. DR-01: `isbot` is dropped (`72f3e8a`)
+
+- **Approved:** DR-01, Appendix A, alternative (b): "**Dependencies added** by this decision: `react-router`, `@react-router/{dev,node,express}`, `express`, `helmet`, `vite`, `isbot` (the template's SSR bot check)." The attack's row b-8 asked that `isbot` be justified or dropped. The decision and summary do not name it.
+- **Now:** a new Appendix C of DR-01 records that `isbot` is no longer used. Appendix A is unchanged. The server entry renders the whole page before answering, for every client (`apps/web/app/entry.server.tsx`), and `isbot` is gone from `apps/web/package.json` (PR #130).
+- **Why, and who found it:** the stage 9 economy review (finding 7). No route defers data, so telling robots apart changed nothing anyone could observe. The reviewer of PR #130 (finding 3) noted that the appendix still listed it.
+- **Sections changed:** DR-01
+- **Reviewer's class:** pending: asked of the reviewer on this pull request.
+
+## 7. S24 and the not-available page's title; §12, the time-zone name risk (`1d46fff`)
+
+- **Approved:**
+  - S24 ★: "each page has one main heading, a language and a title \"{page} - {site name}\"".
+  - S17 ★: the not-available page is "rendered without reading the database and therefore … without the site name or contact address".
+  - §12 lists no risk for migration 0002's time-zone check.
+- **Now:**
+  - S24 (`docs/system-design.md:309`) adds: "(the \"not available\" page, which is rendered without reading the database, has its page name only, S17)". This is what the page has always done (`apps/web/app/root.tsx`, the error boundary's not-available branch). The two statements now agree in their text.
+  - §12 (`docs/system-design.md:212`) adds the risk that a later PostgreSQL drops a time-zone name a settings row holds, so that restoring a dump fails on `settings`, and what would show it early.
+- **Why, and who found it:** the reviewer's re-check of the stage 9 audit. For S24, S24's text and S17's disagreed. For §12, the response to audit finding 14 said the risk was noted, and it was not.
+- **Sections changed:** S24, §12
 - **Reviewer's class:** pending: asked of the reviewer on this pull request.

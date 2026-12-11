@@ -65,6 +65,16 @@ describe('[S10] [QR-10] sessions', () => {
     for (const bad of ['', 'x', `${id}x`, id.slice(1), '../'.repeat(15)]) expect(await resolveSession(t.db, bad, at(1))).toBeNull();
   });
 
+  it('[S10] an id of another form is never looked up, nor ended', async () => {
+    const touched: string[] = [];
+    const db = new Proxy({}, { get: (_t, k) => { touched.push(String(k)); throw new Error('the database was touched'); } });
+    for (const v of ['', '1', 'x'.repeat(42), 'x'.repeat(44), `${'x'.repeat(42)}/`, `${'x'.repeat(42)}=`]) {
+      expect(await resolveSession(db as never, v, at(1))).toBeNull();
+      await endSession(db as never, v);
+    }
+    expect(touched).toEqual([]);
+  });
+
   it('expired sessions are swept when a session starts', async () => {
     const acc = await account();
     const old = await startSession(t.db, acc, at(0));
