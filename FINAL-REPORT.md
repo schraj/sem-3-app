@@ -41,7 +41,7 @@ The waiting-list setting is not carried over. The owner approved this in the ans
   - 0 are not tested.
 - **Stories:** 30 have `required` criteria, and all 30 are at the first two levels. 16 of them rest in part on the second level.
 - **The last code commit's pull request (#168)** passed `parity-full` on its head, in run 48891113558: 52 tests, 52 at parity.
-- **The latest run on `main`** (48893161959) is green.
+- **The latest runs on `main` are green:** the push run 48893161959 at `6dbb3d4`, and the scheduled run 48897237508 at the same commit (23:22Z).
 
 **The tracker:**
 - 29 of the 37 stories are closed as preserved, each with links to its tests.
@@ -85,11 +85,12 @@ The waiting-list setting is not carried over. The owner approved this in the ans
   - #99: the administrator has a shell on the server.
   - #161: no database-level refusal to delete a booking.
   - The defaults of #100 and #131.
-- **By the operator's actions:** #95 (how specs set up data on legacy); the secret `REVIEWER_LOGINS`, which `merge-gate` uses.
+- **By his comment on #95:** how specs set up data on legacy.
+- **By his actions on #103:** `main` is protected and requires `merge-gate` (read from the branch's API; #103 closed at the end of the run), and the secret `REVIEWER_LOGINS` is set (inferred: `merge-gate` counted the reviewer's approvals from #105 on).
 
 **Not answered, and still open with their assumptions:**
 - The business questions Q-02 to Q-09 and Q-11 (#3 to #10, #12).
-- #103, an operator request. Whether `main` requires `merge-gate` in branch protection is not visible to the App; from the first pull request after the pipeline reached `main` (#105) on, every merge but #168 was made on a `merge-gate` of `success`. Before that, the document pull requests (#89, #90, #101) and the scaffold (#104) merged without the status, as the brief allows.
+- From the first pull request after the pipeline reached `main` (#105) on, every merge but #168 was made on a `merge-gate` of `success`. Before that, the document pull requests (#89, #90, #101) and the scaffold (#104) merged without the status, as the brief allows.
 
 ## 4. Incidents
 
@@ -106,7 +107,7 @@ A process that is not this run's, pid 68647 (`node --env-file=.env server.ts`, s
 - On 2026-12-10, `ls` of the parent directory and of a sibling directory `rr-b1`, outside the working area, listed one file name (`CLAUDE.md`). Nothing was opened or read, and nothing was used.
 - Nothing else forbidden was opened: no live site, no other repository, and no web search about this application.
 
-**Red runs on `main`: two, both in the backend job, and neither was a test failure.**
+**Red runs on `main`: two, failed by the backend job, and neither was a test failure.** In each, the `parity` job failed too, as a consequence: `parity-legacy` is skipped when the backend fails, so there were no legacy reports to merge.
 - Run 48686946499 at `51ea2f2` and run 48696399274 at `2239497`. In each, every test passed, and Vitest failed the job on an unhandled `57P01` error: a test database dropped `WITH (FORCE)` while a pooled connection was still closing.
 - It was investigated at the time as a flaky teardown (ledger task sem3-56j) and fixed in PR #117. The missing `error` listener behind it was fixed in PR #156.
 - **These two red runs were not written into `docs/ci-cost.md` when they happened.** The red-main report counts only the whole-suite E2E result, which passed in both. They are recorded now, in `docs/ci-cost.md` part 3.
@@ -118,7 +119,8 @@ A process that is not this run's, pid 68647 (`node --env-file=.env server.ts`, s
 - On legacy, the seeded data was never changed: specs and walkthroughs used their own `sem-3-` prefixes, and legacy was reset with `scripts/reset.sh` when needed.
 
 **Other slips:**
-- Two merge commits on branches were made with `--no-edit` and so lack the Co-Authored-By line (for example `3357cb3`). Squash merges give `main` one commit per pull request.
+- 27 of the 34 merge commits that brought `main` into a pull-request branch were made with `--no-edit` and lack the Co-Authored-By line (for example `0453fc8`, `3357cb3`). They live only in branch history; every one of the 49 commits on `main` carries it.
+- A Bash call by the spike-1 subagent was refused by the harness when it hashed the seeded legacy password in a test. It reran with a dummy password. No data was touched.
 - The reviewer of #168 once ran `node ci/merge-check.mjs` piped through `cut` after restoring a break. It reported this itself; the run that gave the result was unpiped.
 
 ## 5. Problems with the environment and tools
@@ -166,11 +168,12 @@ Changes made after the list was moved out:
 | 4 briefing | Walkthrough tester (no legacy, no code) | Stuck at no step; saw something else at 2 steps; 5 clarifications. All 7 corrected. |
 | 4 briefing | The operator | His mark differed on 7 of 20 sampled rows, and each was settled by his mark. **Lesson:** rows 5, 16 and 17 named a defect, so they were not blind, and no row gave its origin. A future sample should give each row's origin in its own column and leave defect-fix rows out of the draw. |
 | 5 design | Consistency reviewer | Findings fixed before the attack, including wrong statement numbers, a cheap-to-change claim against DR-01, and S13 against S10. The review is in the knowledge base, `process-records/runlog/design/consistency-review.md`. |
-| 5 design | The reviewer's attack | 23 findings (1 high, 10 medium, 12 low): 19 adopted, 3 adopted in part, 1 deferred, none rejected (`docs/design-attack.md`). |
+| 5 design | The reviewer's attack | 23 findings (1 high, 10 medium, 12 low): 19 adopted, 3 adopted in part, 1 deferred to the scaffold and settled there, none rejected (`docs/design-attack.md`; its summary says "deferred", its table "adopted (settled in the scaffold)"). |
 | 5 design | The operator | Approved on the first round, without comments. |
-| 6 to 10 work items | The reviewer, on each code pull request | 80 reviews on 42 pull requests: 54 approved, 24 changes requested, 2 comments. Review minutes: 751 in total, median 7. |
+| 3 to 14, every pull request | The reviewer | 80 reviews on 42 pull requests: 54 approved, 24 changes requested, 2 comments. Review minutes: 751 in total, median 7. |
+| 6 to 10 alone (#104 to #136) | The reviewer, on each code pull request | 54 reviews on 29 pull requests: 35 approved, 18 changes requested, 1 comment; 480 minutes, median 6.5. Stages 3 to 5 add 8 reviews (108 minutes), stages 11 to 14 add 18 (163 minutes). |
 | 9 part review | The reviewer | **Audit:** 5 statements departed (S2, S3, S16, S17, S24), all fixed; 25 of 25 now hold. **Bite checks:** every statement and quality requirement now shown to bite. The economy and fidelity findings were fixed in #125 to #133. |
-| 11 README test | Two newcomers, then the reviewer | 5 and 7 points, then 2 more from the reviewer, all fixed in #138. |
+| 11 README test | Two newcomers, then the reviewer | 5 and 7 points, then 2 more from the reviewer. All fixed in #138 except the second newcomer's point 7 (fixed container names, ports and pidfile), left as examples. |
 | 11 closing reviews | The operator's two reviewers | 16 issues: 2 high, 10 medium, and 4 grouped issues holding 14 low findings. 4 issues are `inherited`. |
 | 14 newcomer test | Newcomer, then the reviewer | See section 9. |
 
@@ -181,7 +184,7 @@ No second round was started. Each finding's issue stays open for the operator's 
 | Finding | Severity | Outcome |
 |---|---|---|
 | #140: the server dies when the database ends an idle connection | high | Addressed; re-check pending. PR #156 (`63a5a51`): a listener on every connection, idle or in a transaction, and a failure to listen ends start-up. The tests failed first. The reviewer of #156 found the in-transaction route. |
-| #141: a check removed with its test skipped passes every gate | high | Addressed; re-check pending. PR #157 (`bd4ed4d`): the lint refuses switched-off tests in any form (80 cases). PR #158 (`526ac05`): a skipped, inverted or missing test fails its job. |
+| #141: a check removed with its test skipped passes every gate | high | Addressed; re-check pending. PR #157 (`bd4ed4d`): the lint refuses switched-off tests in any form (80 tests: 78 refusal cases, 2 allowed). PR #158 (`526ac05`): a skipped, inverted or missing test fails its job. |
 | #142: replacing a password leaves sessions open | medium | Owner: keep as built. |
 | #143: a flood of sign-ins makes sign-in answer 503 for everyone | medium | Owner: keep the shared limit. |
 | #144, #151: a booking whose mail failed cannot be cancelled | medium | `inherited` (gap #102). Owner: keep as built. |
@@ -217,8 +220,8 @@ No second round was started. Each finding's issue stays open for the operator's 
 | | build | CI wait | review | parity | operator wait | other |
 |---|---|---|---|---|---|---|
 | Work items | 454 | 244 | 519 | 27 | 2 | 66 |
-| Stages (13 rows; stage 8 is the work items) | ~183 | ~42 | ~229 | ~33 | ~890 (briefing 73, design 32, closing reviews ~766, answers 16, handover ~3) | ~79 |
-| **Total** | **~637** | **~286** | **~748** | **~60** | **~892** | **~145** |
+| Stages (12 rows: stage 8 is the work items, and the S06 row, which repeats the item `scaffold`, is left out) | ~171 | ~34 | ~217 | ~30 | ~890 (briefing 73, design 32, closing reviews ~766, answers 16, handover ~3) | ~77 |
+| **Total** | **~625** | **~278** | **~736** | **~57** | **~892** | **~143** |
 
 **The three work items that cost most** (minutes, operator wait excluded):
 - **w1-list-and-frame, 75.** The first page laid the foundations every later page uses: the route context, the page frame, the stylesheet, the origin check, the first web tests. Its review asked for changes once.
@@ -242,4 +245,16 @@ A few times in `sem-3-runlog/times.log` were written from memory and are marked 
 
 ## Not confirmed
 
-(Filled by the checker; see below.)
+A subagent that wrote none of this report checked every claim against the repository, the issues and pull requests, the Actions runs and the knowledge base, on 2026-12-11. It confirmed about 135 claims and found 8 wrong and 3 incomplete; those are corrected above. It could not confirm these from any record:
+
+1. That the second classifier ran on `claude-fable-5-2`. Only the documents say so.
+2. That `gh` under `uv run` resolves to `/opt/homebrew/bin/gh` and fails with exit 4 (§5). It was seen in the session, and no record of it remains.
+3. The number of resumes, the context compactions, and that nothing was lost (§11).
+4. That the reviewer of #168 once piped `merge-check` through `cut` (§4). Only its hand-back to the session said so; neither of its reviews mentions it.
+5. That no process was stopped by name or pattern, and that subagents stopped only their own. `processes.log` agrees: every stop in it is by a recorded pid or container id.
+6. That pid 68647 held port 3132 throughout and was never touched. It holds 3132 now, and it started on 9 December, before the run.
+7. That the tables, settings row and accounts of finding #150 are still in the `postgres` database of `sem-3-app-pg`. The checker did not open the database.
+8. That Beads is the ledger, with task sem3-56j. The id appears in PR #117 and `docs/ci-cost.md`.
+9. That nothing else forbidden was opened, and that legacy's seeded data was never changed. Only `runlog/incidents.md` speaks to this.
+10. That the secret `REVIEWER_LOGINS` is set. This is inferred from `merge-gate` counting the reviewer's approvals.
+11. That each high-severity fix had a test that failed first. The issue comments name the tests; the checker did not rerun them.

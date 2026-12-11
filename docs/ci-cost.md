@@ -176,8 +176,8 @@ From `node ci/red-main-report.mjs --limit 600` (the whole-suite runs of `main`):
 
 | run | commit | when | what failed | cause |
 |---|---|---|---|---|
-| 48686946499 | `51ea2f2` (push) | 2026-12-11T01:03Z | `backend`: every test passed; Vitest reported one unhandled error, `terminating connection due to administrator command` (code 57P01), and failed the job | A test file dropped its database `WITH (FORCE)` while the pool still held an idle connection; PostgreSQL ended that connection, and `pg` raised an `error` event on a client that had no listener. |
-| 48696399274 | `2239497` (push) | 2026-12-11T02:13Z | `backend`: 23 files and 189 tests passed; the same unhandled 57P01 error | The same. |
+| 48686946499 | `51ea2f2` (push) | 2026-12-11T01:03Z | `backend`: every test passed; Vitest reported one unhandled error, `terminating connection due to administrator command` (code 57P01), and failed the job. `parity` failed after it, with no legacy reports to merge (`parity-legacy` is skipped when the backend fails) | A test file dropped its database `WITH (FORCE)` while the pool still held an idle connection; PostgreSQL ended that connection, and `pg` raised an `error` event on a client that had no listener. |
+| 48696399274 | `2239497` (push) | 2026-12-11T02:13Z | `backend`: 23 files and 189 tests passed; the same unhandled 57P01 error; `parity` failed after it, as above | The same. |
 
 The test helper's teardown was fixed in PR #117 (`95c286c`, merged 02:27Z): after the pool ends it waits until PostgreSQL shows no connection to the database before dropping it (`packages/core/src/testing.ts`, guarded by `test-database.test.ts`). The underlying fault, an `error` event with no listener, is the one closing-review finding #140 later reported from the running server; PR #156 (`63a5a51`) gives every pooled connection its own listener, with `packages/core/test/integration/database-connection-lost.test.ts` failing first. Neither commit was at fault: the scheduled run on `51ea2f2` passed at 01:27Z, and the next push run after `2239497` passed at 02:27Z. No run on `main` has failed since: every one after 02:13Z passed, 24 of 24 scheduled runs over the whole build. No culprit search was needed, because no commit had broken a test.
 
@@ -196,4 +196,4 @@ From `docs/item-times.tsv` (`ci_wait_min`):
 | handover-newcomer | 8 |
 | handover-residue | 9 |
 
-Total: 67 minutes over 8 items; with parts 1 and 2, about 244 minutes over 29 items. Stages that are not work items add about 42 minutes more (`docs/stage-times.tsv`).
+Total: 67 minutes over 8 items; with parts 1 and 2, about 244 minutes over 29 items. Stages that are not work items add about 34 minutes more (`docs/stage-times.tsv`, without its S06 row, which repeats the item `scaffold`).
