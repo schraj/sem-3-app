@@ -24,7 +24,7 @@ test('[S9] [S-01.01.05/2] [S-01.01.05/3] the page asked for is kept through a re
 });
 
 for (const next of ['https://evil.example/', '//evil.example/', '/\\evil.example', '/..//evil.example']) {
-  test(`[S9] [QR-22] sign-in with next=${next} goes to the list of this site`, async ({ page, driver, baseURL }) => {
+  test(`[S9] [QR-22] [S-01.01.05/4] sign-in with next=${next} goes to the list of this site`, async ({ page, driver, baseURL }) => {
     const p = await driver.givenPerson({ name: 'sem-3-checks Hostile' });
     await page.goto(`/sign-in?next=${encodeURIComponent(next)}`);
     await driver.signInHere(p.email, p.password);

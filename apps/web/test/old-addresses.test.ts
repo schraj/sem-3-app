@@ -49,6 +49,15 @@ describe('[S23] [QR-19] [S-01.02.01] each old address gets its answer before any
     expect(res.headers.get('set-cookie')).toBeNull();
   });
 
+  it('[S-04.05.01/2] the reset page of legacy, which refused the web, does not exist: a GET or a POST answers 404 and resets nothing', async () => {
+    for (const method of ['GET', 'POST']) {
+      queries.length = 0;
+      const res = await fetch(app.url('/setup/reset.php'), { method, redirect: 'manual' });
+      expect(res.status, method).toBe(404);
+      expect(queries, method).toEqual([]);
+    }
+  });
+
   it('a path the table does not name is left to the routes', () => {
     expect(oldAddress('/seminars/3', new URLSearchParams())).toBeNull();
     expect(oldAddress('/cancel', new URLSearchParams())).toBeNull();

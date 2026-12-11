@@ -8,7 +8,7 @@ describe('[S21] [QR-07] [S-02.02.04/2] [S-02.02.04/3a] [B-08] dietary needs as s
     expect(dietaryNeeds('   ')).toBe('');
   });
 
-  it('keep the first 200 code points, never splitting a character', () => {
+  it('[S-02.02.04/3b] [S-02.02.04/4] keep the first 200 code points, never splitting a character', () => {
     expect(dietaryNeeds('a'.repeat(250))).toBe('a'.repeat(200));
     const thai = 'ก'.repeat(150);
     expect(dietaryNeeds(thai)).toBe(thai);

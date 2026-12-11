@@ -17,7 +17,7 @@ const T0 = Temporal.Instant.from('2026-07-01T09:00:00Z');
 const stored = (email: string) => t.db.selectFrom('accounts').selectAll().where('email', '=', email).executeTakeFirst();
 
 describe('[S21] [S12] [QR-20] making an account', () => {
-  it('[S-04.01.01/1a] [S-04.01.01/5a] stores the address in its normal form, active, and the password only as its hash', async () => {
+  it('[S-04.01.01/1a] [S-04.01.01/5a] [S-04.01.01/4] stores the address in its normal form, active, and the password only as its hash', async () => {
     await createAccount(t.db, { email: '  Cara.Tester@Example.ORG\t', password: 'Secret 1', name: 'Cara Tester', department: 'Library' }, T0);
     const a = (await stored('cara.tester@example.org'))!;
     expect(a).toMatchObject({ name: 'Cara Tester', department: 'Library', active: true, failed_logins: 0 });
@@ -25,14 +25,14 @@ describe('[S21] [S12] [QR-20] making an account', () => {
     expect(await verifyPassword('Secret 1', a.password_hash)).toBe(true);
   });
 
-  it('uses the one normal form: only ASCII letters are lowered and only legacy\'s white space trimmed', async () => {
+  it('[S-04.01.01/2] uses the one normal form: only ASCII letters are lowered and only legacy\'s white space trimmed', async () => {
     await createAccount(t.db, { email: ' Örn.Tester@Example.org', password: 'p', name: 'Örn Tester' }, T0);
     expect(await stored('Örn.tester@example.org')).toBeDefined();                // Ö stays as typed
     await expect(createAccount(t.db, { email: '\u00a0nbsp@example.org', password: 'p', name: 'X' }, T0))
       .rejects.toBeInstanceOf(AccountRefused);                                    // a no-break space is not trimmed
   });
 
-  it('refuses an address already used, in any capitals, and what is not an address', async () => {
+  it('[S-04.01.01/3] refuses an address already used, in any capitals, and what is not an address', async () => {
     await createAccount(t.db, { email: 'dup@example.org', password: 'p', name: 'Dup' }, T0);
     await expect(createAccount(t.db, { email: ' DUP@example.org', password: 'p', name: 'Dup 2' }, T0)).rejects.toBeInstanceOf(AccountRefused);
     for (const bad of ['', 'no-at-sign', '@example.org', 'a@', 'a b@example.org', 'a@b@c']) {
@@ -121,7 +121,7 @@ describe('[S12] [S1] [QR-20] setting a password (DR-11)', () => {
 });
 
 describe('[S-04.01.02] [S1] ending a lockout (DR-11)', () => {
-  it('sets the count to zero, so the right password signs in at once; nothing else changes', async () => {
+  it('[S-01.01.04/3b] [S-04.01.02/1] sets the count to zero, so the right password signs in at once; nothing else changes', async () => {
     await locked('kim@example.org', 'right');
     const before = (await stored('kim@example.org'))!;
     await unlockAccount(t.db, 'Kim@example.org');

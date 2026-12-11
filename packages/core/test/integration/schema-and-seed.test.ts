@@ -12,7 +12,7 @@ beforeAll(async () => { t = await createTestDatabase(); });
 afterAll(async () => { await t?.drop(); });
 
 describe('[S19] [QR-14] the reference data', () => {
-  it('creates the settings row once, never changes it, and creates nothing else', async () => {
+  it('[S-04.05.01/1] creates the settings row once, never changes it, and creates nothing else', async () => {
     expect(await seedSettings(t.db, SAMPLE_SETTINGS)).toEqual({ created: true });
     expect(await seedSettings(t.db, { ...SAMPLE_SETTINGS, siteName: 'Another name' })).toEqual({ created: false });
     const row = await t.db.selectFrom('settings').selectAll().executeTakeFirstOrThrow();
@@ -154,5 +154,14 @@ describe('[S-04.02.01/1] a seminar in the database', () => {
     await insert({ title: 'sem-3-needs-both', seminar_date: '2027-01-05' });
     const mine = await t.db.selectFrom('seminars').select('title').where('title', 'like', 'sem-3-needs-%').execute();
     expect(mine.map((r) => r.title)).toEqual(['sem-3-needs-both']);
+  });
+
+  it('[S-04.02.01/2] keeps its date as a date: a value that is not a date is refused, and another written form of a date is the same date', async () => {
+    const insert = (title: string, seminar_date: string) => t.db.insertInto('seminars').values({ title, seminar_date } as never).execute();
+    await expect(insert('sem-3-date-bad', '14/31/2027')).rejects.toMatchObject({ code: '22008' });
+    await expect(insert('sem-3-date-word', 'next Tuesday')).rejects.toMatchObject({ code: '22007' });
+    await insert('sem-3-date-short', '2027-3-4');
+    const row = await t.db.selectFrom('seminars').select('seminar_date').where('title', '=', 'sem-3-date-short').executeTakeFirstOrThrow();
+    expect(row.seminar_date).toBe('2027-03-04');
   });
 });
