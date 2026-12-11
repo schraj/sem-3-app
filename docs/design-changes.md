@@ -38,4 +38,26 @@ The design was approved in PR #101 (review 6289480504). An entry's heading names
 - **Now:** each status line says the design was approved by the operator in PR #101 (review 6289480504), and each record's change log notes the correction; `docs/system-design.md:3`. §5 (`docs/system-design.md:107`) gives the check as "the form sign-in compares, S21: not empty, no white space that S21's trim removes at either end, no ASCII capital letter", which is what S21 (approved) requires and the migration built at the scaffold does (`packages/core/src/db/migrations/`, table `accounts`). No decision, summary, statement or commitment changes.
 - **Why, and who found it:** the status lines were written before the review and never updated (found by the author, ledger); §5's wording disagreed with S21, `lower(email)` lower-casing more than ASCII (found by the reviewer on PR #104, finding 9).
 - **Sections changed:** §5, DR-01, DR-02, DR-03, DR-04, DR-05, DR-06, DR-07, DR-08, DR-09, DR-10, DR-11, DR-12, DR-13
-- **Reviewer's class:** pending: to be asked of the reviewer at the part review (stage 9.5).
+- **Reviewer's class:** `same` (PR #110 review 6292299195)
+
+## 5. The design's text as built: S3 and the test-only set-up; S17's one answer; §4, §8, §9; notes on DR-06 and DR-11 (`7572ec7`)
+
+- **Approved:**
+  - S3 ★: "Every path that creates a live booking goes through this one decision."
+  - S17 ★: "There is one point where a failure to reach the database, or settings that cannot be used, becomes an answer: status 503 and the \"not available\" page, …"
+  - §4: "`middleware/` (session resolution, which puts the member of staff and the settings in the request context)".
+  - §8: "A request body larger than 16 KiB is refused with 413 before it is read (S17)".
+  - §9: "**Scripts (root):** `build`, `test`, `test:ci`, `lint`, …", and `ci/start-app.sh` "waits for `/healthz`".
+  - DR-06's summary: "every writer of bookings takes the seminar lock first". The summary is not edited.
+  - DR-11's Appendix A, alternative (b): "`--password-stdin`: reads the first line of standard input … With `--password-stdin` and a terminal on stdin, it refuses rather than read a visible line." The decision and summary are not edited.
+- **Now:**
+  - S3 (`docs/system-design.md:266`): "Every path of the application that creates a live booking goes through this one decision; only the test-only set-up of §6.4, which does not exist unless switched on, writes bookings without it." This is what §6.4 has said since entry 1 (`packages/core/src/testing.ts`, `apps/web/server/test-routes.ts`).
+  - S17 (`docs/system-design.md:294`): "A failure to reach the database, or settings that cannot be used, becomes one answer, given where the server renders pages and where it handles errors outside them". The two places are `apps/web/app/entry.server.tsx` and the error handler in `apps/web/server/app.ts`, and they give the same status and page. The rest of S17 is unchanged, and "no route module … catches such a failure" is held again since PR #127 (the test-only routes).
+  - §4 (`docs/system-design.md:88`): the root layout's request middleware (`apps/web/app/root.tsx:11`); there is no `middleware/` directory.
+  - §8 (`docs/system-design.md:168`): a body that does not declare its length is refused with 411 (`apps/web/server/body-limit.ts:13`).
+  - §9 (`docs/system-design.md:177`): `test:ci` is a script of each workspace, not of the root; `ci/start-app.sh` waits until the server answers a page (`ci/start-app.sh:41`).
+  - DR-06: a new Appendix C says what the summary's "every writer" covers: the writers that create a live booking. Cancelling takes no seminar lock, as alternative (b) said (`packages/core/src/use-cases/cancel.ts`). It also records that a cancel racing the administrator's removal of the seminar may still take effect.
+  - DR-11: Appendix A's paragraph is marked as the alternative's sketch, and a new Appendix C gives `--password-stdin` as built (`packages/core/src/cli/password-input.ts`): all of standard input less one final line ending, and no refusal of a terminal.
+- **Why, and who found it:** the stage 9 audit (departures 2, 4, 7, 8, 9 and 10; findings 3, 4 and 13) and the stage 9 economy review (finding 10). In each, the text said more or other than what was built and approved elsewhere. The code was right, so the text is corrected. No protection is removed: the test-only set-up does not exist unless switched on (S16), and S17's answer is the same at both places.
+- **Sections changed:** S3, S17, §4, §8, §9, DR-06, DR-11
+- **Reviewer's class:** pending: asked of the reviewer on this pull request.
