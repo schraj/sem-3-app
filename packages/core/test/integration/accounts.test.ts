@@ -25,6 +25,13 @@ describe('[S21] [S12] [QR-20] making an account', () => {
     expect(await verifyPassword('Secret 1', a.password_hash)).toBe(true);
   });
 
+  it('uses the one normal form: only ASCII letters are lowered and only legacy\'s white space trimmed', async () => {
+    await createAccount(t.db, { email: ' Örn.Tester@Example.org', password: 'p', name: 'Örn Tester' }, T0);
+    expect(await stored('Örn.tester@example.org')).toBeDefined();                // Ö stays as typed
+    await expect(createAccount(t.db, { email: '\u00a0nbsp@example.org', password: 'p', name: 'X' }, T0))
+      .rejects.toBeInstanceOf(AccountRefused);                                    // a no-break space is not trimmed
+  });
+
   it('refuses an address already used, in any capitals, and what is not an address', async () => {
     await createAccount(t.db, { email: 'dup@example.org', password: 'p', name: 'Dup' }, T0);
     await expect(createAccount(t.db, { email: ' DUP@example.org', password: 'p', name: 'Dup 2' }, T0)).rejects.toBeInstanceOf(AccountRefused);

@@ -29,7 +29,7 @@ const rows = (seminarId: string) => t.db.selectFrom('bookings').select(['id', 'n
   .where('seminar_id', '=', seminarId).execute();
 
 describe('[S7] [S25] [S-03.01.01/1] [S-03.01.01/2] [S-03.01.04/1a] the cancel page of a live booking', () => {
-  it('shows the name copied at booking and the seminar, and changes nothing', async () => {
+  it('[S13] shows the name copied at booking and the seminar, and changes nothing', async () => {
     const b = await booked({ name: 'Old Name' });
     await t.db.updateTable('accounts').set({ name: 'New Name' }).where('id', '=', b.accountId).execute();
     const before = await rows(b.seminarId);

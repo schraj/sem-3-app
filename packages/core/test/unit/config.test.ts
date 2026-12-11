@@ -31,6 +31,9 @@ describe('[S16] configuration', () => {
 
   it('requires credentials at the default mail level and refuses them at a weaker one', () => {
     expect(problems({ ...base, SMTP_PASS: undefined }).join('\n')).toContain('SMTP_USER and SMTP_PASS are required');
+    // no credentials at all, and no level named: refused, never a weaker level taken in their place
+    expect(problems({ ...base, SMTP_USER: undefined, SMTP_PASS: undefined }).join('\n')).toContain('SMTP_USER and SMTP_PASS are required');
+    expect(problems({ ...base, SMTP_SECURITY: '', SMTP_USER: '', SMTP_PASS: '' }).join('\n')).toContain('SMTP_USER and SMTP_PASS are required');
     expect(problems({ ...base, SMTP_SECURITY: 'none' }).join('\n')).toContain('refused');
     expect(loadServerConfig({ ...base, SMTP_SECURITY: 'none', SMTP_USER: '', SMTP_PASS: '' }).mail.auth).toBeUndefined();
     expect(problems({ ...base, SMTP_SECURITY: 'plain' }).join('\n')).toContain('SMTP_SECURITY must be one of');

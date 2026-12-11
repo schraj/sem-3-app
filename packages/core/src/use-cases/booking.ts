@@ -6,6 +6,7 @@ import type { Mailer } from '../mail/transport.ts';
 import { newCancelToken } from '../rules/cancel-token.ts';
 import { isOpen } from '../rules/closing.ts';
 import { confirmationMail } from '../rules/confirmation-mail.ts';
+import { places } from '../rules/places.ts';
 import { dietaryNeeds } from '../rules/text.ts';
 import type { Settings } from './settings.ts';
 
@@ -81,7 +82,7 @@ export async function book(
         .where('bookings.seminar_id', '=', request.seminarId).where('bookings.cancelled_at', 'is', null)
         .executeTakeFirstOrThrow();
       if (Number(live.mine) > 0) return { kind: 'already-booked', seminar } as const;
-      if (Number(live.all) >= row.capacity) return { kind: 'full', seminar } as const;
+      if (places(row.capacity, Number(live.all)).full) return { kind: 'full', seminar } as const;
       const account = await tx.selectFrom('accounts').select(['name', 'email']).where('id', '=', request.accountId)
         .executeTakeFirstOrThrow();
       await tx.insertInto('bookings').values({
