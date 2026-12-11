@@ -36,6 +36,29 @@ test('[S7] [S25] the link works for whoever holds it, and confirming twice answe
   expect(second.message).toBe(GONE);
 });
 
+test('[S7] [S-03.01.02/2] a cancel that succeeds answers 200, as a form post and as the page\'s own request', async ({ page, driver, baseURL }) => {
+  const s = await driver.givenSeminar({ title: uniq('Status'), date: day(10), start: '10:00', room: 'R' });
+  const p = await driver.loginAs('member of staff');
+  for (const way of ['form post', 'page'] as const) {
+    await driver.openBookingPage(s);
+    await driver.book('');
+    const mails = await driver.mailsTo(p.email, way === 'form post' ? 1 : 2);
+    const link = mails.at(-1)!.link!;
+    if (way === 'form post') {
+      // What a browser without scripts sends: the form's post, from this site.
+      const r = await page.request.post(link, { form: {}, maxRedirects: 0, headers: { Origin: new URL(baseURL!).origin } });
+      expect(r.status(), way).toBe(200);
+      expect(await r.text(), way).toContain(`Your place at ${s.title} has been cancelled.`);
+    } else {
+      await driver.openLink(link);
+      const answer = page.waitForResponse((r) => r.request().method() === 'POST');
+      const done = await driver.confirmCancel() as CancelPage;
+      expect((await answer).status(), way).toBe(200);
+      expect(done.message, way).toBe(`Your place at ${s.title} has been cancelled. Thank you for letting us know.`);
+    }
+  }
+});
+
 for (const scripts of [true, false]) {
   test.describe(`[S24] the cancel page, scripts ${scripts ? 'on' : 'off'}`, () => {
     test.use({ javaScriptEnabled: scripts });

@@ -47,8 +47,16 @@ describe('[S16] configuration', () => {
   });
 
   it('[QR-13] enables test-only routes only when the switch is exactly on', () => {
-    expect(loadServerConfig({ ...base, TEST_ROUTES: 'on' }).testRoutes).toBe(true);
-    for (const v of ['ON', 'true', '1', 'yes', '']) expect(loadServerConfig({ ...base, TEST_ROUTES: v }).testRoutes).toBe(false);
+    const testCopy = { ...base, SITE_URL: 'http://localhost:3100' };
+    expect(loadServerConfig({ ...testCopy, TEST_ROUTES: 'on' }).testRoutes).toBe(true);
+    for (const v of ['ON', 'true', '1', 'yes', '']) expect(loadServerConfig({ ...testCopy, TEST_ROUTES: v }).testRoutes).toBe(false);
+  });
+
+  it('[QR-13] refuses the test-only routes on a site served over https: they are for a test copy, never a real site', () => {
+    expect(() => loadServerConfig({ ...base, SITE_URL: 'https://seminars.example.org', TEST_ROUTES: 'on' })).toThrow(ConfigError);
+    expect(() => loadServerConfig({ ...base, SITE_URL: 'https://seminars.example.org', TEST_ROUTES: 'on' })).toThrow(/TEST_ROUTES/);
+    expect(loadServerConfig({ ...base, SITE_URL: 'https://seminars.example.org' }).testRoutes).toBe(false);
+    expect(loadServerConfig({ ...base, SITE_URL: 'http://localhost:3100', NODE_ENV: 'production', TEST_ROUTES: 'on' }).testRoutes).toBe(true);
   });
 
   it('never puts a value in a problem it reports [S18]', () => {
