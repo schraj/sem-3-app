@@ -1,89 +1,47 @@
-item: w5-floor
-stories: [S-01.03.02, S-01.02.01, S-03.01.04]
-design: [S8, S14, S17, S18, S23]
-title: "The floor, server side: security headers, failure as 503, the body limit, the health answer, and old addresses"
+item: w7-zone-check
+stories: [S-04.03.01]
+design: [S5, S19]
+title: "The settings' time zone is a zone name both PostgreSQL and Node read the same way"
 tier: full
 design_approval: "#101"
 tier_reason: >-
-  What protects every response and how failure is shown. It adds:
-  - helmet with a per-request nonce in the content security policy, the framing, sniffing and referrer headers, and
-    no-store on pages and page data (S14);
-  - one point where a failure to reach the database, settings that cannot be used, or "not available" from the core
-    becomes status 503 and the not-available page (S17);
-  - a 16 KiB body limit, checked before any body is read;
-  - the health answer: database and relay, each bounded to 3 seconds and kept for 30 (DR-07, QR-16);
-  - the table of old addresses, consulted before any route (S23, QR-19).
-  These touch every request, so the tier is full, signed off by the operator's approval of the design (PR #101). No
-  migration.
+  A migration that tightens the check on the settings' time zone (DR-09, a commitment; design §5). PostgreSQL
+  accepts an abbreviation or a POSIX offset string (for example 'BST', 'UTC+1') in AT TIME ZONE. Node reads 'BST' as
+  Asia/Dhaka, so a stored 'BST' would put every date on every page in the wrong zone without any error (S5). Node
+  does not know 'UTC+1', so every page would answer not available. The check now accepts only a name in PostgreSQL's
+  list of zone names (pg_timezone_names), which are IANA names that Node reads the same way. The reference-data
+  script asks the same check before it inserts (S19), so it refuses instead of failing on the constraint. Found by the
+  reviewer of #115 (review 6291589494, finding 2; ledger sem3-xd2).
 rollback: >-
-  Revert the squashed commit. Responses lose the headers, failures answer 500 instead of 503, /healthz and the old
-  addresses answer 404. No data is touched.
+  Revert the squashed commit and run the migration's down, which restores the previous function body. No row is
+  changed by either direction.
 data_checks: >-
-  None: no migration and no change to what is stored. The failure tests check that a request ending in 503 stores
-  nothing.
+  The check is a function the table's CHECK calls; replacing its body does not re-check existing rows. A stored zone
+  that is no longer accepted stays until it is next changed, and the application still reads it by Node's list
+  (DR-09). Nothing is deployed, and the reference-data script writes only names the new check accepts (Europe/London).
 criteria:
   - id: AC1
     text: >-
-      Every response (pages, page data, assets, redirects, errors, the health answer, test-only routes) carries:
-      - a content security policy: scripts only from this site or with the request's nonce, styles, images, fonts and
-        connections only from this site, forms only to this site, no framing, no plugins;
-      - X-Frame-Options DENY, X-Content-Type-Options nosniff and Referrer-Policy strict-origin-when-cross-origin.
-      HSTS and upgrade-insecure-requests are sent only when the site address is https. Every page and page-data
-      response says Cache-Control no-store. The page's own scripts carry the nonce and run.
+      The settings table refuses a time zone that is not a name in PostgreSQL's list of zone names: an abbreviation
+      ('BST', 'CEST'), a POSIX offset string ('UTC+1', '<+01>-1'), an unknown name, and the empty string. It accepts
+      IANA names ('Europe/London', 'Europe/Paris', 'Etc/GMT-1', 'UTC').
     tests:
       - kind: integration
-        plan: "apps/web/test/security-headers.test.ts (each kind of response; http and https site addresses; a fresh nonce per request)."
-      - kind: e2e
-        plan: "e2e/checks/headers.spec.ts (every page of e2e/checks/pages.ts answers with the headers, no-store, and no CSP violation report in the browser; the page after Back once signed out shows nothing of the signed-in page)."
+        plan: "packages/core/test/integration/schema-and-seed.test.ts: UPDATE settings with each value."
     evidence: [test]
   - id: AC2
     text: >-
-      When the database cannot be reached, the settings cannot be used, or the core says "not available" (the bound
-      on hash checks, a lock wait), the request answers status 503 with the not-available page. The page has no site
-      name or contact line, is rendered without reading the database, and nothing is stored. The error is logged with
-      its code, not with the request's path or any value it carried. Other unexpected errors answer 500. An unknown
-      address answers 404 with a not-found page.
+      Every zone name the table accepts and Node knows gives the same UTC offset in Node and in PostgreSQL at the
+      same instant, so an accepted zone is never read as another zone.
     tests:
-      - kind: unit
-        plan: "packages/core/test/unit/unavailable.test.ts (which errors mean not available)."
       - kind: integration
-        plan: "apps/web/test/failure.test.ts (the built app with a database that refuses: a page, a booking and a sign-in answer 503 and the page; the hash bound answers 503; an unknown address 404; the log line names the code and not the path)."
+        plan: "packages/core/test/integration/schema-and-seed.test.ts: each name in pg_timezone_names that Node knows, compared at two instants of 2020 (winter and summer), where the two tz data versions agree; the failure lists every name that differs."
     evidence: [test]
   - id: AC3
     text: >-
-      A request whose body is larger than 16 KiB, or whose length is not declared, is refused with 413 or 411 before
-      its body is read, on every path.
+      The reference-data script refuses, with a message naming the value, a time zone the table would refuse, before
+      inserting anything ('BST').
     tests:
       - kind: integration
-        plan: "apps/web/test/body-limit.test.ts (16 KiB accepted, one byte more refused, chunked refused; the route is not reached)."
+        plan: "packages/core/test/integration/schema-and-seed.test.ts: seedSettings with 'BST' answers refused and no row exists."
     evidence: [test]
-  - id: AC4
-    text: >-
-      GET /healthz answers 200 "ok" when a database query and a relay check (the same connection, upgrade and
-      authentication a booking's mail uses) both succeed within 3 seconds each, and 503 "unavailable" otherwise; with
-      no credentials configured, a relay that offers authentication is unavailable too (DR-07). Each
-      result is kept for 30 seconds, so a failure shows within 30 seconds and a flood of requests costs at most one
-      check of each per 30 seconds. The body never says which failed; the log does. It reads no session and no
-      settings.
-    tests:
-      - kind: integration
-        plan: "packages/core/test/integration/health.test.ts (both up; database down; relay refusing, not answering, offering no STARTTLS, refusing it, or showing a certificate not from the configured CA; authentication offered but not configured; the 3-second bound; the 30-second cache with an injected clock); apps/web/test/health.test.ts (the route's answers and body)."
-    evidence: [test]
-  - id: AC5
-    text: >-
-      The old addresses get the answers of design §6.3 from one table consulted before any route:
-      - /index.php 301 to /;
-      - /login.php 301 to /sign-in, keeping next;
-      - /logout.php 301 to /, signing nobody out;
-      - /signup.php?id=n 301 to /seminars/n;
-      - /cancel.php?id=n and //cancel.php?id=n 301 to /cancel;
-      - any other path ending in .php, /style.css, /setup/… and /README.txt answer 404.
-      Repeated slashes at the start of a path are read as one. No route of the application ends in .php.
-    tests:
-      - kind: integration
-        plan: "apps/web/test/old-addresses.test.ts (every row of the table, double slashes, a .php path the table does not name; the route table holds no .php)."
-      - kind: e2e
-        plan: "e2e/checks/old-addresses.spec.ts (an old cancel link and an old booking link in a browser)."
-    evidence: [test]
-out_of_scope:
-  - Focus after navigation, the keyboard-only check and the asset check (W5b, sem3-cvi).
