@@ -1,29 +1,55 @@
-item: part-review-docs
-stories: []
-design: [S10]
-title: "Part review records: the design audit, the bites, the trace; two tests the reviewers found missing; design text for S24 and §12; the trace tool's guard"
-tier: standard
+item: parity-final
+stories: [S-01.01.04, S-01.03.01, S-02.03.02, S-04.01.01, S-04.02.01, S-04.02.02, S-04.04.01]
+design: []
+title: "Stage 10: the required criteria of the administrator's database work carry their tags, with the tests the reviewer found missing; the tool that counts the three levels of preservation"
+tier: light
 tier_reason: >-
-  Stage 9 (part review), its closing pull request. Mostly documents: docs/design-audit.md (the audit, the responses and
-  the reviewer's re-check), docs/bites.tsv (every break and its result, the re-check of the 46 rows that did not bite
-  at the part review), docs/trace.md regenerated with its bite column, design-change entries 5 to 7 (DR-01 Appendix C,
-  S24 and §12), item times. Code: two tests the reviewer of PR #130 found missing (a late acceptance of mail is logged,
-  DR-07; a session id of another form is never looked up, S10), the deadline test's relay ending its connections, and
-  .claude/tools/trace.py (the unread-calls guard, PR #122's low findings). Standard because S10 is a commitment.
+  Stage 10 (parity run and triage). The comparison of the whole suite on main (run 48718804179) has 52 tests, all
+  parity. Counting the required criteria at the brief's three levels found six with no test carrying their tag; each is
+  already held by a test of the new side (the one-side-only entry O-6 of docs/differences.md), which now carries the
+  criterion's tag in its title. No assertion changes. The new tool .claude/tools/parity-levels.py (with its tests)
+  writes docs/parity-final.md from the comparison and the JUnit reports. The reviewer (PR #135 review 6293478198)
+  found three tags that claimed more than their tests showed: tests are added for those parts (the contact email,
+  a seminar needs a title and a date, no account can be made from the web). A tag on the wrong test moves
+  (S-04.02.02/3a), and the forged-Host check carries S-02.03.02/2. No application code changes, so light.
 criteria:
   - id: AC1
     text: >-
-      [S10] A session id of any other form than 43 base64url characters is neither looked up nor ended: the database
-      is not touched.
+      [S-01.01.04/3a] An administrator can end a lockout at once: the account:unlock command and the documented SQL
+      both set the count to zero.
     tests:
       - kind: integration
-        plan: "packages/core/test/integration/sessions.test.ts, with a database that fails when touched."
+        plan: "packages/core/test/integration/accounts.test.ts and administration.test.ts, now tagged."
     evidence: [test]
   - id: AC2
     text: >-
-      [DR-07] A message the relay accepts after the deadline is reported as not sent, and its late acceptance is
-      logged; no test's late acceptance reaches another test's log.
+      [S-04.01.01/1a] [S-04.01.01/5a] An account, made by the administrator, holds the email address, the password (as
+      its hash), the name and the department; nothing on the web makes one: the core's entry point offers no way to,
+      pages cannot import the set-up for tests, and the test-only routes do not exist unless switched on.
     tests:
       - kind: integration
-        plan: "packages/core/test/integration/mail-transport.test.ts, with a relay that accepts after 3 seconds."
+        plan: "accounts.test.ts and administration.test.ts (find-account), now tagged; new unit test entry-point.test.ts; the lint and test-only route tests, now tagged."
+    evidence: [test]
+  - id: AC3
+    text: >-
+      [S-04.02.01/1] [S-04.04.01/1] [S-04.02.02/3a] A seminar is added in the database with its fields, and the
+      database refuses one without a title or a date; bookings, cancelled ones included and those of a removed
+      seminar, are kept and read there.
+    tests:
+      - kind: integration
+        plan: "administration.test.ts (add-seminar, read-bookings, cancel-booking, remove-seminar), now tagged; a new test in schema-and-seed.test.ts."
+    evidence: [test]
+  - id: AC4
+    text: "[S-01.03.01/3] The site name and the contact email come from settings the administrator changes, and show on the next request."
+    tests:
+      - kind: integration
+        plan: "administration.test.ts (change-setting) and apps/web/test/settings-per-request.test.ts, now tagged."
+    evidence: [test]
+  - id: AC5
+    text: >-
+      [S-02.03.02/2] The cancel link is built from the configured site address even when the request names another
+      host (its forged-Host half, O-10).
+    tests:
+      - kind: e2e
+        plan: "e2e/checks/booking.spec.ts, the forged-Host check, now tagged."
     evidence: [test]

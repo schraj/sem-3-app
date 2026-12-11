@@ -17,7 +17,7 @@ const T0 = Temporal.Instant.from('2026-07-01T09:00:00Z');
 const stored = (email: string) => t.db.selectFrom('accounts').selectAll().where('email', '=', email).executeTakeFirst();
 
 describe('[S21] [S12] [QR-20] making an account', () => {
-  it('stores the address in its normal form, active, and the password only as its hash', async () => {
+  it('[S-04.01.01/1a] [S-04.01.01/5a] stores the address in its normal form, active, and the password only as its hash', async () => {
     await createAccount(t.db, { email: '  Cara.Tester@Example.ORG\t', password: 'Secret 1', name: 'Cara Tester', department: 'Library' }, T0);
     const a = (await stored('cara.tester@example.org'))!;
     expect(a).toMatchObject({ name: 'Cara Tester', department: 'Library', active: true, failed_logins: 0 });
@@ -54,7 +54,7 @@ function admin(args: string[], stdin: string): Promise<{ code: number | null; ou
 }
 
 describe('[S12] [S16] the account:create command (DR-11)', () => {
-  it('makes an account with the password from standard input, less its final line ending', async () => {
+  it('[S-04.01.01/1a] makes an account with the password from standard input, less its final line ending', async () => {
     const r = await admin(['account:create', '--email', 'Dee@Example.org', '--name', 'Dee Tester', '--password-stdin'], 'pass word \n');
     expect(r.code, r.err).toBe(0);
     expect(r.out + r.err).not.toContain('pass word');
@@ -166,7 +166,7 @@ describe('[S12] [S16] [S18] the account:set-password and account:unlock commands
     expect(await verifyPassword('kept', (await stored('max@example.org'))!.password_hash)).toBe(true);
   });
 
-  it('unlock ends a lockout; an unknown address is refused with status 1', async () => {
+  it('[S-01.01.04/3a] unlock ends a lockout; an unknown address is refused with status 1', async () => {
     await locked('ned@example.org', 'right');
     const r = await admin(['account:unlock', '--email', 'ned@example.org'], '');
     expect(r.code, r.err).toBe(0);

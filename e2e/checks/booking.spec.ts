@@ -48,7 +48,7 @@ test('[S2] [S25] a removed seminar cannot be opened or booked: both go to the li
   expect((await driver.openBookingPage(s)).where).toBe('list');
 });
 
-test('[S8] [QR-08] [QR-13] a booking sent with a forged Host and forwarded host still mails a link to the configured site', async ({ page, driver, baseURL }) => {
+test('[S8] [QR-08] [QR-13] [S-02.03.02/2] a booking sent with a forged Host and forwarded host still mails a link to the configured site', async ({ page, driver, baseURL }) => {
   const s = await driver.givenSeminar({ title: uniq('Forged host'), date: day(10), start: '10:00', room: 'R' });
   const p = await driver.loginAs('member of staff');
   await driver.openBookingPage(s);
