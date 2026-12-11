@@ -5,13 +5,13 @@ One entry for every change to `docs/system-design.md` or a record in `docs/decis
 Entry form:
 
 ```
-## <n>. <short title> (`<7-char commit>`)
+  ## <n>. <short title> (`<7-char commit>`)
 
-- **Approved:** "<quoted text>" (§…, S…, DR-…)
-- **Now:** <what is built, file:line>
-- **Why, and who found it:** …
-- **Sections changed:** §…, S…, DR-…
-- **Reviewer's class:** `same|stronger|weaker` (PR #<n> review <id>)
+  - **Approved:** "<quoted text>" (§…, S…, DR-…)
+  - **Now:** <what is built, file:line>
+  - **Why, and who found it:** …
+  - **Sections changed:** §…, S…, DR-…
+  - **Reviewer's class:** `same|stronger|weaker` (PR #<n> review <id>)
 ```
 
 The design was approved in PR #101 (review 6289480504). An entry's heading names the commit that made the change, so the entry itself comes in the next commit of the same pull request.
