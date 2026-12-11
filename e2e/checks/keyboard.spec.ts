@@ -87,3 +87,12 @@ test('[S24] the main heading takes focus after a navigation but is never in the 
   await page.keyboard.press('Shift+Tab');
   expect(await focused(page)).not.toBe('h1: Sign in');
 });
+
+test('[S24] after a redirect to sign-in, focus is on the sign-in heading', async ({ page, driver }) => {
+  const title = uniq('Redirected');
+  await driver.givenSeminar({ title, date: day(14), start: '10:00', room: 'R' });
+  await page.goto('/');
+  await page.getByRole('link', { name: title }).click();
+  await expect(page).toHaveURL(/\/sign-in\?next=/);
+  await expect.poll(() => focused(page)).toBe('h1: Sign in');
+});
