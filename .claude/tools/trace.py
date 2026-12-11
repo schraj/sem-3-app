@@ -219,6 +219,17 @@ def tags(title):
 
 
 # A line that opens with a test or describe call: each must be read as one, or be reported as not read.
+BLOCK_COMMENT = re.compile(r"^[ \t]*/\*.*?\*/", re.M | re.S)
+
+
+def block_comments(text):
+    """Whether a position lies in a block comment that opens on its own line. The guard on unread calls uses this, and
+    not `code_mask`, so that a call the reader's masking wrongly hides is still listed: a line that opens with a test
+    call is code unless such a comment holds it."""
+    spans = [(m.start(), m.end()) for m in BLOCK_COMMENT.finditer(text)]
+    return lambda at: any(s <= at < e for s, e in spans)
+
+
 LINE_CALL = re.compile(r"^[ \t]*(?:it|test|describe)(?:\.(?:only|skip|todo|fixme|fails|concurrent|sequential|serial|each|parallel|describe))*[ \t]*\(", re.M)
 
 
@@ -234,10 +245,10 @@ def find_tests(repo, ids):
             text = f.read_text(errors="replace")
             found = calls(text)
             starts = {start for _, _, start, _, _ in found}
-            code = code_mask(text)
+            in_comment = block_comments(text)
             for m in LINE_CALL.finditer(text):
                 at = m.start() + len(m.group(0)) - len(m.group(0).lstrip())
-                if code[at] and at not in starts:
+                if not in_comment(at) and at not in starts:
                     unread.append(f"{f.relative_to(repo)}:{text.count(chr(10), 0, at) + 1}")
             describes = [(s, e, t) for k, t, s, e, _ in found if k == "describe"]
             for kind, title, start, _, line in found:

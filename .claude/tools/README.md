@@ -44,7 +44,7 @@ brief's bite check (stage 9.3) is for: its results, one row per break in `docs/b
 
 With `--junit`, each test's result is taken from the report entry for the same file and the same full name (its
 `describe` titles and its own, as Vitest joins them with ` > ` and Playwright with ` › `). Its tests:
-`python3 -m unittest .claude/tools/test_trace.py`. A line that opens with a test or describe call the tool could not
+`cd .claude/tools && python3 -m unittest test_trace`. A line that opens with a test or describe call the tool could not
 read (a title in a variable, say) is listed at the end of the trace, so a call it misses is seen, not lost.
 
 ## gh_app_token.py

@@ -121,6 +121,21 @@ class TraceTest(unittest.TestCase):
         self.assertIn("Calls the tool could not read (1)", self.out)
         self.assertIn("`e2e/checks/p.spec.ts:14`", self.out)
 
+    def test_a_call_the_masking_hides_is_still_reported(self):
+        real = tr.code_mask
+        tr.code_mask = lambda text: [False] * (len(text) + 1)   # a masking that hides every call
+        try:
+            hits, unread = tr.find_tests(self.repo, {"S1": None})
+        finally:
+            tr.code_mask = real
+        self.assertEqual(hits["S1"], [])
+        self.assertIn("packages/core/test/a.test.ts:5", unread)   # the outer describe
+
+    def test_a_call_in_a_block_comment_is_not_reported(self):
+        (self.repo / "packages/core/test/c.test.ts").write_text("/*\nit('[S1] commented out', () => {});\n*/\n")
+        _, unread = tr.find_tests(self.repo, {"S1": None})
+        self.assertFalse([u for u in unread if "c.test.ts" in u])
+
     def test_split_part_counts_for_its_row(self):
         self.assertIn("a split part — **pass**", self.row("QR-02"))
 
