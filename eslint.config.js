@@ -82,6 +82,16 @@ const coreImports = {
   ],
 };
 
+// A test is never switched off: a skipped, focused, to-do or conditional test passes every job while checking nothing.
+// Any member of these names, by dot or by bracket, on anything (`it.skip`, `test.describe.skip`, `ctx.skip()`).
+const switchedOff = '/^(skip|only|todo|fixme|fail|fails|skipIf|runIf)$/';
+const testsOn = [
+  { selector: `MemberExpression[computed=false][property.name=${switchedOff}]`, message: 'A test is never switched off: no skip, only, todo, fixme, fails, skipIf or runIf.' },
+  { selector: `MemberExpression[computed=true][property.value=${switchedOff}]`, message: 'A test is never switched off: no skip, only, todo, fixme, fails, skipIf or runIf.' },
+  { selector: `CallExpression > ObjectExpression > Property[key.name=${switchedOff}]`, message: 'A test is never switched off: no skip, only, todo, fixme, fails, skipIf or runIf.' },
+  { selector: `CallExpression > ObjectExpression > Property[key.value=${switchedOff}]`, message: 'A test is never switched off: no skip, only, todo, fixme, fails, skipIf or runIf.' },
+];
+const tests = ['packages/*/test/**/*.{ts,tsx}', 'apps/*/test/**/*.{ts,tsx}', 'e2e/**/*.{ts,mjs}'];
 const app = ['packages/core/src/**/*.ts', 'apps/web/app/**/*.{ts,tsx}', 'apps/web/server/**/*.ts'];
 
 export default tseslint.config(
@@ -109,4 +119,5 @@ export default tseslint.config(
   // The test-only routes alone may use the core's set-up functions (S16); no page may.
   { files: ['apps/web/app/**/*.{ts,tsx}'], rules: { 'no-restricted-imports': ['error', pageImports] } },
   { files: ['packages/core/src/**/*.ts'], rules: { 'no-restricted-imports': ['error', coreImports] } },
+  { files: tests, rules: { 'no-restricted-syntax': ['error', ...testsOn] } },
 );
