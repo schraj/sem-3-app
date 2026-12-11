@@ -7,10 +7,10 @@ import type { RenderToPipeableStreamOptions } from 'react-dom/server';
 import { renderToPipeableStream } from 'react-dom/server';
 import { errorSummary, isNotAvailable } from '@sem3/core';
 import { failureContext, nonceContext } from './context.ts';
-import { Nonce } from './nonce.ts';
 
 // React Router's server entry, as its default for Node, with two additions:
-// - the content security policy's nonce on every script the page renders (S14);
+// - the content security policy's nonce on every script the page renders (S14): React Router gives the router's nonce
+//   to the scripts it renders (Scripts, ScrollRestoration), and React to its own;
 // - the one point where a failure becomes the answer (S17). An error that means "not available" (the database
 //   cannot be reached, the settings cannot be used, the core's own "not available") makes the response status 503,
 //   for a page and for page data alike. The root error boundary shows the not-available page. Any other error stays a
@@ -53,9 +53,7 @@ export default function handleRequest(
     let timeoutId: ReturnType<typeof setTimeout> | undefined = setTimeout(() => abort(), streamTimeout + 1000);
 
     const { pipe, abort } = renderToPipeableStream(
-      <Nonce.Provider value={nonce}>
-        <ServerRouter context={routerContext} url={request.url} nonce={nonce} />
-      </Nonce.Provider>,
+      <ServerRouter context={routerContext} url={request.url} nonce={nonce} />,
       {
         nonce,
         [readyOption]() {
