@@ -1,32 +1,21 @@
-item: e2e-lint
-title: The lint of the comparison suite (stage 7)
+item: gate-test-titles
+title: The evidence gate reads escaped quotes and parametrised test titles
 tier: standard
 tier_reason: >-
-  A gate: a new check in the lint job over the specs, drivers and Playwright configurations. It changes no application
-  code and no test; it can only refuse code that breaks a rule of the suite. Standard, because a gate that is wrong
-  either lets a broken spec through or blocks every pull request.
+  A gate change: the evidence gate's check that a cited test is declared in its file. It only widens which titles
+  that check recognises (escaped quotes, and placeholders of parametrised tests); a cited test must still have passed
+  in the run's JUnit reports. Standard, because a gate that is wrong either blocks honest evidence or accepts a test
+  that does not exist.
 criteria:
   - id: AC1
     text: >-
-      The lint refuses, each on code that breaks it and however it is written (dot, bracket, destructuring, `bind`,
-      shorthand or quoted key, assignment): a non-zero `retries` in any root Playwright configuration or module of the suite, `toPass`,
-      `expect.poll` in a spec, or a retry read from test info; a focused or skipped test; request interception anywhere
-      in the suite; an assertion in a driver, or `expect` imported into one; a test-only route or a name from a set-up module outside a `given…`
-      member of a driver; a spec file, describe or test named against the convention, a title that is not a plain
-      literal, or two spec files for one feature in one directory, or a `describe.serial`/`parallel`
-      title against the convention; a spec that imports `test` or `expect` under another name or Playwright for more than types, imports
-      dynamically or by `require`, calls `fetch` (plain or as a member), binds `test` or `expect` to another name, uses `test.use` or test info, or takes fixtures other than the driver and the
-      target's address, or takes them other than by destructuring.
+      A cited title is found in its file when the file declares it with escaped quotes ('the list\'s form'), as a
+      template literal, or as a parametrised title ('%s with %s', '$method …'), each placeholder standing for at least
+      one character; a title the file does not declare is still not found, and a bare placeholder matches nothing.
     tests:
       - kind: unit
-        plan: e2e/lint/check-e2e.test.mjs, one small repository per rule written to a temporary directory; `clean` passes.
-    evidence: [artifact]
-  - id: AC2
-    text: The lint passes on the repository as it is, and runs in `npm run lint`, so the lint job runs it on every pull request.
-    tests:
-      - kind: unit
-        plan: The lint job's run on this pull request.
-    evidence: [artifact]
+        plan: .agentic/skills/contract/scripts/test_evidence_gate.py, run by the lint job.
+    evidence: [test]
 out_of_scope:
-  - The rules a program cannot check (e2e/lint/README.md, "Not checked here"); stage 9.3 and the reviewer check them.
+  - The JUnit side of the gate (a cited test must have passed in the run), unchanged.
 design: []

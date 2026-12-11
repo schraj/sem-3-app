@@ -1,8 +1,5 @@
-contract: "e2e-lint"
+contract: gate-test-titles
 criteria:
   - id: AC1
     evidence:
-      - artifact: ".agent/artifacts/e2e-lint-tests.txt"
-  - id: AC2
-    evidence:
-      - artifact: ".agent/artifacts/e2e-lint-repository.txt"
+      - artifact: ".agent/artifacts/gate-test-titles-tests.txt"
