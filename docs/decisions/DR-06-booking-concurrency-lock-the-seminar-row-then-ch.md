@@ -383,7 +383,12 @@ Requirement anchors used below:
 - **(b)** survives with no fatal finding, on these conditions. It must declare READ COMMITTED explicitly, because at REPEATABLE READ it overbooks silently (b1). It must state "every writer of bookings takes the seminar lock first" as a checked statement (b2). It must take `now` at request arrival (b3). It must state the user's answer on lock timeout (b4). It must keep the deterministic interleaving test, which is the only test that catches b1 and b2.
 - **(c)** survives with no fatal finding, but it carries two major costs that its text understates: cross-seminar false aborts on a small table (c1), and user-visible retry exhaustion while places remain (c2). On top of those, it needs a retry policy sized for bursts with many free places, a test of that case, and a way to keep non-serializable writers out (c4).
 
+## Appendix C: notes after approval
+
+- **"Every writer of bookings takes the seminar lock first"** (the summary's conditions from the attack) means every writer that *creates* a live booking: the conditions answer attack row b2, which is about capacity, and capacity is changed only by a new booking. Cancelling sets `cancelled_at` on one booking, frees a place and cannot overfill a seminar, so it takes no seminar lock (alternative (b), Appendix A: "cancel does not need to"); the administrator's cancel in `docs/administration.md` likewise. S3 states the rule as built. A consequence: a cancel that runs while the administrator removes the seminar does not wait for the removal, so it may still take effect; the booking is kept either way (S6). Found by the stage 9 audit.
+
 ## Change log
 
 - 2026-12-10: proposed.
 - 2026-12-11: status line corrected to approved (PR #101, review 6289480504); entry 3 of `docs/design-changes.md`.
+- 2026-12-11: Appendix C added: what the summary's "every writer of bookings" covers (stage 9 audit, finding 13); entry 5 of `docs/design-changes.md`.
