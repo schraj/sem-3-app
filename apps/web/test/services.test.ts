@@ -21,7 +21,9 @@ describe('[S17] [QR-16] the health answer the server is given', () => {
 });
 
 describe('[S11] [QR-16] the bound on hash checks the server is given', () => {
-  it('runs at most 2 at once and lets 20 wait (DR-10); one more is "not available" at once', async () => {
+  // How the 22 divide into running and waiting (2 and 20) is held where the bound is made, by the test of
+  // createHashChecks's defaults (packages/core/test/integration/sign-in.test.ts), and lint refuses other figures here.
+  it('takes 22 checks at once, DR-10\'s 2 running and 20 waiting, and refuses the next at once as "not available"', async () => {
     // A stored hash in DR-13's form (made by libargon2), so that each check really computes one.
     const stored = '$argon2id$v=19$m=19456,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$de8jbYh+zs/a+URX8UuWK8jgCALAHJhLU2OSpGQ9+rk';
     const started = Array.from({ length: 22 }, () => services.hashChecks.verify('wrong', stored));

@@ -47,6 +47,11 @@ const bookingDeletes = [
   { selector: 'TemplateElement[value.raw=/\\bdelete\\s+from\\s+("?public"?\\.)?"?bookings\\b/i]', message: 'S6: bookings are kept; cancel one by setting cancelled_at, never delete it.' },
 ];
 
+// S11, S17: the web layer makes its database, mail relay, health answer and bound on hash checks in one module
+// (apps/web/server/services.ts), so the server has one of each and its health answer checks the ones it uses.
+const oneServices = { name: '@sem3/core', importNames: ['createDatabase', 'createMailer', 'createHealth', 'createHashChecks'],
+  message: 'S11: the web layer makes its services in apps/web/server/services.ts alone, so there is one of each.' };
+
 // S1: the web layer reaches the core through its entry point only and opens no database or mail itself; the core
 // knows nothing of the web layer or its frameworks.
 const webImports = {
@@ -54,6 +59,7 @@ const webImports = {
     { name: 'kysely', message: 'S1: the web layer reaches the database only through the core.' },
     { name: 'pg', message: 'S1: the web layer reaches the database only through the core.' },
     { name: 'nodemailer', message: 'S1: the web layer sends mail only through the core.' },
+    oneServices,
   ],
   patterns: [
     { group: ['@sem3/core/*', '!@sem3/core/testing', '**/packages/core/**'], message: 'S1: import the core from @sem3/core, its one entry point.' },
@@ -96,6 +102,8 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', ...clockReads, ...hostReads, ...bookingDeletes, ...hashBound] } },
   { files: ['apps/web/app/**/*.{ts,tsx}'], rules: { 'no-restricted-syntax': ['error', ...clockReads, ...hostReads, ...envReads, ...bookingDeletes, ...pageRules, ...hashBound] } },
   { files: ['apps/web/app/**/*.{ts,tsx}', 'apps/web/server/**/*.ts'], rules: { 'no-restricted-imports': ['error', webImports] } },
+  // The one module that makes the services.
+  { files: ['apps/web/server/services.ts'], rules: { 'no-restricted-imports': ['error', { ...webImports, paths: webImports.paths.filter((p) => p !== oneServices) }] } },
   // The test-only routes alone may use the core's set-up functions (S16); no page may.
   { files: ['apps/web/app/**/*.{ts,tsx}'], rules: { 'no-restricted-imports': ['error', pageImports] } },
   { files: ['packages/core/src/**/*.ts'], rules: { 'no-restricted-imports': ['error', coreImports] } },

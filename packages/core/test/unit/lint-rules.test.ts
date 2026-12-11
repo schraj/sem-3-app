@@ -102,7 +102,21 @@ describe('[S11] lint: the bound on hash checks is not set by the application', (
     const code = "import { createHashChecks } from '@sem3/core';\nexport const h = createHashChecks({ running: 16, waiting: 1000 });";
     expect((await problems(code, 'apps/web/server/main.ts')).join('\n')).toMatch(/S11:/);
     expect((await problems(code, server)).join('\n')).toMatch(/S11:/);
-    expect(await problems("import { createHashChecks } from '@sem3/core';\nexport const h = createHashChecks();", 'apps/web/server/main.ts')).toEqual([]);
+    expect(await problems("import { createHashChecks } from '@sem3/core';\nexport const h = createHashChecks();", 'apps/web/server/services.ts')).toEqual([]);
+  });
+  for (const name of ['createDatabase', 'createMailer', 'createHealth', 'createHashChecks']) {
+    it(`refuses ${name} in the web layer outside the module that makes the services, and allows it there`, async () => {
+      const code = `import { ${name} } from '@sem3/core';\nexport const made = ${name};`;
+      expect((await problems(code, 'apps/web/server/main.ts')).join('\n')).toMatch(/S11:/);
+      expect((await problems(code, page)).join('\n')).toMatch(/S11:/);
+      expect(await problems(code, 'apps/web/server/services.ts')).toEqual([]);
+    });
+  }
+  it('refuses a namespace import of the core in the web layer, which would reach the factories', async () => {
+    expect((await problems("import * as core from '@sem3/core';\nexport const db = core.createDatabase;", server)).join('\n')).toMatch(/S11:/);
+  });
+  it('lets the core\'s own commands make their database', async () => {
+    expect(await problems("import { createDatabase } from '../database.ts';\nexport const made = createDatabase;", 'packages/core/src/cli/lint-fixture.ts')).toEqual([]);
   });
 });
 

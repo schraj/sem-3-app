@@ -33,7 +33,7 @@ describe('[S13] [QR-21] the served actions refuse a form from elsewhere before a
   let app: Served;
   beforeAll(async () => { app = await serve({ db }); });
   afterAll(() => app.close());
-  const TOKEN = 'sem3OriginT0kenAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  const TOKEN = 'sem3OriginT0kenAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
   const body = () => new URLSearchParams({ dietary: 'sem-3', email: 'sem-3@example.org', password: 'x', next: '' });
 
   for (const path of ['/seminars/4', `/cancel/${TOKEN}`, '/sign-in', '/sign-out']) {
