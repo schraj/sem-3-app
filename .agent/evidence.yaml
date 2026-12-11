@@ -2,5 +2,4 @@ contract: gate-design-statements
 criteria:
 - id: AC1
   evidence:
-  - test: "ci/design-change-check.test.mjs::an entry whose \"Sections changed\" names \"S12\" passes"
-  - test: "ci/design-change-check.test.mjs::an entry whose \"Sections changed\" names \"the wording\" fails"
+  - note: "ci/design-change-check.test.mjs (node --test, run by the lint job, which writes no JUnit) holds it: 'an entry whose \"Sections changed\" names \"S12\" passes' and 'an entry whose \"Sections changed\" names \"the wording\" fails' pass in the lint job of CI run 48704779346; with the old pattern the S12 case fails."
