@@ -3,7 +3,7 @@ import { fromThisSite } from '../server/same-origin.ts';
 
 const SITE = 'https://seminars.example.org';
 
-describe('[S13] [DR-12] requests from this site only: the table of cases', () => {
+describe('[S13] [QR-21] [DR-12] requests from this site only: the table of cases', () => {
   it.each([
     // method, Sec-Fetch-Site, Origin, accepted
     ['GET', 'cross-site', 'https://evil.example', true],

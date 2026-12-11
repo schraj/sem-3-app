@@ -84,7 +84,7 @@ describe('[S11] [S-01.01.02/1] [S-01.01.02/2] [S-01.01.02/4] [QR-24] one refusal
   });
 });
 
-describe('[S11] [QR-01] [QR-02b] [S-01.01.03/1] [S-01.01.03/2] [S-01.01.03/3b] [S-01.01.04/1] the lockout', () => {
+describe('[S11] [QR-01] [QR-02b] [QR-11] [S-01.01.03/1] [S-01.01.03/2] [S-01.01.03/3b] [S-01.01.04/1] the lockout', () => {
   it('four wrong passwords do not lock; the fifth does, and the right password is refused until 15 minutes after it', async () => {
     const p = await person();
     const deps = { db: t.db, hashChecks: createHashChecks() };

@@ -13,7 +13,7 @@ const problems = (env: Record<string, string | undefined>) => {
   try { loadServerConfig(env); return []; } catch (e) { if (e instanceof ConfigError) return e.problems; throw e; }
 };
 
-describe('[S16] configuration', () => {
+describe('[S16] [QR-13] configuration', () => {
   it('accepts a complete configuration and takes the safe mail level by default', () => {
     const c = loadServerConfig(base);
     expect(c.mail.security).toBe('starttls-auth');

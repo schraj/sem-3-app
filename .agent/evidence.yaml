@@ -1,13 +1,6 @@
-contract: w8-held-by-tests
+contract: part-review-trace
 criteria:
 - id: AC1
   evidence:
-  - test: "packages/core/test/integration/schema-limits.test.ts::[S21] [QR-07] refuses dietary needs of more than 200 code points, and takes 200 of any width"
-  - test: "packages/core/test/integration/schema-limits.test.ts::[S3] refuses a second live booking of one person on one seminar; a cancelled booking does not count"
-- id: AC2
-  evidence:
-  - test: "packages/core/test/integration/mail-transport.test.ts::[S18] logs only its own one-line reports on a send, a check and a refused login: no credentials, no address, no message text"
-- id: AC3
-  evidence:
-  - test: "e2e/checks/cancel.spec.ts::its title is \"Cancel - {site name}\", and its outcome stands in a status region present before it changes (scripts on)"
-  - test: "e2e/checks/cancel.spec.ts::its title is \"Cancel - {site name}\", and its outcome stands in a status region present before it changes (scripts off)"
+  - artifact: docs/trace.md
+  - note: "trace.py over this branch: 25 statements and 24 quality requirements, 49 with tests, 0 without. Only titles changed; CI runs every retitled test."
