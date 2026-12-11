@@ -27,16 +27,20 @@ hosts, so do not publish a generated page without reading it.
 
 ## trace.py
 
-Traces the design's numbered statements (`- **A<n>:** …` lines in `docs/system-design.md`) to the
-tests whose titles carry `[A<n>]`, and writes `docs/trace.md`. The link comes from the test titles,
-never from what a contract declares.
+Traces the design's numbered statements (paragraphs of `docs/system-design.md` that open with `**<id> …**`, such as
+`**S12 ★ Passwords.**`) and the quality requirements (rows of `docs/quality-requirements.md` that open with
+`| QR-<n> |`) to the tests whose titles, or the titles of a `describe` around them, carry `[<id>]`; a split part's tag
+(`[QR-02b]`) counts for its row. It writes `docs/trace.md`. The link comes from the test titles, never from what a
+contract declares.
 
 ```
-python3 trace.py [--repo .] [--design docs/system-design.md] [--junit GLOB ...] [-o docs/trace.md]
+python3 trace.py [--repo .] [--design docs/system-design.md] [--qr docs/quality-requirements.md]
+                 [--bites docs/bites.tsv] [--junit GLOB ...] [--commit SHA] [-o docs/trace.md]
 ```
 
-It only shows that a test names a statement. Whether that test would fail if the statement were
-broken is what the brief's bite check (stage 9.3) is for.
+It only shows that a test names a statement. Whether that test would fail if the statement were broken is what the
+brief's bite check (stage 9.3) is for: its results, one row per break in `docs/bites.tsv` (`id`, `result`, `break`,
+`evidence`), fill the bite column; a row with none reads `not shown to bite`.
 
 ## gh_app_token.py
 
