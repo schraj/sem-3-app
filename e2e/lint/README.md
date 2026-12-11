@@ -35,7 +35,7 @@ rule; `clean` breaks none).
    and hooks name their fixtures by destructuring (no whole-object or rest parameter) and take only the `driver` and
    `baseURL` (the target's address).
 
-## Not checked here (stage 9.3 and the reviewer)
+## Not checked here (left to the reviewer of each pull request)
 
 - That a driver does on each application what a user would do, and reads what a user would read (no reading of the
   database, no internal API), beyond rule 5.

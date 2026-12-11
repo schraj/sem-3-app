@@ -5,7 +5,8 @@
 //     the story ids (`stories:`) and design statements (`design:`) of .agent/contract.yaml, which test titles carry;
 //   - every spec file the pull request adds or changes;
 //   - whatever a line of the pull request's description beginning `e2e:` names: spec paths, folders or ids
-//     (e.g. `e2e: checkout/ S-02.01 A11`). A repository without contracts uses this line instead.
+//     (e.g. `e2e: checkout/ S-02.01 A11`). This repository keeps no contracts since its handover (both files are
+//     absent and read as empty), so with tiers on a pull request names its tests in this line.
 // Nothing is guessed from changed source files.
 //
 //   node ci/select-pr-specs.mjs --base <sha> [--head HEAD] [--test-dir e2e] [--body-file <file>]

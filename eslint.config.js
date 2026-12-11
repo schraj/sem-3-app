@@ -105,7 +105,7 @@ const tests = ['packages/*/test/**/*.{ts,tsx}', 'apps/*/test/**/*.{ts,tsx}', 'e2
 const app = ['packages/core/src/**/*.ts', 'apps/web/app/**/*.{ts,tsx}', 'apps/web/server/**/*.ts'];
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/build/**', '**/.react-router/**', 'reports/**', 'test-results/**', '.agentic/**', '.claude/**', 'ci/**'] },
+  { ignores: ['**/node_modules/**', '**/build/**', '**/.react-router/**', 'reports/**', 'test-results/**', 'ci/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { languageOptions: { globals: { ...globals.node, ...globals.browser, Temporal: 'readonly' } } },

@@ -3,7 +3,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["pyyaml>=6"]
 # ///
-"""Tests of parity.py compare: uv run .agentic/skills/parity-e2e/scripts/test_parity.py"""
+"""Tests of parity.py compare: uv run ci/test_parity.py"""
 import argparse
 import importlib.util
 import pathlib
