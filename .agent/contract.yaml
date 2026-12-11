@@ -1,37 +1,28 @@
-item: fix-round-cheap
-stories: [S-03.01.02]
-design: [S7, S16, S24]
-title: "Fix round: the cheap lower-severity findings (a successful cancel answers 200; the test-only routes refused on an https site; every page route is scanned; the README's own database)"
-tier: light
+item: fix-switched-off-tests
+stories: []
+design: []
+title: "Fix round, finding #141 (with #149): a test switched off in the source fails the lint"
+tier: standard
 tier_reason: >-
-  Four contained changes from the closing reviews, each shown by a test or check before its fix. The cancel route's
-  loader now knows, within one request, that its own action has just cancelled, so a successful cancel answers 200
-  instead of 404 (#152 item 7); the page's words do not change. The configuration refuses TEST_ROUTES=on when the site
-  address is https (#146, #152 item 12). The accessibility check fails when a page route is missing from the scan list
-  (#152 item 13). The README makes and uses a database of the application's own name, so a different PostgreSQL on the
-  port fails loudly instead of being written to (#150). No design statement, decision record or gate changes.
+  Fix round (stage 12), high finding #141. The class of fault: a test can be switched off (skipped, focused,
+  marked to-do or to fail, or run only under a condition) without any gate failing, so a protection and its one test
+  can go together. The e2e lint already refused this in the comparison specs; nothing refused it in the Vitest suites
+  or in the checks of e2e/checks. This pull request makes the lint refuse each such form it can see in every test file
+  (by dot, by bracket or template key, by destructuring, as an option object, as a Playwright annotation); the
+  reviewer's review 6306014651 found the forms the first commit missed, inverted tests among them. The runtime half (a test skipped while running, a report with no tests, and
+  the comparison over zero tests of #149) is a gate change and comes in its own gate pull request. Standard: it holds
+  every protection's tests.
 criteria:
   - id: AC1
-    text: "[S-03.01.02/2] A cancel that succeeds answers status 200 with the cancelled message, both as a plain form post and as the page's own request."
-    tests:
-      - kind: e2e
-        plan: "e2e/checks/cancel.spec.ts, a new check that failed (404) before the fix."
-    evidence: [test]
-  - id: AC2
-    text: "[QR-13] The server refuses to start with the test-only routes switched on when the site address is https."
+    text: >-
+      The lint refuses, in a core test, a web test and a check, each form of switching a test off or inverting it
+      that a lint can see: skip, only, todo, fixme, fail, fails, skipIf and runIf, as a member by dot, by bracket or
+      by a template key (it.skip, test.describe.skip, ctx.skip(), test.skip(cond), test.fail, it[`fails`]), taken out
+      by destructuring (const { fails } = it), as an option written in the call ({ skip: true }), and as a Playwright
+      annotation's type ({ annotation: { type: 'fail' } }); an ordinary test, and an annotation of another type, pass.
+      An option object built elsewhere and passed by name is beyond the lint; the JUnit check (gate PR #158) refuses
+      what it does at run time.
     tests:
       - kind: unit
-        plan: "packages/core/test/unit/config.test.ts, a new test; the existing switch test now sets an http test-copy address in its setup."
+        plan: "packages/core/test/unit/lint-rules.test.ts, 'lint: no test is switched off', 80 cases."
     evidence: [test]
-  - id: AC3
-    text: "[QR-17] Every route that renders a page is in the accessibility scan's list."
-    tests:
-      - kind: e2e
-        plan: "e2e/checks/accessibility.spec.ts, a new check reading apps/web/app/routes.ts."
-    evidence: [test]
-  - id: AC4
-    text: "The README's first run makes the database sem3_dev in its own container and uses it, so a different server on the port stops the migration with error 3D000 and is not written to."
-    tests:
-      - kind: manual
-        plan: "Run the README's db:migrate line against a server lacking sem3_dev: it stops with 'failed: error 3D000', exit 2."
-    evidence: [note]

@@ -133,3 +133,48 @@ describe('[S8] lint: a page takes no address from the URL of the request', () =>
     expect(await problems('export const f = (url: URL) => url.pathname;', page)).toEqual([]);
   });
 });
+
+describe('lint: no test is switched off', () => {
+  const switchedOff = [
+    "import { it } from 'vitest';\nit.skip('a', () => {});",
+    "import { it } from 'vitest';\nit.only('a', () => {});",
+    "import { it } from 'vitest';\nit.todo('a');",
+    "import { describe } from 'vitest';\ndescribe.skip('a', () => {});",
+    "import { it } from 'vitest';\nit.skipIf(true)('a', () => {});",
+    "import { it } from 'vitest';\nit.runIf(false)('a', () => {});",
+    "import { it } from 'vitest';\nit.fails('a', () => {});",
+    "import { it } from 'vitest';\nit['skip']('a', () => {});",
+    "import { it } from 'vitest';\nit('a', (ctx) => { ctx.skip(); });",
+    "import { test } from '@playwright/test';\ntest.describe.skip('a', () => {});",
+    "import { test } from '@playwright/test';\ntest.fixme('a', async () => {});",
+    "import { test } from '@playwright/test';\ntest('a', async () => { test.skip(true, 'why'); });",
+    "import { it } from 'vitest';\nit('a', { skip: true }, () => {});",
+    "import { it } from 'vitest';\nit('a', { 'only': true }, () => {});",
+    "import { it } from 'vitest';\nit('a', { todo: true }, () => {});",
+    "import { it } from 'vitest';\nit('a', { fails: true }, () => {});",
+    "import { describe } from 'vitest';\ndescribe.only('a', () => {});",
+    "import { it } from 'vitest';\nconst { fails } = it;\nfails('a', () => {});",
+    "import { it } from 'vitest';\nconst { skip: off } = it;\noff('a', () => {});",
+    "import { it } from 'vitest';\nit[`fails`]('a', () => {});",
+    "import { it } from 'vitest';\nit[`skip`]('a', () => {});",
+    "import { test } from '@playwright/test';\ntest('a', async () => { test.fail(); });",
+    "import { test } from '@playwright/test';\ntest.fail('a', async () => {});",
+    "import { test } from '@playwright/test';\ntest('a', { annotation: { type: 'fail' } }, async () => {});",
+    "import { test } from '@playwright/test';\ntest('a', { annotation: [{ type: 'issue' }, { type: 'skip' }] }, async () => {});",
+    "import { test } from '@playwright/test';\ntest('a', { annotation: { type: 'fixme', description: 'later' } }, async () => {});",
+  ];
+  for (const [file, where] of [['packages/core/test/unit/lint-fixture.test.ts', 'a core test'], ['apps/web/test/lint-fixture.test.ts', 'a web test'],
+    ['e2e/checks/lint-fixture.spec.ts', 'a check']]) {
+    for (const code of switchedOff) {
+      it(`refuses, in ${where}, ${code.split('\n').at(-1)}`, async () => {
+        expect((await problems(code, file!)).join('\n')).toMatch(/A test is never switched off/);
+      });
+    }
+  }
+  it('allows an ordinary test and describe', async () => {
+    expect(await problems("import { describe, it } from 'vitest';\ndescribe('a', () => { it('b', () => {}); });", 'packages/core/test/unit/lint-fixture.test.ts')).toEqual([]);
+  });
+  it('allows a test with an annotation of another type, and a template key of another name', async () => {
+    expect(await problems("import { test } from '@playwright/test';\nconst row = { a: 1 };\ntest('a', { annotation: { type: 'issue', description: 'x' } }, async () => { console.log(row[`a`]); });", 'e2e/checks/lint-fixture.spec.ts')).toEqual([]);
+  });
+});

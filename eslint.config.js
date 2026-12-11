@@ -82,6 +82,25 @@ const coreImports = {
   ],
 };
 
+// A test is never switched off: a skipped, focused, to-do, conditional or inverted test passes every job while checking
+// nothing (an inverted test passes because its check fails). Any member of these names, by dot, by bracket or by a
+// template key (`it.skip`, `test.describe.skip`, `ctx.skip()`, `test.fail`, ``it[`fails`]``); a name taken out of
+// `it` or `test` by destructuring; an option of a test call (`{ skip: true }`); and a Playwright annotation of one of
+// these types (`{ annotation: { type: 'fail' } }`). An option object built elsewhere and passed by name is beyond a
+// lint: the JUnit check in CI refuses what it does at run time (a skipped test, Playwright's inverted test).
+const switchedOff = '/^(skip|only|todo|fixme|fail|fails|skipIf|runIf)$/';
+const switchedOffMessage = 'A test is never switched off: no skip, only, todo, fixme, fail, fails, skipIf or runIf.';
+const testsOn = [
+  `MemberExpression[computed=false][property.name=${switchedOff}]`,
+  `MemberExpression[computed=true][property.value=${switchedOff}]`,
+  `MemberExpression[computed=true][property.type='TemplateLiteral'][property.quasis.0.value.cooked=${switchedOff}]`,
+  `ObjectPattern > Property[key.name=${switchedOff}]`,
+  `ObjectPattern > Property[key.value=${switchedOff}]`,
+  `CallExpression > ObjectExpression > Property[key.name=${switchedOff}]`,
+  `CallExpression > ObjectExpression > Property[key.value=${switchedOff}]`,
+  `Property[key.name='annotation'] Property[key.name='type'][value.value=${switchedOff}]`,
+].map((selector) => ({ selector, message: switchedOffMessage }));
+const tests = ['packages/*/test/**/*.{ts,tsx}', 'apps/*/test/**/*.{ts,tsx}', 'e2e/**/*.{ts,mjs}'];
 const app = ['packages/core/src/**/*.ts', 'apps/web/app/**/*.{ts,tsx}', 'apps/web/server/**/*.ts'];
 
 export default tseslint.config(
@@ -109,4 +128,5 @@ export default tseslint.config(
   // The test-only routes alone may use the core's set-up functions (S16); no page may.
   { files: ['apps/web/app/**/*.{ts,tsx}'], rules: { 'no-restricted-imports': ['error', pageImports] } },
   { files: ['packages/core/src/**/*.ts'], rules: { 'no-restricted-imports': ['error', coreImports] } },
+  { files: tests, rules: { 'no-restricted-syntax': ['error', ...testsOn] } },
 );
