@@ -87,7 +87,8 @@ const coreImports = {
 // template key (`it.skip`, `test.describe.skip`, `ctx.skip()`, `test.fail`, ``it[`fails`]``); a name taken out of
 // `it` or `test` by destructuring; an option of a test call (`{ skip: true }`); and a Playwright annotation of one of
 // these types (`{ annotation: { type: 'fail' } }`). An option object built elsewhere and passed by name is beyond a
-// lint: the JUnit check in CI refuses what it does at run time (a skipped test, Playwright's inverted test).
+// lint. The JUnit check in CI refuses what such an object does at run time when the report shows it (a skipped test,
+// Playwright's inverted test); Vitest's `fails` given that way leaves no mark in its report, so neither check sees it.
 const switchedOff = '/^(skip|only|todo|fixme|fail|fails|skipIf|runIf)$/';
 const switchedOffMessage = 'A test is never switched off: no skip, only, todo, fixme, fail, fails, skipIf or runIf.';
 const testsOn = [
