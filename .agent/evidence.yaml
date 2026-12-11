@@ -1,30 +1,15 @@
-contract: parity-final
+contract: gate-no-skipped-tests
 criteria:
 - id: AC1
   evidence:
-  - test: "packages/core/test/integration/accounts.test.ts::[S-01.01.04/3a] unlock ends a lockout; an unknown address is refused with status 1"
-  - test: "packages/core/test/integration/administration.test.ts::[S-01.01.04/3a] end-lockout"
+  - note: >-
+      ci/junit-check.test.mjs (node --test, run by npm run lint in the lint job, which writes no JUnit): five cases
+      pass, among them 'a skipped test fails the job, and is named' and 'a report with no test fails, unless an empty
+      shard is allowed'; all five failed before ci/junit-check.mjs existed. On the reports of main's run 48722168172
+      (backend 262, frontend 133, new 52, checks 71, legacy 52) the check passes: nothing in the suites is skipped today.
 - id: AC2
   evidence:
-  - test: "packages/core/test/integration/accounts.test.ts::[S-04.01.01/1a] [S-04.01.01/5a] stores the address in its normal form, active, and the password only as its hash"
-  - test: "packages/core/test/integration/accounts.test.ts::[S-04.01.01/1a] makes an account with the password from standard input, less its final line ending"
-  - test: "packages/core/test/integration/administration.test.ts::[S-04.01.01/5a] find-account"
-  - test: "packages/core/test/unit/entry-point.test.ts::[S-04.01.01/1a] offers nothing that makes an account, sets a password or ends a lockout"
-  - test: "packages/core/test/unit/entry-point.test.ts::[S-04.01.01/1a] is the package's only way in, apart from the set-up for tests"
-  - test: "packages/core/test/unit/lint-rules.test.ts::[S-04.01.01/1a] refuses the set-up functions in a page, and allows them in the test-only routes"
-  - test: "apps/web/test/test-routes.test.ts::[S-04.01.01/1a] do not exist unless switched on: every such path answers 404"
-- id: AC3
-  evidence:
-  - test: "packages/core/test/integration/administration.test.ts::[S-04.02.01/1] add-seminar"
-  - test: "packages/core/test/integration/administration.test.ts::[S-04.02.01/1] add-seminar-with-capacity"
-  - test: "packages/core/test/integration/schema-and-seed.test.ts::needs a title and a date: a row without either is refused"
-  - test: "packages/core/test/integration/administration.test.ts::[S-04.04.01/1] read-bookings"
-  - test: "packages/core/test/integration/administration.test.ts::[S-04.04.01/1] cancel-booking"
-  - test: "packages/core/test/integration/administration.test.ts::[S-04.02.02/3a] remove-seminar"
-- id: AC4
-  evidence:
-  - test: "packages/core/test/integration/administration.test.ts::[S-01.03.01/3] change-setting"
-  - test: "apps/web/test/settings-per-request.test.ts::[S-01.03.01/3] a changed site name and contact email show on the next request, read once for each"
-- id: AC5
-  evidence:
-  - test: "e2e/checks/booking.spec.ts::[S8] [QR-08] [QR-13] [S-02.03.02/2] a booking sent with a forged Host and forwarded host still mails a link to the configured site"
+  - note: >-
+      .agentic/skills/parity-e2e/scripts/test_parity.py (unittest, run by the lint job's new step "The comparison's own
+      tests"): 'test_a_comparison_of_no_tests_fails' failed before the change and passes after; the parity and the
+      missing-test cases pass both before and after.

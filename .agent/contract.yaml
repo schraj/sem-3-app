@@ -1,55 +1,26 @@
-item: parity-final
-stories: [S-01.01.04, S-01.03.01, S-02.03.02, S-04.01.01, S-04.02.01, S-04.02.02, S-04.04.01]
+item: gate-no-skipped-tests
+stories: []
 design: []
-title: "Stage 10: the required criteria of the administrator's database work carry their tags, with the tests the reviewer found missing; the tool that counts the three levels of preservation"
+title: "Gate (fix round #141, #149): a skipped test or a report with no test fails its job; a comparison of no test fails"
 tier: light
 tier_reason: >-
-  Stage 10 (parity run and triage). The comparison of the whole suite on main (run 48718804179) has 52 tests, all
-  parity. Counting the required criteria at the brief's three levels found six with no test carrying their tag; each is
-  already held by a test of the new side (the one-side-only entry O-6 of docs/differences.md), which now carries the
-  criterion's tag in its title. No assertion changes. The new tool .claude/tools/parity-levels.py (with its tests)
-  writes docs/parity-final.md from the comparison and the JUnit reports. The reviewer (PR #135 review 6293478198)
-  found three tags that claimed more than their tests showed: tests are added for those parts (the contact email,
-  a seminar needs a title and a date, no account can be made from the web). A tag on the wrong test moves
-  (S-04.02.02/3a), and the forged-Host check carries S-02.03.02/2. No application code changes, so light.
+  A gate change with its own tests and wiring, and nothing else (ci/junit-check.mjs, its use in .github/workflows/ci.yml,
+  and .agentic/skills/parity-e2e/scripts/parity.py with its new test). The runtime half of high finding #141: a test
+  skipped while running (a computed condition the lint cannot see), a report with no test, and, from #149, a comparison
+  of no test at all passed every job. The source half (the lint) is PR #157. No application code changes.
 criteria:
   - id: AC1
     text: >-
-      [S-01.01.04/3a] An administrator can end a lockout at once: the account:unlock command and the documented SQL
-      both set the count to zero.
+      Every test job (backend, frontend, e2e-smoke, each e2e-full shard and the checks, each legacy shard) fails when
+      its JUnit report holds a skipped test, or holds no test (an empty shard of a split suite apart), or is missing.
     tests:
-      - kind: integration
-        plan: "packages/core/test/integration/accounts.test.ts and administration.test.ts, now tagged."
-    evidence: [test]
+      - kind: unit
+        plan: "ci/junit-check.test.mjs: the check on written reports, five cases."
+    # node --test runs it in the lint job and writes no JUnit: the evidence is a note naming the run.
+    evidence: [note]
   - id: AC2
-    text: >-
-      [S-04.01.01/1a] [S-04.01.01/5a] An account, made by the administrator, holds the email address, the password (as
-      its hash), the name and the department; nothing on the web makes one: the core's entry point offers no way to,
-      pages cannot import the set-up for tests, and the test-only routes do not exist unless switched on.
+    text: "The comparison fails when it compares no test, and still passes a test in parity."
     tests:
-      - kind: integration
-        plan: "accounts.test.ts and administration.test.ts (find-account), now tagged; new unit test entry-point.test.ts; the lint and test-only route tests, now tagged."
-    evidence: [test]
-  - id: AC3
-    text: >-
-      [S-04.02.01/1] [S-04.04.01/1] [S-04.02.02/3a] A seminar is added in the database with its fields, and the
-      database refuses one without a title or a date; bookings, cancelled ones included and those of a removed
-      seminar, are kept and read there.
-    tests:
-      - kind: integration
-        plan: "administration.test.ts (add-seminar, read-bookings, cancel-booking, remove-seminar), now tagged; a new test in schema-and-seed.test.ts."
-    evidence: [test]
-  - id: AC4
-    text: "[S-01.03.01/3] The site name and the contact email come from settings the administrator changes, and show on the next request."
-    tests:
-      - kind: integration
-        plan: "administration.test.ts (change-setting) and apps/web/test/settings-per-request.test.ts, now tagged."
-    evidence: [test]
-  - id: AC5
-    text: >-
-      [S-02.03.02/2] The cancel link is built from the configured site address even when the request names another
-      host (its forged-Host half, O-10).
-    tests:
-      - kind: e2e
-        plan: "e2e/checks/booking.spec.ts, the forged-Host check, now tagged."
-    evidence: [test]
+      - kind: unit
+        plan: ".agentic/skills/parity-e2e/scripts/test_parity.py, run by the lint job (unittest, no JUnit), three cases."
+    evidence: [note]
