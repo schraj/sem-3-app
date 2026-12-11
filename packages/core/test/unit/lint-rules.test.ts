@@ -18,7 +18,9 @@ const server = 'apps/web/server/lint-fixture.ts';
 
 describe('[S4] lint: no clock but the injected one', () => {
   for (const code of ['export const t = new Date();', 'export const t = Date.now();', 'export const t = Temporal.Now.instant();',
-    "import { sql } from 'kysely';\nexport const q = sql`SELECT now()`;", "import { sql } from 'kysely';\nexport const q = sql`SELECT CURRENT_TIMESTAMP`;"]) {
+    "import { sql } from 'kysely';\nexport const q = sql`SELECT now()`;", "import { sql } from 'kysely';\nexport const q = sql`SELECT CURRENT_TIMESTAMP`;",
+    "export const q = (eb: { fn: (n: string, a: unknown[]) => unknown }) => eb.fn('now', []);",
+    "import { sql } from 'kysely';\nexport const q = sql.raw('SELECT now()');"]) {
     it(`refuses ${code.split('\n').at(-1)}`, async () => {
       expect((await problems(code, core)).join('\n')).toMatch(/S4:/);
     });

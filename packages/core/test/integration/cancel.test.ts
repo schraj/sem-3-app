@@ -15,13 +15,13 @@ const LATER = Temporal.Instant.from('2026-07-12T15:30:00Z');
 const uniq = (p: string) => `sem-3-it-${p}-${randomBytes(4).toString('hex')}`;
 
 /** A live booking made through the booking use case, and the token its mail carried. */
-async function booked(over: { name?: string; capacity?: number } = {}) {
+async function booked(over: { name?: string; capacity?: number; dietary?: string } = {}) {
   const sent: OutgoingMail[] = [];
   const mailer: Mailer = { send: async (m) => { sent.push(m); return 'sent'; } };
   const accountId = await createAccount(t.db, { email: `${uniq('p')}@example.org`, password: 'pw', name: over.name ?? 'Anna Tester' }, NOW);
   const title = uniq('S');
   const seminarId = await createSeminar(t.db, { title, date: '2026-07-20', start: '10:00', room: 'R', capacity: over.capacity ?? 5 }, NOW);
-  await book({ db: t.db, mailer, siteUrl: SITE }, { accountId, seminarId, dietary: '' }, { now: NOW, settings: SAMPLE_SETTINGS });
+  await book({ db: t.db, mailer, siteUrl: SITE }, { accountId, seminarId, dietary: over.dietary ?? '' }, { now: NOW, settings: SAMPLE_SETTINGS });
   const token = /\/cancel\/([A-Za-z0-9_-]{43})\n/.exec(sent[0]!.text)![1]!;
   return { accountId, seminarId, title, token };
 }
@@ -29,7 +29,7 @@ const rows = (seminarId: string) => t.db.selectFrom('bookings').select(['id', 'n
   .where('seminar_id', '=', seminarId).execute();
 
 describe('[S7] [S25] [S-03.01.01/1] [S-03.01.01/2] [S-03.01.04/1a] the cancel page of a live booking', () => {
-  it('shows the name copied at booking and the seminar, and changes nothing', async () => {
+  it('[S13] shows the name copied at booking and the seminar, and changes nothing', async () => {
     const b = await booked({ name: 'Old Name' });
     await t.db.updateTable('accounts').set({ name: 'New Name' }).where('id', '=', b.accountId).execute();
     const before = await rows(b.seminarId);
@@ -48,8 +48,9 @@ describe('[S7] [S25] [S-03.01.01/1] [S-03.01.01/2] [S-03.01.04/1a] the cancel pa
 
 describe('[S6] [S-03.01.02/1] [S-03.01.02/3] [QR-04] cancelling', () => {
   it('sets only the cancellation time, at the request\'s instant, and keeps the booking', async () => {
-    const b = await booked();
+    const b = await booked({ dietary: 'No nuts' });                // every kept value is there to be lost
     const [before] = await rows(b.seminarId);
+    expect(before).toMatchObject({ name: 'Anna Tester', dietary: 'No nuts' });
     expect(await cancelBooking(t.db, b.token, LATER)).toEqual({ kind: 'cancelled', title: b.title });
     const [after] = await rows(b.seminarId);
     expect(after).toEqual({ ...before, cancelled_at: new Date('2026-07-12T15:30:00Z') });

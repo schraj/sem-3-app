@@ -43,6 +43,15 @@ describe('[S11] [S-01.01.01/1] [S-01.01.01/4a] [S-01.01.01/4b] a right password'
     expect(hc.calls).toBe(2);
   });
 
+  it('[S21] finds the account by the one normal form: only ASCII letters are lowered and only legacy\'s white space trimmed', async () => {
+    const email = `sem-3-it-Ö${randomBytes(4).toString('hex')}@example.org`, password = 'Pw-normal-form';
+    await createAccount(t.db, { email, password, name: 'Ö Tester' }, T0);
+    const checks = counting();
+    expect((await signIn({ db: t.db, hashChecks: checks }, { email: `\t${email.toUpperCase()} `, password }, T0)).outcome).toBe('signed-in');
+    expect((await signIn({ db: t.db, hashChecks: checks }, { email: email.replace('Ö', 'ö'), password }, T0)).outcome).toBe('refused');
+    expect((await signIn({ db: t.db, hashChecks: checks }, { email: `\u00a0${email}`, password }, T0)).outcome).toBe('refused');
+  });
+
   it('the password must match exactly: capitals count and nothing is trimmed', async () => {
     const p = await person();
     const deps = { db: t.db, hashChecks: createHashChecks() };

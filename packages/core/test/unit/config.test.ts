@@ -14,7 +14,7 @@ const problems = (env: Record<string, string | undefined>) => {
 };
 
 describe('[S16] configuration', () => {
-  it('[QR-13] accepts a complete configuration and takes the safe mail level by default', () => {
+  it('[QR-12] [QR-13] accepts a complete configuration and takes the safe mail level by default', () => {
     const c = loadServerConfig(base);
     expect(c.mail.security).toBe('starttls-auth');
     expect(c.mail.auth).toEqual({ user: 'mailer', pass: 'a-secret-value' });
@@ -31,6 +31,9 @@ describe('[S16] configuration', () => {
 
   it('[QR-13] requires credentials at the default mail level and refuses them at a weaker one', () => {
     expect(problems({ ...base, SMTP_PASS: undefined }).join('\n')).toContain('SMTP_USER and SMTP_PASS are required');
+    // no credentials at all, and no level named: refused, never a weaker level taken in their place
+    expect(problems({ ...base, SMTP_USER: undefined, SMTP_PASS: undefined }).join('\n')).toContain('SMTP_USER and SMTP_PASS are required');
+    expect(problems({ ...base, SMTP_SECURITY: '', SMTP_USER: '', SMTP_PASS: '' }).join('\n')).toContain('SMTP_USER and SMTP_PASS are required');
     expect(problems({ ...base, SMTP_SECURITY: 'none' }).join('\n')).toContain('refused');
     expect(loadServerConfig({ ...base, SMTP_SECURITY: 'none', SMTP_USER: '', SMTP_PASS: '' }).mail.auth).toBeUndefined();
     expect(problems({ ...base, SMTP_SECURITY: 'plain' }).join('\n')).toContain('SMTP_SECURITY must be one of');

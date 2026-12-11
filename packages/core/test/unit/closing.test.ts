@@ -4,7 +4,7 @@ import { closesAt, isOpen } from '../../src/rules/closing.ts';
 const LONDON = 'Europe/London';
 const at = (s: string) => Temporal.Instant.from(s);
 
-describe('[S5] [S-02.02.02/1] booking closes at 17:00 the day before, by the wall clock in the site\'s zone', () => {
+describe('[S5] [QR-03] [S-02.02.02/1] booking closes at 17:00 the day before, by the wall clock in the site\'s zone', () => {
   it('is open at 16:59:59 and closed from 17:00:00 on the day before (summer: London is UTC+1)', () => {
     expect(closesAt('2026-07-15', LONDON).toString()).toBe('2026-07-14T16:00:00Z');
     expect(isOpen('2026-07-15', at('2026-07-14T15:59:59Z'), LONDON)).toBe(true);

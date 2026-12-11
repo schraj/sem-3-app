@@ -30,7 +30,7 @@ const live = (seminarId: string) => t.db.selectFrom('bookings').selectAll().wher
   .where('cancelled_at', 'is', null).execute();
 
 describe('[S3] [S-02.02.03/1] [S-02.02.03/4] [S15] a booking', () => {
-  it('stores the seminar, the session\'s account, the name copied, the dietary needs, the time and the token\'s hash; then mails', async () => {
+  it('[QR-07] stores the seminar, the session\'s account, the name copied, the dietary needs, the time and the token\'s hash; then mails', async () => {
     const p = await person('Anna Tester');
     const s = await seminar({ title: 'sem-3-it Writing' });
     const mailer = recordingMailer();

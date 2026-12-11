@@ -1,4 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { execFile } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { sql } from 'kysely';
 import { createTestDatabase, SAMPLE_SETTINGS, type TestDatabase } from '../../src/testing.ts';
 import { seedSettings } from '../../src/use-cases/seed-settings.ts';
@@ -28,6 +32,26 @@ describe('[S19] [QR-14] the reference data', () => {
   it('refuses an address with a line break', async () => {
     const r = await seedSettings(t.db, { ...SAMPLE_SETTINGS, contactEmail: 'a@b\r\nBcc: x' });
     expect(r).toEqual({ refused: ['the contact address is empty or has a line break'] });
+  });
+});
+
+describe('[S19] [QR-14] the reference-data command (npm run db:seed)', () => {
+  it('creates the one settings row and no account, seminar, booking or session', async () => {
+    const own = await createTestDatabase();
+    try {
+      const coreDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+      const { stdout } = await promisify(execFile)(process.execPath, ['src/cli/db-seed.ts',
+        '--site-name', SAMPLE_SETTINGS.siteName, '--contact-email', SAMPLE_SETTINGS.contactEmail,
+        '--mail-from', SAMPLE_SETTINGS.mailFrom, '--time-zone', SAMPLE_SETTINGS.timeZone],
+      { cwd: coreDir, env: { ...process.env, DATABASE_URL: own.url } });
+      expect(stdout).toContain('settings created');
+      const { n } = await own.db.selectFrom('settings').select((e) => e.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
+      expect(Number(n)).toBe(1);
+      for (const table of ['accounts', 'seminars', 'bookings', 'sessions'] as const) {
+        const { n } = await own.db.selectFrom(table).select((e) => e.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
+        expect(Number(n), table).toBe(0);
+      }
+    } finally { await own.drop(); }
   });
 });
 
