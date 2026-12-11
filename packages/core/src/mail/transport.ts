@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import nodemailer from 'nodemailer';
 import SMTPConnection from 'nodemailer/lib/smtp-connection';
 import type { ServerConfig } from '../config.ts';
+import { withinDeadline } from '../deadline.ts';
 
 // Sending mail (DR-07, statement S15): Nodemailer over SMTP. By default the connection must be upgraded with STARTTLS,
 // with a certificate the system (or SMTP_TLS_CA_FILE) trusts, and must authenticate; a weaker level is used only when
@@ -59,31 +60,23 @@ export function createMailer(mail: ServerConfig['mail'], opts: { deadlineMs?: nu
 
   return {
     async check(withinMs) {
-      let timer: NodeJS.Timeout | undefined;
-      const late = new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), withinMs); });
-      try {
-        const usable = async () => {
-          await transport.verify();
-          if (!mail.auth && (await offeredAuth()).length > 0) {
-            console.error('mail: the relay offers authentication, but no credentials are configured');
-            return false;
-          }
-          return true;
-        };
-        return await Promise.race([usable().catch((e: unknown) => {
-          console.error(`mail: the relay check failed (${(e as { code?: string }).code ?? (e as Error).name})`);
+      const usable = async () => {
+        await transport.verify();
+        if (!mail.auth && (await offeredAuth()).length > 0) {
+          console.error('mail: the relay offers authentication, but no credentials are configured');
           return false;
-        }), late]);
-      } finally {
-        clearTimeout(timer);
-      }
+        }
+        return true;
+      };
+      return withinDeadline(usable().catch((e: unknown) => {
+        console.error(`mail: the relay check failed (${(e as { code?: string }).code ?? (e as Error).name})`);
+        return false;
+      }), withinMs, false);
     },
     async send(m) {
       const sending = transport.sendMail({ from: m.from, to: m.to, subject: m.subject, text: m.text, textEncoding: 'quoted-printable' });
-      let timer: NodeJS.Timeout | undefined;
-      const deadline = new Promise<'late'>((resolve) => { timer = setTimeout(() => resolve('late'), deadlineMs); });
       try {
-        const outcome = await Promise.race([sending.then(() => 'sent' as const), deadline]);
+        const outcome = await withinDeadline(sending.then(() => 'sent' as const), deadlineMs, 'late' as const);
         if (outcome === 'late') {
           // Reported as not sent; if the relay accepts it after all, say so in the log (DR-07).
           sending.then(() => console.error('mail: a message was accepted after the deadline'), () => {});
@@ -95,8 +88,6 @@ export function createMailer(mail: ServerConfig['mail'], opts: { deadlineMs?: nu
         const code = (e as { code?: string }).code ?? (e as Error).name;
         console.error(`mail: not sent (${code})`);
         return 'failed';
-      } finally {
-        clearTimeout(timer);
       }
     },
   };

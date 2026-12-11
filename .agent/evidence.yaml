@@ -1,51 +1,22 @@
-contract: fix-web-bites
+contract: economy
 criteria:
 - id: AC1
   evidence:
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses the set-up functions in a page, and allows them in the test-only routes"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a page, a query: db.selectFrom('seminars');"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a page, a query: db.transaction();"
+  - test: "packages/core/test/unit/secret.test.ts::is 32 random bytes in base64url, and only its SHA-256 hash is kept"
+  - test: "packages/core/test/unit/secret.test.ts::is made from 32 bytes of the cryptographic random source, and nothing else"
+  - test: "packages/core/test/unit/secret.test.ts::a value of any other form is not a token"
+  - test: "packages/core/test/integration/sessions.test.ts::a new session has a random 256-bit id of which only the hash is stored, with the account"
+  - test: "packages/core/test/integration/sessions.test.ts::ends at sign-out; an id of another form names nothing"
 - id: AC2
   evidence:
-  - test: "apps/web/test/list.test.tsx::asks the core for the seminars offered at the request's instant in the zone of the request's settings"
-  - test: "apps/web/test/booking.test.tsx::asks the core at the request's instant in the settings' zone, and shows the seminar in the form shown (DR-08)"
-  - test: "apps/web/test/booking.test.tsx::books for the account of the session, never one the form names, with the site's address for the link"
+  - test: "packages/core/test/unit/deadline.test.ts::gives the outcome of work that settles in time, and leaves no timer behind"
+  - test: "packages/core/test/unit/deadline.test.ts::gives the late value when the work has not settled by the deadline, and no sooner"
+  - test: "packages/core/test/unit/deadline.test.ts::passes on a failure within the deadline"
+  - test: "packages/core/test/integration/health.test.ts::bounds each check: a relay that never answers is unhealthy within the bound"
+  - test: "packages/core/test/integration/mail-transport.test.ts::a relay that never answers gives \"failed\" at the deadline"
 - id: AC3
   evidence:
-  - test: "apps/web/test/booking.test.tsx::books for the account of the session, never one the form names, with the site's address for the link"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses export const f = (request: Request) => new URL(request.url).origin;"
-  - test: "e2e/checks/booking.spec.ts::[S8] [QR-08] [QR-13] a booking sent with a forged Host and forwarded host still mails a link to the configured site"
-- id: AC4
-  evidence:
-  - test: "apps/web/test/services.test.ts::checks the database and the relay it was configured with: both unreachable, both reported"
-  - test: "apps/web/test/services.test.ts::takes 22 checks at once, DR-10's 2 running and 20 waiting, and refuses the next at once as \"not available\""
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses createHashChecks in the web layer outside the module that makes the services, and allows it there"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses createDatabase in the web layer outside the module that makes the services, and allows it there"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses createMailer in the web layer outside the module that makes the services, and allows it there"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses createHealth in the web layer outside the module that makes the services, and allows it there"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses a namespace import of the core in the web layer, which would reach the factories"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses other figures where the server makes its services, and allows the defaults"
-- id: AC5
-  evidence:
-  - test: "apps/web/test/same-origin.test.ts::POST /seminars/4 with no Origin and no Sec-Fetch-Site: 403, and the database is not asked"
-  - test: "apps/web/test/same-origin.test.ts::POST /cancel/<token> with no Origin and no Sec-Fetch-Site: 403, and the database is not asked"
-- id: AC6
-  evidence:
-  - test: "apps/web/test/logging.test.ts::carries no cancel token, password, session id or dietary needs from the requests it answered"
-- id: AC7
-  evidence:
-  - test: "apps/web/test/settings-per-request.test.ts::a changed site name shows on the next request, read once for each"
-- id: AC8
-  evidence:
-  - test: "e2e/checks/regions.spec.ts::the sign-in page's refusal stands in an alert region that was there, empty, before (scripts off)"
-  - test: "e2e/checks/regions.spec.ts::the booking page's outcome stands in a status region that was there, empty, before (scripts off)"
-  - test: "e2e/checks/regions.spec.ts::the sign-in page's refusal stands in an alert region that was there, empty, before (scripts on)"
-  - test: "e2e/checks/regions.spec.ts::the booking page's outcome stands in a status region that was there, empty, before (scripts on)"
-- id: AC9
-  evidence:
-  - test: "apps/web/test/cancel.test.tsx::[S-03.01.01/1] [S13] asks the core with the token, and shows whose place at which seminar, in the long date form"
-  - test: "apps/web/test/failure.test.ts::[S18] a page"
-  - test: "apps/web/test/failure.test.ts::[QR-09] the list"
-  - test: "apps/web/test/old-addresses.test.ts::the built route table"
-  - test: "apps/web/test/security-headers.test.ts::pages and page data say no-store"
-  - test: "e2e/checks/accessibility.spec.ts::[QR-17] [S24] accessibility: seminar list"
+  - test: "packages/core/test/unit/seminar-id.test.ts::is digits without a leading zero, within a bigint"
+  - test: "packages/core/test/unit/seminar-id.test.ts::names no seminar in any other form"
+  - test: "apps/web/test/old-addresses.test.ts::/signup.php?id=0 answers 301"
+  - test: "apps/web/test/old-addresses.test.ts::/signup.php?id=012 answers 301"

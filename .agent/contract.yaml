@@ -1,90 +1,39 @@
-item: fix-web-bites
+item: economy
 stories: []
-design: [S1, S4, S5, S8, S11, S13, S17, S18, S22, S24, S25]
-title: "Part review fixes in the web layer: checks that fail when S1, S4, S5, S8, S11, S13, S17, S18, S22 or S24 is broken"
+design: [S7, S10, S17]
+title: "Part review, economy: one helper each for secrets, deadlines, a seminar id's form and the not-available wording; unused exports and isbot dropped"
 tier: standard
 tier_reason: >-
-  Stage 9 (part review): the bite checks found rules of the web layer that hold in the code but that no test or lint
-  fails on when broken. The change is tests, lint selectors with their fixtures, and one refactor that moves no
-  behaviour: the server's services and health answer are made by one function (apps/web/server/services.ts), which
-  main.ts calls and a test can call, so the bound on hash checks and the health check the server really uses are
-  tested. Standard tier because S1, S8, S11, S13, S17, S18 and S24 are commitments. Findings: bite checks R3a 1, 2, 3,
-  5 and 6; R3b 2, 5, 6, 8, 9 and the web part of 7; R4 QR-21, QR-08, QR-16 and the web tags (QR-09, QR-15, QR-19);
-  audit R1 info 9 (the set-up functions allowed to pages). Ledger sem3-2at.
+  Stage 9 (part review), the economy and fidelity review (R2): the same problem solved in more than one way, and code
+  nothing uses. One core helper makes, hashes and checks the form of a cancel token (S7) and a session id (S10); one
+  helper puts DR-07's overall deadline on the health check, the relay check and sending; one rule gives a seminar id's
+  form to the booking page, the old addresses and the test-only routes; the "not available" sentence (S17) is written
+  once. Unused exports of the core's entry point go, the server entry renders the whole page for every client and so
+  needs no isbot, and the test-only routes leave the size of a body to the server's one limit. Standard: S7, S10 and
+  S17 are commitments. Findings R2 2, 3, 4, 6, 7, 8 and the second half of 9; finding 1 is answered without a change
+  (nodemailer ships its types), finding 5 is justified. Ledger sem3-59w.
 criteria:
   - id: AC1
     text: >-
-      [S1] Lint refuses, in a page, a query built on the database handle (selectFrom, insertInto, updateTable,
-      deleteFrom, transaction and the like) and an import of the core's set-up functions, which only the test-only
-      routes may import.
+      [S7] [S10] A cancel token and a session id are each 32 bytes from the cryptographic source in base64url; only
+      their SHA-256 hash is stored, and a value of any other form is not looked up; one helper does all three.
     tests:
       - kind: unit
-        plan: "packages/core/test/unit/lint-rules.test.ts, new fixtures."
+        plan: "packages/core/test/unit/secret.test.ts; the sessions and cancel integration tests use it."
     evidence: [test]
   - id: AC2
     text: >-
-      [S4] [S5] [S22] The list and booking routes use the request's instant and the zone of the request's settings:
-      their tests use a zone that is neither the server's nor the seed's, and a clock that fails if a route reads it.
+      [DR-07] The health check, the relay check and sending each end at their overall deadline through one helper,
+      which gives the late value at the deadline and no sooner, passes a failure on, and leaves no timer behind.
     tests:
       - kind: unit
-        plan: "apps/web/test/list.test.tsx and booking.test.tsx."
+        plan: "packages/core/test/unit/deadline.test.ts; the health and mail transport integration tests."
     evidence: [test]
   - id: AC3
     text: >-
-      [S8] A booking's mail link is the configured site address even when the request's own address, its Host or its
-      forwarded headers name another host; lint refuses an origin or host read from the request's URL in a page.
+      A seminar id is digits without a leading zero within a bigint, by one rule for the booking page, the old
+      addresses and the test-only routes; /signup.php?id=0 and ?id=012 go to the list.
     tests:
       - kind: unit
-        plan: "apps/web/test/booking.test.tsx (a request addressed elsewhere); lint fixtures."
-      - kind: e2e
-        plan: "e2e/checks/booking.spec.ts: a real booking sent with a forged Host and forwarded host, the mail read."
-    evidence: [test]
-  - id: AC4
-    text: >-
-      [S11] [S17] [QR-16] The server's services are made by one function: the bound on hash checks it gets has DR-10's
-      figures (22 checks taken, the next refused at once), and its health answer checks the configured database and
-      relay. Lint refuses other figures for the bound in application code.
-    tests:
-      - kind: unit
-        plan: "apps/web/test/services.test.ts; lint fixture."
-    evidence: [test]
-  - id: AC5
-    text: >-
-      [S13] [QR-21] A POST to a booking page, a cancel link, sign-in or sign-out, with no Origin and no Sec-Fetch-Site,
-      with another Origin, or marked cross-site, is refused with 403 before the database is asked anything.
-    tests:
-      - kind: integration
-        plan: "apps/web/test/same-origin.test.ts, on the served application."
-    evidence: [test]
-  - id: AC6
-    text: >-
-      [S18] Nothing the server writes, on any console method or straight to its output, carries a cancel token (a
-      cancel link's path included), a typed password or dietary needs from the requests it answered.
-    tests:
-      - kind: integration
-        plan: "apps/web/test/logging.test.ts, on the served application."
-    evidence: [test]
-  - id: AC7
-    text: >-
-      [S22] A changed setting shows on the next request, the settings being read once for each request.
-    tests:
-      - kind: integration
-        plan: "apps/web/test/settings-per-request.test.ts, on the served application."
-    evidence: [test]
-  - id: AC8
-    text: >-
-      [S24] The sign-in page's alert region and the booking page's status region are on the page, empty, before the
-      action changes them, with scripts on and off.
-    tests:
-      - kind: e2e
-        plan: "e2e/checks/regions.spec.ts (the new application only)."
-    evidence: [test]
-  - id: AC9
-    text: >-
-      The tests that already hold these rules carry their ids: opening a cancel link cancels nothing (S13); the
-      not-available page logs no path or typed value (S18); the accessibility scan (S24); a database stopped
-      mid-request (QR-09); the headers on every response (QR-15); no route ends in .php (QR-19).
-    tests:
-      - kind: unit
-        plan: "apps/web/test cancel, failure, security-headers and old-addresses tests; e2e/checks/accessibility.spec.ts, retitled."
+        plan: "packages/core/test/unit/seminar-id.test.ts; apps/web/test/old-addresses.test.ts."
     evidence: [test]

@@ -20,6 +20,8 @@ const rows: [string, number, string | null][] = [
   ['/logout.php', 301, '/'],
   ['/signup.php?id=12', 301, '/seminars/12'],
   ['/signup.php?id=abc', 301, '/'],
+  ['/signup.php?id=0', 301, '/'],
+  ['/signup.php?id=012', 301, '/'],
   ['/signup.php', 301, '/'],
   ['/cancel.php?id=5', 301, '/cancel'],
   ['//cancel.php?id=5', 301, '/cancel'],

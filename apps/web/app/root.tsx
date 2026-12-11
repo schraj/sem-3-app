@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { readSettings } from '@sem3/core';
 import type { Route } from './+types/root';
 import { requestContext, servicesContext } from './context.ts';
+import { NOT_AVAILABLE } from './not-available.ts';
 import { sessionStorageFor } from './session.server.ts';
 import './styles.css';
 
@@ -113,7 +114,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     <main>
       <title>Not available</title>
       <h1>Not available</h1>
-      <p>The seminar booking site is not available at the moment. Please try again later.</p>
+      <p>{NOT_AVAILABLE}</p>
     </main>
   );
 }

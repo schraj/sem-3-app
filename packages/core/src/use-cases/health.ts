@@ -1,6 +1,7 @@
 import { sql } from 'kysely';
 import type { Clock } from '../clock.ts';
 import type { Database } from '../db/index.ts';
+import { withinDeadline } from '../deadline.ts';
 import type { RelayCheck } from '../mail/transport.ts';
 
 // The health answer (QR-16, DR-07, statement S17): healthy only when the database answered a query and the relay
@@ -21,15 +22,7 @@ export function createHealth(deps: { db: Database; relay: RelayCheck; clock: Clo
   const withinMs = opts.withinMs ?? HEALTH_CHECK_WITHIN_MS;
   const keepMs = opts.keepMs ?? HEALTH_KEEP_MS;
 
-  const database = async () => {
-    let timer: NodeJS.Timeout | undefined;
-    const late = new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), withinMs); });
-    try {
-      return await Promise.race([sql`SELECT 1`.execute(deps.db).then(() => true, () => false), late]);
-    } finally {
-      clearTimeout(timer);
-    }
-  };
+  const database = () => withinDeadline(sql`SELECT 1`.execute(deps.db).then(() => true, () => false), withinMs, false);
   const relay = () => deps.relay.check(withinMs);
 
   /** One part's result, kept for `keepMs`; requests that arrive while a check runs share it. */

@@ -1,5 +1,6 @@
 import express, { type Request, type Response, type Router } from 'express';
 import { createAccount, createBookings, createSeminar, moveSeminar, removeSeminar, renameAccount } from '@sem3/core/testing';
+import { isSeminarId } from '@sem3/core';
 import type { Services } from '../app/context.ts';
 
 // Test-only routes (design §6.4, statement S16): mounted only when TEST_ROUTES is exactly `on`. They make data for
@@ -10,7 +11,7 @@ const optional = (v: unknown) => (v === undefined || v === null ? null : text(v)
 
 export function testRoutes({ db, clock }: Services): Router {
   const r = express.Router();
-  r.use(express.json({ limit: '16kb' }));
+  r.use(express.json());   // the size is bounded before any route, by the server's body limit (S17)
 
   const handle = (fn: (req: Request) => Promise<object>) => async (req: Request, res: Response) => {
     try { res.status(201).json(await fn(req)); } catch (e) { res.status(400).json({ error: (e as Error).message }); }
@@ -41,7 +42,7 @@ export function testRoutes({ db, clock }: Services): Router {
   r.post('/seminars/:id/bookings', handle(async (req) => {
     const { n, prefix } = req.body ?? {};
     if (!Number.isInteger(n) || n < 1 || n > 50 || !text(prefix)) throw new Error('n (1 to 50) and prefix are needed');
-    if (!/^\d+$/.test(String(req.params.id))) throw new Error('no such seminar');
+    if (!isSeminarId(String(req.params.id))) throw new Error('no such seminar');
     await createBookings(db, String(req.params.id), n, prefix, clock());
     return {};
   }));
@@ -49,13 +50,13 @@ export function testRoutes({ db, clock }: Services): Router {
   r.post('/seminars/:id/move', handle(async (req) => {
     const { date } = req.body ?? {};
     if (!text(date) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('date (YYYY-MM-DD) is needed');
-    if (!/^\d+$/.test(String(req.params.id))) throw new Error('no such seminar');
+    if (!isSeminarId(String(req.params.id))) throw new Error('no such seminar');
     await moveSeminar(db, String(req.params.id), date);
     return {};
   }));
 
   r.post('/seminars/:id/remove', handle(async (req) => {
-    if (!/^\d+$/.test(String(req.params.id))) throw new Error('no such seminar');
+    if (!isSeminarId(String(req.params.id))) throw new Error('no such seminar');
     await removeSeminar(db, String(req.params.id), clock());
     return {};
   }));
