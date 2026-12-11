@@ -364,7 +364,12 @@ Each alternative was tested against all of the following. Rows marked "—" in a
 - **b survives without a fatal finding, on conditions.** It must move the form-token check to where the body can be read without consuming it, which is React Router middleware, or check `Origin` only in Express. It must replace "nothing reads `req.hostname`" with a statement that no link or redirect is derived from `request.url`. It must say how the required result messages survive the redirect after success. It must pass the nonce to `ServerRouter` as well as `<Scripts>`.
 - With JavaScript left out, a2 and b are the same design. The real choice between them is whether to hydrate: fewer scripts and a stricter CSP, against the nonce and focus work that hydration needs.
 
+## Appendix C: notes after approval
+
+- **`isbot`**, among the dependencies alternative (b) lists in Appendix A, is no longer used. The attack (row b-8) asked that it be justified or dropped. No route defers data, so the server entry renders the whole page before answering, for every client, and needs no test for robots (`apps/web/app/entry.server.tsx`). It was dropped in PR #130, after the stage 9 economy review (finding 7). The decision and summary are unaffected.
+
 ## Change log
 
 - 2026-12-10: proposed.
 - 2026-12-11: status line corrected to approved (PR #101, review 6289480504); entry 3 of `docs/design-changes.md`.
+- 2026-12-11: Appendix C added: `isbot` dropped (stage 9 economy review, finding 7; PR #130); entry 6 of `docs/design-changes.md`.
