@@ -72,7 +72,7 @@ describe('[S17] [S11] the bound on password-hash checks answers 503, and nothing
   });
 });
 
-describe('[S17] a page whose own data cannot be read answers 503, without what the frame read', () => {
+describe('[S17] [S-01.03.02/2] a page whose own data cannot be read answers 503, without what the frame read', () => {
   // The settings are read (the frame has them); the list's query finds the database gone.
   const { db } = scriptedDatabase((sql) => {
     if (/from "seminars"/.test(sql)) throw Object.assign(new Error('connection lost'), { code: '57P01' });
@@ -93,7 +93,7 @@ describe('[S17] a page whose own data cannot be read answers 503, without what t
   });
 });
 
-describe('[S17] settings that cannot be used answer 503', () => {
+describe('[S17] [S-01.03.02/2] settings that cannot be used answer 503', () => {
   it('no settings row', async () => {
     const { db } = scriptedDatabase(() => []);
     const app = await serve({ db });
