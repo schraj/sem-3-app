@@ -35,7 +35,7 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     db, url,
     drop: async () => {
       // The pool resolves its end before its connections have finished closing; a forced drop at that moment
-      // terminates them mid-close, and the error it raises reaches nothing that handles it. So wait until the server
+      // terminates them mid-close, and each logs that its connection ended, a false alarm. So wait until the server
       // shows no connection to the database (about 5 seconds at most), and force only a connection a test left open,
       // saying so, so that a leak shows as a leak and not as this race.
       await db.destroy();
