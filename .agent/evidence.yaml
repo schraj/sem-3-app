@@ -2,4 +2,4 @@ contract: fix-test-db-teardown
 criteria:
 - id: AC1
   evidence:
-  - test: "packages/core/test/integration/test-database.test.ts::after its pool has been full, five times over"
+  - test: "packages/core/test/integration/test-database.test.ts::a connection still closing when the drop starts is not terminated"

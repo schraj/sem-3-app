@@ -15,5 +15,5 @@ criteria:
       connection a test left open is forced), so dropping it raises no error.
     tests:
       - kind: integration
-        plan: "packages/core/test/integration/test-database.test.ts (five create, fill the pool, drop cycles; the database is gone; no unhandled error)."
+        plan: "packages/core/test/integration/test-database.test.ts (a client still closing 300 ms after the drop starts is not terminated: no error reaches it)."
     evidence: [test]
