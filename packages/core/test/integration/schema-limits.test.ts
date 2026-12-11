@@ -24,8 +24,8 @@ const book = (seminar: string, dietary = '', cancelledAt: string | null = null) 
 describe('the bookings table keeps its limits', () => {
   it('[S21] [QR-07] refuses dietary needs of more than 200 code points, and takes 200 of any width', async () => {
     const seminar = await newSeminar();
-    await expect(book(seminar, 'a'.repeat(201))).rejects.toThrow(/check constraint/);
-    await expect(book(seminar, '🥜'.repeat(201))).rejects.toThrow(/check constraint/);
+    await expect(book(seminar, 'a'.repeat(201))).rejects.toThrow(/bookings_dietary_check/);
+    await expect(book(seminar, '🥜'.repeat(201))).rejects.toThrow(/bookings_dietary_check/);
     await book(seminar, '🥜'.repeat(200));
   });
 
