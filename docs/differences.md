@@ -9,10 +9,10 @@ Status column: **planned** = decided in the design, not built yet; **built** = i
 | Id | Difference | Item | Status |
 |---|---|---|---|
 | AC-1 | Addresses carry no `.php`; old addresses get the answers of the design's §6.3 (an old cancel link `cancel.php?id=n` gets the not-found message, since a number no longer names a booking). | Brief, "Addresses"; QR-19 | built (PR #116) |
-| AC-2 | A new look: one stylesheet of the new application's own; legacy's look and images are not reused; meanings carried by colour are said in words. | Brief, "Appearance"; QR-18 | built (W5b) |
+| AC-2 | A new look: one stylesheet of the new application's own; legacy's look and images are not reused; meanings carried by colour are said in words. | Brief, "Appearance"; QR-18 | built (PR #118) |
 | AC-3 | Pages cannot be shown inside another site's frame, and carry a content security policy (a page embedded elsewhere no longer appears). | Brief, floor; QR-15 | built (PR #116) |
 | AC-4 | A health address (`/healthz`) reports whether the database and the mail relay can be reached. | Brief, floor; QR-16 | built (PR #116) |
-| AC-5 | Pages meet WCAG 2.1 AA (headings, labels, focus, contrast) and work from the keyboard. | Brief, floor; QR-17 | built (W5b) |
+| AC-5 | Pages meet WCAG 2.1 AA (headings, labels, focus, contrast) and work from the keyboard. | Brief, floor; QR-17 | built (PR #118) |
 
 ## legacy-bug (planned; each agreed by the reviewer on its work item before merge)
 
