@@ -118,6 +118,40 @@ describe('[S15] [QR-12] [DR-07] the mail transport', () => {
     } finally { silent.close(); }
   });
 
+  it('the overall deadline holds even when the relay keeps the connection busy', async () => {
+    // A relay that answers EHLO one continuation line every 100 ms for 3 seconds, then accepts everything: no socket
+    // timeout ever fires, so only the overall deadline ends the send.
+    const drip: TcpServer = createTcpServer((sock) => {
+      sock.write('220 localhost ready\r\n');
+      let buf = '';
+      sock.on('data', (d) => {
+        buf += d.toString();
+        let i;
+        while ((i = buf.indexOf('\r\n')) >= 0) {
+          const line = buf.slice(0, i); buf = buf.slice(i + 2);
+          if (/^EHLO/i.test(line)) {
+            let n = 0;
+            const t = setInterval(() => {
+              if (sock.destroyed) { clearInterval(t); return; }
+              if (++n < 30) sock.write('250-localhost\r\n'); else { clearInterval(t); sock.write('250 OK\r\n'); }
+            }, 100);
+          } else if (/^DATA/i.test(line)) sock.write('354 go\r\n');
+          else if (line === '.') sock.write('250 queued\r\n');
+          else if (/^QUIT/i.test(line)) sock.end('221 bye\r\n');
+          else if (line && !/^[^A-Z]/.test(line) && /^(MAIL|RCPT|RSET|NOOP)/i.test(line)) sock.write('250 OK\r\n');
+        }
+      });
+      sock.on('error', () => {});
+    });
+    await new Promise<void>((r) => drip.listen(0, '127.0.0.1', r));
+    const port = (drip.address() as AddressInfo).port;
+    try {
+      const started = Date.now();
+      expect(await createMailer(level(port, 'none'), { deadlineMs: 400 }).send(mail)).toBe('failed');
+      expect(Date.now() - started).toBeLessThan(1500);
+    } finally { drip.close(); }
+  });
+
   it('the none level, for a local mail catcher only, sends in clear when set explicitly', async () => {
     const r = await relay({ hideSTARTTLS: true, disabledCommands: ['STARTTLS', 'AUTH'], authOptional: true });
     try {

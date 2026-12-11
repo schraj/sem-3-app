@@ -18,7 +18,7 @@ Status column: **planned** = decided in the design, not built yet; **built** = i
 
 | Id | Defect (legacy evidence) | The fix | Item | Status |
 |---|---|---|---|---|
-| B-01 | Anyone can cancel anyone's booking by changing the number in the link (cancel.php:4-15). | The link carries a random 256-bit token; a number opens nothing (DR-03, S7). | #13 | planned |
+| B-01 | Anyone can cancel anyone's booking by changing the number in the link (cancel.php:4-15). | The link carries a random 256-bit token; a number opens nothing (DR-03, S7). | #13 | built (PR #114); agreed by the reviewer's approving review of PR #114 |
 | B-02 | A full seminar accepts one more booking (signup.php:34 `>` against index.php:23 `>=`). | Booking is refused when live bookings equal the capacity (S2, S3). | #14 | built (PR #112); agreed by the reviewer's approving review of PR #112 |
 | B-03 | Sign-in redirects to any address (login.php:6, 35). | Only a path on this site (S9). | #15 | built (PR #111); agreed by the reviewer's approving review of PR #111 |
 | B-05 | Passwords stored and compared in plain text (schema.sql:9; login.php:21). | Argon2id hashes (DR-13, S12). | #17 | built (PR #109: hashes stored; PR #111: compared at sign-in); agreed by the reviewer's approving review of PR #111 |
