@@ -1,5 +1,16 @@
-contract: gate-test-titles
+contract: "parity-specs"
 criteria:
   - id: AC1
     evidence:
-      - artifact: ".agent/artifacts/gate-test-titles-tests.txt"
+      - artifact: ".agent/artifacts/parity-coverage.md"
+  - id: AC2
+    evidence:
+      - artifact: ".agent/artifacts/legacy-proof.md"
+  - id: AC3
+    evidence:
+      - artifact: "e2e/drivers/legacy-setup.ts"
+      - note: "The set-up script throws unless every name it writes starts with sem-3- (own()), updates only an account found by a sem-3- email, and checks a seminar's title before adding bookings to it, moving it or removing it. Specs read through the drivers' readers only; each test filters the list by a prefix it made (uniq)."
+  - id: AC4
+    evidence:
+      - test: "e2e/specs/F-02.01-seminar-list.spec.ts::[S-02.01.01/1] a visitor who is not signed in can open the list of seminars @smoke"
+      - artifact: "e2e/pending-allowed.yaml"

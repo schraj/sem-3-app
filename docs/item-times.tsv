@@ -1,0 +1,2 @@
+item	build_min	ci_wait_min	review_min	parity_min	operator_wait_min	other_min	other_what	source
+scaffold	~12	8	~12	~3	0	~2	merge and bookkeeping	stage start 22:31:36Z; commits 22:33-22:48Z; runs 48665317675 (22:43:57-22:45:19), 48665634681 (22:45:37-22:47:43), 48666110154 (22:48:25-22:50:00), 48666432247 (22:50:20-22:51:39), 48667826658 (22:58:46-23:00:21); first review 22:50:18-22:53:50Z, fixes to 4c8908d 22:58:39Z, second review approved 23:03:26Z; merged 23:03:56Z. CI waits overlapped the fixes, so the columns overlap by ~3 minutes.

@@ -1,21 +1,47 @@
-item: gate-test-titles
-title: The evidence gate reads escaped quotes and parametrised test titles
+item: parity-specs
+stories: [S-01.01.01, S-01.01.02, S-01.01.03, S-01.01.05, S-01.01.07, S-01.02.01, S-01.03.01, S-02.01.01, S-02.01.02,
+  S-02.02.01, S-02.02.02, S-02.02.03, S-02.02.04, S-02.02.05, S-02.02.06, S-02.02.07, S-02.03.01, S-02.03.02,
+  S-03.01.01, S-03.01.02, S-03.01.03, S-03.01.04, S-03.01.05, S-04.02.01, S-04.02.02, S-04.03.01]
+title: The comparison specs for the required criteria of the build scope (stage 7)
 tier: standard
 tier_reason: >-
-  A gate change: the evidence gate's check that a cited test is declared in its file. It only widens which titles
-  that check recognises (escaped quotes, and placeholders of parametrised tests); a cited test must still have passed
-  in the run's JUnit reports. Standard, because a gate that is wrong either blocks honest evidence or accepts a test
-  that does not exist.
+  Test code only: the specs, the drivers and their set-up, written and proven on legacy before the new application
+  builds the features (they wait in e2e/pending/). No application code changes. Standard, because the specs decide
+  what "the same results as legacy" means for every later work item.
 criteria:
   - id: AC1
     text: >-
-      A cited title is found in its file when the file declares it with escaped quotes ('the list\'s form'), as a
-      template literal, or as a parametrised title ('%s with %s', '$method …'), each placeholder standing for at least
-      one character; a title the file does not declare is still not found, and a bare placeholder matches nothing.
+      Every `required` criterion of the build scope that a page or the mail can show on both applications has a
+      comparison test whose title carries its id; every other `required` criterion is listed `one-side-only` in
+      docs/differences.md with its reason.
     tests:
-      - kind: unit
-        plan: .agentic/skills/contract/scripts/test_evidence_gate.py, run by the lint job.
+      - kind: e2e
+        plan: The coverage table generated from the test titles, docs/criteria-classes.tsv and docs/differences.md.
     evidence: [artifact]
+  - id: AC2
+    text: Every spec passes on legacy three times in a row, from a reset legacy, before the new application builds it.
+    tests:
+      - kind: e2e
+        plan: Three runs of the legacy project with E2E_PENDING=1 on this machine's legacy copy; and the legacy job in CI.
+    evidence: [artifact]
+  - id: AC3
+    text: >-
+      Set-up on legacy inserts only rows named `sem-3-…` (and changes or removes only such rows); it never changes a seeded row;
+      a spec reads results only through the pages and the mail catcher; a test creates what it asserts on and reads back
+      only its own prefix.
+    tests:
+      - kind: e2e
+        plan: The set-up script refuses any other name; the e2e lint holds set-up to `given…` methods; reviewed.
+    evidence: [artifact, note]
+  - id: AC4
+    text: >-
+      Every test waiting in e2e/pending/ is named in e2e/pending-allowed.yaml with its reason and the reviewer's
+      approving review; the smoke test on both applications still passes.
+    tests:
+      - kind: e2e
+        plan: The parity job (exception and pending approvals; the pending allow-list step) and e2e-smoke in CI.
+    evidence: [test]
 out_of_scope:
-  - The JUnit side of the gate (a cited test must have passed in the run), unchanged.
+  - Building any feature of the new application, and its driver methods (each work item implements them when it moves its specs into e2e/specs/).
+  - The B-02 boundary (a seminar whose bookings equal its capacity refuses a booking) as a comparison test that legacy fails: it comes with the booking work item and its legacy-bug exception.
 design: []
