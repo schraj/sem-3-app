@@ -1,4 +1,4 @@
-// The whole-suite history of main, read from this workflow's own runs (the ci-pipeline skill, "Two tiers"). Used by
+// The whole-suite history of main, read from this workflow's own runs (AGENTS.md, "E2E tiers"). Used by
 // ci/red-main-issue.mjs and ci/red-main-report.mjs. A run counts by its `e2e-full` shard jobs only: green when every
 // shard succeeded; red when a shard failed in its tests or its build; nothing when a shard failed in a step named
 // `infra: …` (the environment did not start: an infrastructure failure, not a result), or was cancelled or skipped.

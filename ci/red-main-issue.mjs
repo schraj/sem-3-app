@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The red-main item, with two tiers on (the ci-pipeline skill, "Two tiers"): one open issue "BROKEN: main is red at
+// The red-main item, with two tiers on (AGENTS.md, "E2E tiers"): one open issue "BROKEN: main is red at
 // <sha>" while the whole suite is red on main.
 //
 //   node ci/red-main-issue.mjs alarm --sha <sha> --run-id <id> --suite success|failure [--junit <file>...] [--dry-run]
@@ -45,7 +45,7 @@ export function issueBody({ sha, runUrl, failures, green, commits, assignee }) {
     '```bash',
     culpritCommand(green?.sha ?? null, sha, failures),
     '```',
-    'Then **revert** the commit it names, unless the fix is small and obvious; reopen its work item with the failing test added to its contract.',
+    'Then **revert** the commit it names, unless the fix is small and obvious; reopen its issue and add the failing test to the fix's pull request.',
   ];
   return lines.filter((l, i) => l !== '' || lines[i - 1] !== '').join('\n') + '\n';
 }

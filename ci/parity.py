@@ -3,10 +3,8 @@
 # requires-python = ">=3.10"
 # dependencies = ["pyyaml>=6"]
 # ///
-"""Run one E2E suite against several targets and compare the results (see references/parity-contract.md).
+"""Run one E2E suite against several targets and compare the results (the rules of the comparison: e2e/lint/README.md and AGENTS.md).
 
-  parity.py init [--dir .]                       copy the Playwright config, fixtures, driver interface and
-                                                 targets/exceptions templates (never overwrites)
   parity.py run [--targets legacy,new] [--config e2e/targets.json] [--out reports/parity] [--no-reset]
                 [--compare-args "…"] [-- PLAYWRIGHT ARGS]
                                                  per target: reset, then `npx playwright test --project <t>`
@@ -40,7 +38,6 @@ from pathlib import Path
 
 import yaml
 
-TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
 STORY_ID = re.compile(r"\[([A-Za-z]+-[\w.-]+)\]")
 KINDS = ("legacy-bug", "approved-change", "legacy-only", "new-only")
 APPROVAL = re.compile(r"^https://github\.com/[\w.-]+/[\w.-]+/pull/\d+#pullrequestreview-\d+$")
@@ -259,22 +256,6 @@ def cmd_compare(a) -> int:
     return 1 if rep["unapproved"] or not rep["rows"] else 0
 
 
-def cmd_init(a) -> int:
-    root = Path(a.dir)
-    for src in sorted(TEMPLATES.rglob("*")):
-        if src.is_dir():
-            continue
-        dst = root / src.relative_to(TEMPLATES)
-        if dst.exists():
-            print(f"exists, kept: {dst}")
-            continue
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dst)
-        print(f"wrote {dst}")
-    print("next: npm i -D @playwright/test @axe-core/playwright && npx playwright install chromium; fill e2e/targets.json and the drivers")
-    return 0
-
-
 def split_args(text: str) -> list[str]:
     """Split an argument string. On Windows, backslashes are path separators (e.g. CI workspace paths), not
     escapes, so split without POSIX escaping and drop the quotes that mode keeps."""
@@ -330,8 +311,6 @@ def cmd_run(a) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("init")
-    p.add_argument("--dir", default=".")
     p = sub.add_parser("run")
     p.add_argument("--targets")
     p.add_argument("--config", default="e2e/targets.json")
@@ -351,7 +330,7 @@ def main(argv=None) -> int:
     p.add_argument("--summary", help="append the markdown report to this file")
     p.add_argument("--json", help="write the full report as JSON")
     a = ap.parse_args(argv)
-    return {"init": cmd_init, "run": cmd_run, "compare": cmd_compare}[a.cmd](a)
+    return {"run": cmd_run, "compare": cmd_compare}[a.cmd](a)
 
 
 if __name__ == "__main__":
