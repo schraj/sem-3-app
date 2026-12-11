@@ -35,6 +35,7 @@ criteria:
   - test: "e2e/specs/F-02.02-booking.spec.ts::[S-02.02.03/3] a booking takes one place on the list"
 - id: AC5
   evidence:
+  - test: "packages/core/test/integration/book.test.ts::[S-02.02.02/3] closed is decided before full: a seminar both closed and full says closed"
   - test: "packages/core/test/integration/book.test.ts::[S-02.02.05/1] [S-02.02.05/3] an existing place is refused before capacity, also on a full seminar"
   - test: "packages/core/test/integration/book.test.ts::[S-02.02.06/1a] [B-02] full at the capacity and beyond; a cancelled booking takes no place"
   - test: "packages/core/test/integration/book.test.ts::[S-02.02.07/1] a refused booking stores nothing anywhere (no waiting list)"
@@ -68,6 +69,8 @@ criteria:
   - test: "packages/core/test/integration/mail-transport.test.ts::by default, a relay that does not offer authentication gets nothing"
   - test: "packages/core/test/integration/mail-transport.test.ts::wrong credentials, a refused message, and a relay that is down each give \"failed\""
   - test: "packages/core/test/integration/mail-transport.test.ts::a relay that never answers gives \"failed\" at the deadline"
+  - test: "packages/core/test/integration/mail-transport.test.ts::the overall deadline holds even when the relay keeps the connection busy"
+  - test: "packages/core/test/integration/book.test.ts::[DR-07] the mail is sent only after the booking is committed, so a slow relay holds no lock"
   - test: "packages/core/test/integration/book.test.ts::[QR-06] [S-02.03.03/1] [B-07] stands when the mail cannot be sent, and says so"
   - test: "apps/web/test/booking.test.tsx::[B-07] says when the confirmation could not be sent, and the place stands"
   - test: "apps/web/test/booking.test.tsx::[S-02.02.04/1] thanks the member of staff and names the address the confirmation went to"
