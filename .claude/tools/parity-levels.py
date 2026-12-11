@@ -124,7 +124,7 @@ def report(result, comparison, commit, runs):
         '',
         f"{sum(c.values())} comparison tests: {c['parity']} parity, {c['regression']} regression, "
         f"{c['divergence']} divergence, {c['broken']} broken, {c['not run']} not run, {c['pending']} pending; "
-        f"{comparison['unapproved']} unapproved, {len(comparison['stale_exceptions'])} stale exceptions, "
+        f"{len(comparison['unapproved'])} unapproved, {len(comparison['stale_exceptions'])} stale exceptions, "
         f"{len(comparison['stale_pending_allowed'])} stale pending allowances.",
         '',
         '## `required` criteria, by level',

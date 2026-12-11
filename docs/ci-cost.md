@@ -65,3 +65,69 @@ From `docs/item-times.tsv` (`ci_wait_min`: from each push to the result waited f
 | w8-held-by-tests | 9 |
 
 Total: about 84 minutes over 11 items. Per run, the queue was negligible (median 0.1 min) and the work about 3 minutes. Most of the wait was the length of a run, not a queue.
+
+## Part 2: the part review and the parity run (stages 9 and 10), and the run's total
+
+True at commit `0050ff5`. Computed on 2026-12-11 from every workflow run of the repository so far (330 runs, 2026-12-10T22:43:57Z to 2026-12-11T05:42:21Z), with the same script (`ci/job-minutes.py` in `schraj/sem-3-notes`). The figures are cumulative. Part 2 alone is the difference from part 1: 146 runs and 743 minutes.
+
+| workflow / job | jobs run | pull_request | pull_request_review | push | schedule | workflow_run | minutes | part 2 alone |
+|---|---|---|---|---|---|---|---|---|
+| ci / parity-legacy | 107 | 181 | 0 | 76 | 19 | 0 | 276 | 136 |
+| merge-gate / merge-gate | 158 | 0 | 0 | 0 | 0 | 158 | 158 | 73 |
+| ci / e2e-full | 47 | 24 | 0 | 91 | 18 | 0 | 133 | 84 |
+| ci / e2e-smoke | 67 | 131 | 0 | 0 | 0 | 0 | 131 | 62 |
+| ci / parity | 110 | 83 | 0 | 37 | 9 | 0 | 129 | 49 |
+| ci / backend | 116 | 79 | 0 | 31 | 7 | 0 | 117 | 51 |
+| ci / lint | 116 | 78 | 0 | 31 | 7 | 0 | 116 | 50 |
+| ci / frontend | 116 | 78 | 0 | 31 | 7 | 0 | 116 | 50 |
+| ci / e2e-plan | 116 | 78 | 0 | 31 | 7 | 0 | 116 | 50 |
+| ci / design-changes | 78 | 78 | 0 | 0 | 0 | 0 | 78 | 33 |
+| ci / e2e | 78 | 78 | 0 | 0 | 0 | 0 | 78 | 35 |
+| ci / evidence-gate | 73 | 73 | 0 | 0 | 0 | 0 | 73 | 31 |
+| merge-gate-trigger / review-arrived | 52 | 3 | 49 | 0 | 0 | 0 | 52 | 21 |
+| ci / main-red | 38 | 0 | 0 | 31 | 7 | 0 | 38 | 18 |
+| **total** | 1272 | 964 | 49 | 359 | 81 | 158 | **1611** | **743** |
+
+by workflow: ci 1401, merge-gate 158, merge-gate-trigger 52
+
+What the figures say:
+- **The legacy job is still the largest cost:** 276 minutes, 17% of the total. With `parity` it is 25%, the same share as in part 1. On this project it runs the whole comparison suite on every pull request and every push to `main`.
+- **`e2e-full` grew most in part 2** (49 to 133 minutes). Every merge to `main` runs the whole new suite, and part 2 merged many small fix pull requests (#122 to #135). The pull-request tier (`e2e-smoke`) kept each pull request's own E2E to about two minutes (131 minutes over 67 jobs).
+- **The merge gate and its trigger** (210 minutes together, 13%) are billed a whole minute each for work of a few seconds. They run once per finished run, review or label.
+
+### Red main and waiting
+
+From `node ci/red-main-report.mjs --limit 400` (the whole-suite runs of `main`):
+
+38 whole-suite run(s) of main read, 2026-12-10T23:03:59Z to 2026-12-11T05:38:20Z; main went red 0 time(s).
+
+| runs | count | queued, median | queued, p90 | working, median | working, p90 |
+|---|---|---|---|---|---|
+| pull requests | 78 | 0.0 min | 0.1 min | 3.0 min | 4.1 min |
+| main | 38 | 0.0 min | 0.0 min | 3.6 min | 4.3 min |
+
+- **Main never went red,** in part 2 or in the run so far, so no culprit search ran. All 7 scheduled runs so far passed.
+- **Failed pull-request runs in part 2:** three, each fixed by a new commit on its own branch, not a red main.
+  - #124 at `cc82a43`: the evidence gate found no JUnit for a `node --test` suite.
+  - #125 at `7af9226`: an `e2e:` line in the description named no spec.
+  - #127 at `9e3195a`: the evidence gate failed after a merge renamed a cited test.
+- **Cancelled pull-request runs in part 2:** four, none of them with a legacy job running. In each, `parity-legacy` was cancelled before it started. Two were cancelled by a second push to the same branch within seconds (#122 at `ddb433e`, #124 at `92f5a77`). Two were cancelled by the label's own run when a pull request was opened with a label (#130 at `67087cb`, #135 at `ce60c80`).
+
+### My minutes waiting on CI, per work item (part 2)
+
+From `docs/item-times.tsv` (`ci_wait_min`):
+
+| item | ci_wait_min |
+|---|---|
+| part-review-trace | ~15 |
+| gate-design-statements | ~7 |
+| fix-core-bites | ~10 |
+| fix-web-bites | ~6 |
+| fix-web-departures | ~15 |
+| design-text | ~6 |
+| fix-e2e-bites | ~7 |
+| economy | ~11 |
+| part-review-docs | ~8 |
+| parity-final | ~8 |
+
+Total: about 93 minutes over 10 items; with part 1's 84, about 177 minutes over 21 items. A run took about 3 to 4 minutes of work after a negligible queue. Waits above two runs came from a second round after a review or a merge of `main`.

@@ -77,10 +77,11 @@ class Levels(unittest.TestCase):
         cases = [('test/b.test.ts', '[S-02.02.03/1] stores', True, 'core.xml')]
         result = pl.levels(REQUIRED, cmp, cases)
         cmp['counts'] = {'parity': 1, 'regression': 0, 'divergence': 0, 'broken': 0, 'not run': 0, 'pending': 0}
-        cmp.update(unapproved=0, stale_exceptions=[], stale_pending_allowed=[])
+        cmp.update(unapproved=[], stale_exceptions=[], stale_pending_allowed=[])
         text = pl.report(result, cmp, 'abc1234', 'run 1')
         self.assertIn('all at the first two levels: **2**, of which 1 rest in part on the second, or on a criterion shown on both in part (S-02.02.03)', text)
         self.assertIn('| 3. Not shown (no passing test, or a comparison that did not pass on both) | 1 |', text)
+        self.assertIn('0 unapproved, 0 stale exceptions', text)
 
 
 if __name__ == '__main__':
