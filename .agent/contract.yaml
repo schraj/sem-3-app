@@ -15,7 +15,7 @@ criteria:
     tests:
       - kind: unit
         plan: .agentic/skills/contract/scripts/test_evidence_gate.py, run by the lint job.
-    evidence: [test]
+    evidence: [artifact]
 out_of_scope:
   - The JUnit side of the gate (a cited test must have passed in the run), unchanged.
 design: []
