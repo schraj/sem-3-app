@@ -397,7 +397,12 @@ Facts from the requirements that the findings below rely on:
   - accept that it decides the hash (bcrypt) for the hash decision (a4).
 - **(c) does not survive, in either form, as a design choice.** It builds pages that fix `gap` items, outside the build scope, and adds a permission role (c1, c2). It could only come back as a new feature the owner approves first, and then would need route middleware rather than a layout loader as its guard (c3) and attempt limits on account creation and password change (c4).
 
+## Appendix C: notes after approval
+
+- **`--password-stdin` as built** (`packages/core/src/cli/password-input.ts`) reads all of standard input and drops one final line ending, where alternative (b) above says "the first line". The decision says only "read from standard input"; reading the whole input keeps a password that holds no line ending exactly as given. As alternative (b) says, it refuses when standard input is a terminal, so a typed password is never shown. Found by the stage 9 economy review (finding 10); the refusal was missing and was restored by the reviewer's class of entry 5 of `docs/design-changes.md`.
+
 ## Change log
 
 - 2026-12-10: proposed.
 - 2026-12-11: status line corrected to approved (PR #101, review 6289480504); entry 3 of `docs/design-changes.md`.
+- 2026-12-11: Appendix C added: `--password-stdin` reads all of standard input, not the first line (stage 9 economy review, finding 10); entry 5 of `docs/design-changes.md`.
