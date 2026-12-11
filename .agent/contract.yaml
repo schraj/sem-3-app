@@ -1,27 +1,22 @@
-item: gate-no-skipped-tests
+item: process-zero-tests
 stories: []
 design: []
-title: "Gate (fix round #141, #149): a skipped or inverted test, or a report with no test, fails its job; a comparison of no test fails"
+title: "Process change: the kit's comparison fails on zero tests (as the vendored copy, PR #158); the lint rule's comment says what neither check sees"
 tier: light
 tier_reason: >-
-  A gate change with its own tests and wiring, and nothing else (ci/junit-check.mjs, its use in .github/workflows/ci.yml,
-  and .agentic/skills/parity-e2e/scripts/parity.py with its new test). The runtime half of high finding #141: a test
-  skipped while running (a computed condition the lint cannot see), a report with no test, and, from #149, a comparison
-  of no test at all passed every job. The source half (the lint) is PR #157. No application code changes.
+  The process kit under .claude/ gets the same zero-tests rule as this application's vendored parity.py (gate PR #158,
+  finding #149), with its test, and a row in .claude/PROCESS-CHANGES.md. eslint.config.js changes only a comment, which
+  the reviewer of PR #157 showed overstated what the JUnit check covers. No application code, test or gate changes.
 criteria:
   - id: AC1
-    text: >-
-      Every test job (backend, frontend, e2e-smoke, each e2e-full shard and the checks, each legacy shard) fails when
-      its JUnit report holds a skipped test or an inverted one (Playwright's `fail` mark), or holds no test (an empty
-      shard of a split suite apart), or is missing (an empty shard included).
+    text: "The kit's parity.py compare fails, and says so, when it compared no test; it still passes a test in parity."
     tests:
       - kind: unit
-        plan: "ci/junit-check.test.mjs: the check on written reports, six cases."
-    # node --test runs it in the lint job and writes no JUnit: the evidence is a note naming the run.
+        plan: ".claude/skills/parity-e2e/scripts/test_parity.py (unittest; no JUnit), three cases."
     evidence: [note]
   - id: AC2
-    text: "The comparison fails when it compares no test, and still passes a test in parity."
+    text: "The lint rule's comment says that a Vitest `fails` option given by a named object is seen by neither the lint nor the JUnit check."
     tests:
-      - kind: unit
-        plan: ".agentic/skills/parity-e2e/scripts/test_parity.py, run by the lint job (unittest, no JUnit), three cases."
+      - kind: manual
+        plan: "Read eslint.config.js beside ci/junit-check.mjs's header."
     evidence: [note]
