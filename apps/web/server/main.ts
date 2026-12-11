@@ -1,4 +1,5 @@
-// Starts the web server: `npm run dev` (Vite in middleware mode) or `npm start` (the built app, NODE_ENV=production).
+// Starts the web server: the built application, or, only when NODE_ENV is exactly `development` (`npm run dev`), Vite
+// in middleware mode. Every setting, that one included, comes from the checked configuration (S16).
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +20,7 @@ try {
 }
 
 const { services, health } = createServices(config);
-const production = process.env.NODE_ENV === 'production';
+const production = !config.development;
 let app;
 if (production) {
   const build = (await import(path.join(root, 'build/server/index.js'))) as ServerBuild;

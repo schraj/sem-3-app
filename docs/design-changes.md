@@ -39,3 +39,10 @@ The design was approved in PR #101 (review 6289480504). An entry's heading names
 - **Why, and who found it:** the status lines were written before the review and never updated (found by the author, ledger); §5's wording disagreed with S21, `lower(email)` lower-casing more than ASCII (found by the reviewer on PR #104, finding 9).
 - **Sections changed:** §5, DR-01, DR-02, DR-03, DR-04, DR-05, DR-06, DR-07, DR-08, DR-09, DR-10, DR-11, DR-12, DR-13
 - **Reviewer's class:** pending: to be asked of the reviewer at the part review (stage 9.5).
+
+## 4. §6.5: `SITE_URL` has no path; `NODE_ENV` is configuration (`377baee`)
+
+- **Approved:** §6.5: "`PORT` (default 3000), `TEST_ROUTES` (only `on` enables)." and "`SITE_URL` must be an `http` or `https` origin with an optional path and no trailing slash; start-up refuses any other form, so that every link joins it to its path with exactly one slash (S8)."
+- **Now:** §6.5 (`docs/system-design.md:157`) adds "`NODE_ENV` (only `development` serves the source through Vite's development server; anything else, or nothing, serves the built application)", and says `SITE_URL` is an origin "with no path and no trailing slash, since the application's routes, redirects and cookie are at the root of its host". Built: `packages/core/src/config.ts` refuses a path (`checkSiteUrl`) and reads `NODE_ENV` into `development`; `apps/web/server/main.ts` takes it from the configuration and reads no environment variable itself (the S16 lint now covers it); `npm run dev` sets `NODE_ENV=development`. S8 and S16 are unchanged.
+- **Why, and who found it:** found by the reviewer's audit at the part review (`docs/design-audit.md`, findings 6 and 7). A site address with a path was accepted although nothing could be served under it: the mail's links would point under the path while the routes, redirects and cookie are at the root. And `NODE_ENV` was read outside the checked configuration, so a server started without it ran the development server on the public port.
+- **Sections changed:** §6.5

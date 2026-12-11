@@ -1,90 +1,44 @@
-item: fix-web-bites
+item: fix-web-departures
 stories: []
-design: [S1, S4, S5, S8, S11, S13, S17, S18, S22, S24, S25]
-title: "Part review fixes in the web layer: checks that fail when S1, S4, S5, S8, S11, S13, S17, S18, S22 or S24 is broken"
+design: [S8, S16, S17, S24]
+title: "Part review: the not-found page in the site's frame; test-only routes leave 'not available' to the server; NODE_ENV and SITE_URL checked"
 tier: standard
 tier_reason: >-
-  Stage 9 (part review): the bite checks found rules of the web layer that hold in the code but that no test or lint
-  fails on when broken. The change is tests, lint selectors with their fixtures, and one refactor that moves no
-  behaviour: the server's services and health answer are made by one function (apps/web/server/services.ts), which
-  main.ts calls and a test can call, so the bound on hash checks and the health check the server really uses are
-  tested. Standard tier because S1, S8, S11, S13, S17, S18 and S24 are commitments. Findings: bite checks R3a 1, 2, 3,
-  5 and 6; R3b 2, 5, 6, 8, 9 and the web part of 7; R4 QR-21, QR-08, QR-16 and the web tags (QR-09, QR-15, QR-19);
-  audit R1 info 9 (the set-up functions allowed to pages). Ledger sem3-2at.
+  Stage 9 (part review), audit R1 findings 2, 4, 6 and 7 (departures from S24, S17, S16 and §6.5/S8). Touches the web
+  layer (a not-found route, the test-only routes' error handling, how the server picks the built application) and the
+  core's configuration (two settings). It changes §6.5 of the approved design, logged in docs/design-changes.md (entry
+  4) for the reviewer's class. Standard tier: S8, S16, S17 and S24 are commitments. Ledger sem3-208.
 criteria:
   - id: AC1
     text: >-
-      [S1] Lint refuses, in a page, a query built on the database handle (selectFrom, insertInto, updateTable,
-      deleteFrom, transaction and the like) and an import of the core's set-up functions, which only the test-only
-      routes may import.
+      [S24] An address no route answers gets the not-found page with status 404, its title "Page not found - {site
+      name}", and the site's header (site name, sign-in link) and footer, whatever the method of the request (S16: a
+      switched-off test-only route among them); it is in the accessibility scan.
     tests:
-      - kind: unit
-        plan: "packages/core/test/unit/lint-rules.test.ts, new fixtures."
+      - kind: integration
+        plan: "apps/web/test/not-found.test.ts on the served application; e2e/checks/pages.ts adds the page to the scan."
     evidence: [test]
   - id: AC2
     text: >-
-      [S4] [S5] [S22] The list and booking routes use the request's instant and the zone of the request's settings:
-      their tests use a zone that is neither the server's nor the seed's, and a clock that fails if a route reads it.
+      [S17] A test-only route that meets "not available" (the database cannot be reached) answers 503 with the
+      not-available text, as every other request does; only a refused set-up answers 400.
     tests:
-      - kind: unit
-        plan: "apps/web/test/list.test.tsx and booking.test.tsx."
+      - kind: integration
+        plan: "apps/web/test/test-routes.test.ts."
     evidence: [test]
   - id: AC3
     text: >-
-      [S8] A booking's mail link is the configured site address even when the request's own address, its Host or its
-      forwarded headers name another host; lint refuses an origin or host read from the request's URL in a page.
+      [S16] The server serves the built application unless NODE_ENV is exactly `development`; the setting is read with
+      the rest of the configuration, and the server's start-up module reads no environment variable itself.
     tests:
       - kind: unit
-        plan: "apps/web/test/booking.test.tsx (a request addressed elsewhere); lint fixtures."
-      - kind: e2e
-        plan: "e2e/checks/booking.spec.ts: a real booking sent with a forged Host and forwarded host, the mail read."
+        plan: "packages/core/test/unit/config.test.ts; the S16 lint now covers apps/web/server/main.ts."
     evidence: [test]
   - id: AC4
     text: >-
-      [S11] [S17] [QR-16] The server's services are made by one function: the bound on hash checks it gets has DR-10's
-      figures (22 checks taken, the next refused at once), and its health answer checks the configured database and
-      relay. Lint refuses other figures for the bound in application code.
+      [S8] Start-up refuses a SITE_URL that carries a path, since the application's routes, redirects and cookie are at
+      the root of its host.
     tests:
       - kind: unit
-        plan: "apps/web/test/services.test.ts; lint fixture."
-    evidence: [test]
-  - id: AC5
-    text: >-
-      [S13] [QR-21] A POST to a booking page, a cancel link, sign-in or sign-out, with no Origin and no Sec-Fetch-Site,
-      with another Origin, or marked cross-site, is refused with 403 before the database is asked anything.
-    tests:
-      - kind: integration
-        plan: "apps/web/test/same-origin.test.ts, on the served application."
-    evidence: [test]
-  - id: AC6
-    text: >-
-      [S18] Nothing the server writes, on any console method or straight to its output, carries a cancel token (a
-      cancel link's path included), a typed password or dietary needs from the requests it answered.
-    tests:
-      - kind: integration
-        plan: "apps/web/test/logging.test.ts, on the served application."
-    evidence: [test]
-  - id: AC7
-    text: >-
-      [S22] A changed setting shows on the next request, the settings being read once for each request.
-    tests:
-      - kind: integration
-        plan: "apps/web/test/settings-per-request.test.ts, on the served application."
-    evidence: [test]
-  - id: AC8
-    text: >-
-      [S24] The sign-in page's alert region and the booking page's status region are on the page, empty, before the
-      action changes them, with scripts on and off.
-    tests:
-      - kind: e2e
-        plan: "e2e/checks/regions.spec.ts (the new application only)."
-    evidence: [test]
-  - id: AC9
-    text: >-
-      The tests that already hold these rules carry their ids: opening a cancel link cancels nothing (S13); the
-      not-available page logs no path or typed value (S18); the accessibility scan (S24); a database stopped
-      mid-request (QR-09); the headers on every response (QR-15); no route ends in .php (QR-19).
-    tests:
-      - kind: unit
-        plan: "apps/web/test cancel, failure, security-headers and old-addresses tests; e2e/checks/accessibility.spec.ts, retitled."
+        plan: "packages/core/test/unit/config.test.ts."
     evidence: [test]

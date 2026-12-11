@@ -26,6 +26,7 @@ export const pages: ScannedPage[] = [
     },
   },
   { name: 'sign-in page', path: '/sign-in' },
+  { name: 'page not found', path: '/sem-3-checks-nothing-here' },
   {
     name: 'sign-in page after a refusal',
     open: async (page, driver) => {

@@ -5,7 +5,7 @@
   "scripts": {
     "build": "react-router build",
     "typecheck": "react-router typegen && tsc -p .",
-    "dev": "node server/main.ts",
+    "dev": "NODE_ENV=development node server/main.ts",
     "start": "NODE_ENV=production node server/main.ts",
     "test": "vitest run",
     "test:ci": "vitest run --reporter=default --reporter=junit --outputFile.junit=\"$JUNIT_OUTPUT\""

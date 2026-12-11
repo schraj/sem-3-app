@@ -1,51 +1,22 @@
-contract: fix-web-bites
+contract: fix-web-departures
 criteria:
 - id: AC1
   evidence:
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses the set-up functions in a page, and allows them in the test-only routes"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a page, a query: db.selectFrom('seminars');"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses, in a page, a query: db.transaction();"
+  - test: "apps/web/test/not-found.test.ts::/sem-3-nothing-here: 404, its title, the site's header and footer"
+  - test: "apps/web/test/not-found.test.ts::/seminars/4/extra: 404, its title, the site's header and footer"
+  - test: "apps/web/test/not-found.test.ts::[S16] POST /sem-3-nothing-here: 404 and the not-found page"
+  - test: "apps/web/test/not-found.test.ts::[S16] PUT /sem-3-nothing-here: 404 and the not-found page"
+  - test: "apps/web/test/not-found.test.ts::[S16] DELETE /sem-3-nothing-here: 404 and the not-found page"
+  - test: "apps/web/test/not-found.test.ts::[S16] POST /test-only/seminars: 404 and the not-found page"
+  - test: "apps/web/test/not-found.test.ts::[S16] POST /test-only/accounts: 404 and the not-found page"
+  - test: "e2e/checks/accessibility.spec.ts::[QR-17] [S24] accessibility: page not found"
 - id: AC2
   evidence:
-  - test: "apps/web/test/list.test.tsx::asks the core for the seminars offered at the request's instant in the zone of the request's settings"
-  - test: "apps/web/test/booking.test.tsx::asks the core at the request's instant in the settings' zone, and shows the seminar in the form shown (DR-08)"
-  - test: "apps/web/test/booking.test.tsx::books for the account of the session, never one the form names, with the site's address for the link"
+  - test: "apps/web/test/test-routes.test.ts::[S17] [QR-09] a database that cannot be reached is \"not available\", 503, as everywhere: not a refused set-up"
 - id: AC3
   evidence:
-  - test: "apps/web/test/booking.test.tsx::books for the account of the session, never one the form names, with the site's address for the link"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses export const f = (request: Request) => new URL(request.url).origin;"
-  - test: "e2e/checks/booking.spec.ts::[S8] [QR-08] [QR-13] a booking sent with a forged Host and forwarded host still mails a link to the configured site"
+  - test: "packages/core/test/unit/config.test.ts::serves the built application unless NODE_ENV is exactly development"
+  - note: "apps/web/server/main.ts is no longer exempt from the S16 lint (eslint.config.js), so a process.env read there now fails lint."
 - id: AC4
   evidence:
-  - test: "apps/web/test/services.test.ts::checks the database and the relay it was configured with: both unreachable, both reported"
-  - test: "apps/web/test/services.test.ts::takes 22 checks at once, DR-10's 2 running and 20 waiting, and refuses the next at once as \"not available\""
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses createHashChecks in the web layer outside the module that makes the services, and allows it there"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses createDatabase in the web layer outside the module that makes the services, and allows it there"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses createMailer in the web layer outside the module that makes the services, and allows it there"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses createHealth in the web layer outside the module that makes the services, and allows it there"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses a namespace import of the core in the web layer, which would reach the factories"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses other figures where the server makes its services, and allows the defaults"
-- id: AC5
-  evidence:
-  - test: "apps/web/test/same-origin.test.ts::POST /seminars/4 with no Origin and no Sec-Fetch-Site: 403, and the database is not asked"
-  - test: "apps/web/test/same-origin.test.ts::POST /cancel/<token> with no Origin and no Sec-Fetch-Site: 403, and the database is not asked"
-- id: AC6
-  evidence:
-  - test: "apps/web/test/logging.test.ts::carries no cancel token, password, session id or dietary needs from the requests it answered"
-- id: AC7
-  evidence:
-  - test: "apps/web/test/settings-per-request.test.ts::a changed site name shows on the next request, read once for each"
-- id: AC8
-  evidence:
-  - test: "e2e/checks/regions.spec.ts::the sign-in page's refusal stands in an alert region that was there, empty, before (scripts off)"
-  - test: "e2e/checks/regions.spec.ts::the booking page's outcome stands in a status region that was there, empty, before (scripts off)"
-  - test: "e2e/checks/regions.spec.ts::the sign-in page's refusal stands in an alert region that was there, empty, before (scripts on)"
-  - test: "e2e/checks/regions.spec.ts::the booking page's outcome stands in a status region that was there, empty, before (scripts on)"
-- id: AC9
-  evidence:
-  - test: "apps/web/test/cancel.test.tsx::[S-03.01.01/1] [S13] asks the core with the token, and shows whose place at which seminar, in the long date form"
-  - test: "apps/web/test/failure.test.ts::[S18] a page"
-  - test: "apps/web/test/failure.test.ts::[QR-09] the list"
-  - test: "apps/web/test/old-addresses.test.ts::the built route table"
-  - test: "apps/web/test/security-headers.test.ts::pages and page data say no-store"
-  - test: "e2e/checks/accessibility.spec.ts::[QR-17] [S24] accessibility: seminar list"
+  - test: "packages/core/test/unit/config.test.ts::refuses https://example.org/seminars"
