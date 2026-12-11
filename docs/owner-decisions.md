@@ -1,6 +1,6 @@
 # What the owner should decide
 
-True at `24b2530` (main after the fix round). This is one ranked list. It draws on:
+True at `24b2530` (main after the fix round); the owner's answers (section "The owner's answers") were given on #163 at `3e50b36`. This is one ranked list. It draws on:
 - the open `question` items;
 - the business question (`req:question`) that bears on the build scope;
 - the closing reviews' findings labelled `inherited`, and those listed as decisions for the owner;
@@ -18,6 +18,26 @@ The first ten are the ones worth your time; the rest can wait or take the defaul
 After the list:
 - "Commitments reworded since your approval": no decision needed.
 - "Listed, no decision needed": technical follow-ups.
+
+## The owner's answers (answers round, #163, 2026-12-11)
+
+He accepted what was built on all ten marked items. The other five items (11 to 15) take their defaults. Nothing built changes.
+
+| Item | Answer | What follows |
+|---|---|---|
+| 1, #94 | The waiting-list setting may be dropped. | R-1 becomes AC-6 in `docs/differences.md`; #94 closed. |
+| 2, #77, #102 | Keep it as built: a booking is cancelled only through its mail's link. No "my bookings" page and no resend action in this run. | #77 closed; gaps #85 and #102 stay in the backlog; findings #144 and #151 keep the label `inherited`. |
+| 3, #153, #155 | Keep the lock: 5 attempts, 15 minutes, counted per account. | No change; the findings stay open for the operator's re-check. |
+| 4, #143 | Keep the shared limit only. | No change; #143 stays open for the operator's re-check. |
+| 5, #98 | A removed seminar's cancel link keeps saying "could not be found". | #98 closed; the row's `settled_by` in `docs/criteria-classes.tsv` records it. |
+| 6, #92 | The locked account gets the same message as any failed sign-in; the QR-02a mark does not free the four rows. | #92 closed. |
+| 7, #93 | 30 minutes without activity. | #93 closed. |
+| 8, #142 | Replacing a password does not end open sessions. | No change; #142 stays open for the operator's re-check. |
+| 9, #99 | The administrator has a shell on the server. | #99 closed. |
+| 10, #161 | No database-level refusal to delete a booking. | #161 closed. |
+| 11 to 15 | Defaults: #100 (no limit on the server commands), #131 (the fast refusal of a hand-written hash stays), no password-strength rule, no operations notes in this run, malformed posts keep S17's answer. | #100 and #131 closed. |
+
+The design's §2 and §16 record the answers (`docs/design-changes.md`, entry 8).
 
 ## Worth your time (10)
 

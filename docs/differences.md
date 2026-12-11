@@ -1,6 +1,6 @@
 # Differences in `required` behaviour, and defects fixed
 
-True at the design pull request (requirements at `1c32029`), with the one-side-only entries revised in stage 7 (the comparison specs). Every difference between the new application and legacy (`schraj/seminars-legacy` `cd6344d`) in `required` behaviour, and every legacy defect fixed, listed once, with its item and its kind. The kinds are the brief's only three; anything else is a regression, listed with a recommendation until the owner decides.
+True at the design pull request (requirements at `1c32029`), with the one-side-only entries revised in stage 7 (the comparison specs), and R-1 approved by the owner in the answers round (#163, at `3e50b36`). Every difference between the new application and legacy (`schraj/seminars-legacy` `cd6344d`) in `required` behaviour, and every legacy defect fixed, listed once, with its item and its kind. The kinds are the brief's only three; anything else is a regression, listed with a recommendation until the owner decides.
 
 Status column: **planned** = decided in the design, not built yet; **built** = in `main`, with the pull request; a `legacy-bug` entry becomes **agreed** when the reviewer has agreed the work item before merge (link to the review).
 
@@ -13,6 +13,7 @@ Status column: **planned** = decided in the design, not built yet; **built** = i
 | AC-3 | Pages cannot be shown inside another site's frame, and carry a content security policy (a page embedded elsewhere no longer appears). | Brief, floor; QR-15 | built (PR #116) |
 | AC-4 | A health address (`/healthz`) reports whether the database and the mail relay can be reached. | Brief, floor; QR-16 | built (PR #116) |
 | AC-5 | Pages meet WCAG 2.1 AA (headings, labels, focus, contrast) and work from the keyboard. | Brief, floor; QR-17 | built (PR #118) |
+| AC-6 | No waiting-list setting. Legacy's settings include a waiting-list switch (S-04.03.01/1a); the new application has no waiting list and behaves as legacy does with the switch off (S-02.02.07/1). Listed as regression R-1 until the owner approved it. | The owner's answer on #94 (answers round #163) | built (no setting; PR #104 schema) |
 
 ## legacy-bug (planned; each agreed by the reviewer on its work item before merge)
 
@@ -58,6 +59,4 @@ O-13 (cancelling after booking has closed, on the day and after the seminar, S-0
 
 ## Regressions awaiting the owner
 
-| Id | Difference | Recommendation | Item |
-|---|---|---|---|
-| R-1 | Legacy's settings include a waiting-list switch (S-04.03.01/1a); the new application has none, because it has no waiting list (it behaves as legacy does with the switch off, S-02.02.07/1). | Approve dropping it. | #94 |
+None. R-1 (the waiting-list switch) was approved by the owner in the answers round (#94, #163) and is now AC-6; its id is not reused.

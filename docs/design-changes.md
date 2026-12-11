@@ -98,3 +98,16 @@ The design was approved in PR #101 (review 6289480504). An entry's heading names
 - **Why, and who found it:** the reviewer's re-check of the stage 9 audit. For S24, S24's text and S17's disagreed. For §12, the response to audit finding 14 said the risk was noted, and it was not.
 - **Sections changed:** S24, §12
 - **Reviewer's class:** `same` (PR #132 review 6293233765)
+
+## 8. §2 and §16 record the owner's answers (`3762b15`)
+
+- **Approved:**
+  - §2: "One accepted `required` row is departed from: the waiting-list switch of S-04.03.01/1a is not carried over (regression R-1 in `docs/differences.md`, question #94), pending the owner's answer."
+  - §16 lists twelve assumptions, each linked to its question item, with no word on their answers.
+- **Now:**
+  - §2 (`docs/system-design.md:46`) says the switch is not carried over (question #94), that the owner approved this in the answers round (#163), and that it is AC-6 in `docs/differences.md`.
+  - §16 (`docs/system-design.md:259`) adds one sentence after the table: the owner confirmed assumptions 1, 2, 3, 8, 11 and 12 in the answers round, each answered as assumed or left to its default.
+  - Nothing built changes. The application never had the switch.
+- **Why, and who found it:** the owner's answers on #163 (stage 13). The text said "pending", and the answer had come.
+- **Sections changed:** §2, §16
+- **Reviewer's class:** `same` (PR #164 review 6306891536)
