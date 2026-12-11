@@ -60,13 +60,14 @@ criteria:
   - id: AC4
     text: >-
       GET /healthz answers 200 "ok" when a database query and a relay check (the same connection, upgrade and
-      authentication a booking's mail uses) both succeed within 3 seconds each, and 503 "unavailable" otherwise. Each
+      authentication a booking's mail uses) both succeed within 3 seconds each, and 503 "unavailable" otherwise; with
+      no credentials configured, a relay that offers authentication is unavailable too (DR-07). Each
       result is kept for 30 seconds, so a failure shows within 30 seconds and a flood of requests costs at most one
       check of each per 30 seconds. The body never says which failed; the log does. It reads no session and no
       settings.
     tests:
       - kind: integration
-        plan: "packages/core/test/integration/health.test.ts (both up; database down; relay refusing, not answering, or offering no STARTTLS; the 3-second bound; the 30-second cache with an injected clock); apps/web/test/health.test.ts (the route's answers and body)."
+        plan: "packages/core/test/integration/health.test.ts (both up; database down; relay refusing, not answering, offering no STARTTLS, refusing it, or showing a certificate not from the configured CA; authentication offered but not configured; the 3-second bound; the 30-second cache with an injected clock); apps/web/test/health.test.ts (the route's answers and body)."
     evidence: [test]
   - id: AC5
     text: >-
