@@ -15,6 +15,7 @@ beforeAll(async () => {
   const app = createApp({
     config,
     services: { db: {} as Database, clock: fixedClock('2026-12-10T12:00:00Z'), hashChecks: createHashChecks(), siteUrl: config.siteUrl, mailer: {} as Mailer },
+    health: { report: async () => ({ healthy: true, failed: [] }) },
     build: () => Promise.reject(new Error('not reached')),
     assets: (req, res) => {
       seen = { host: req.headers.host, protocol: req.protocol, forwardedHost: req.get('x-forwarded-host'), forwardedProto: req.get('x-forwarded-proto') };
