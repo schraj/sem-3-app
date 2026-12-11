@@ -1,39 +1,29 @@
-item: economy
+item: part-review-docs
 stories: []
-design: [S7, S10, S17]
-title: "Part review, economy: one helper each for secrets, deadlines, a seminar id's form and the not-available wording; unused exports and isbot dropped"
+design: [S10]
+title: "Part review records: the design audit, the bites, the trace; two tests the reviewers found missing; design text for S24 and §12; the trace tool's guard"
 tier: standard
 tier_reason: >-
-  Stage 9 (part review), the economy and fidelity review (R2): the same problem solved in more than one way, and code
-  nothing uses. One core helper makes, hashes and checks the form of a cancel token (S7) and a session id (S10); one
-  helper puts DR-07's overall deadline on the health check, the relay check and sending; one rule gives a seminar id's
-  form to the booking page, the old addresses and the test-only routes; the "not available" sentence (S17) is written
-  once. Unused exports of the core's entry point go, the server entry renders the whole page for every client and so
-  needs no isbot, and the test-only routes leave the size of a body to the server's one limit. Standard: S7, S10 and
-  S17 are commitments. Findings R2 2, 3, 4, 6, 7, 8 and the second half of 9; finding 1 is answered without a change
-  (nodemailer ships its types), finding 5 is justified. Ledger sem3-59w.
+  Stage 9 (part review), its closing pull request. Mostly documents: docs/design-audit.md (the audit, the responses and
+  the reviewer's re-check), docs/bites.tsv (every break and its result, the re-check of the 46 rows that did not bite
+  at the part review), docs/trace.md regenerated with its bite column, design-change entries 5 to 7 (DR-01 Appendix C,
+  S24 and §12), item times. Code: two tests the reviewer of PR #130 found missing (a late acceptance of mail is logged,
+  DR-07; a session id of another form is never looked up, S10), the deadline test's relay ending its connections, and
+  .claude/tools/trace.py (the unread-calls guard, PR #122's low findings). Standard because S10 is a commitment.
 criteria:
   - id: AC1
     text: >-
-      [S7] [S10] A cancel token and a session id are each 32 bytes from the cryptographic source in base64url; only
-      their SHA-256 hash is stored, and a value of any other form is not looked up; one helper does all three.
+      [S10] A session id of any other form than 43 base64url characters is neither looked up nor ended: the database
+      is not touched.
     tests:
-      - kind: unit
-        plan: "packages/core/test/unit/secret.test.ts; the sessions and cancel integration tests use it."
+      - kind: integration
+        plan: "packages/core/test/integration/sessions.test.ts, with a database that fails when touched."
     evidence: [test]
   - id: AC2
     text: >-
-      [DR-07] The health check, the relay check and sending each end at their overall deadline through one helper,
-      which gives the late value at the deadline and no sooner, passes a failure on, and leaves no timer behind.
+      [DR-07] A message the relay accepts after the deadline is reported as not sent, and its late acceptance is
+      logged; no test's late acceptance reaches another test's log.
     tests:
-      - kind: unit
-        plan: "packages/core/test/unit/deadline.test.ts; the health and mail transport integration tests."
-    evidence: [test]
-  - id: AC3
-    text: >-
-      A seminar id is digits without a leading zero within a bigint, by one rule for the booking page, the old
-      addresses and the test-only routes; /signup.php?id=0 and ?id=012 go to the list.
-    tests:
-      - kind: unit
-        plan: "packages/core/test/unit/seminar-id.test.ts; apps/web/test/old-addresses.test.ts."
+      - kind: integration
+        plan: "packages/core/test/integration/mail-transport.test.ts, with a relay that accepts after 3 seconds."
     evidence: [test]
