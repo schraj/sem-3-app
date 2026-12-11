@@ -2,9 +2,10 @@ contract: fix-unlistened-errors
 criteria:
 - id: AC1
   evidence:
-  - test: "packages/core/test/integration/database-connection-lost.test.ts::does not end the server's process: the next query opens a new connection"
-  - note: >-
-      Checked on the whole server as the finding describes it: the built app on its own PostgreSQL container; GET /
-      200; the container stopped: the process stayed up and answered 503 with the "not available" page; the container
-      started: GET / 200, and the log shows "database: an idle connection ended (error 57P01)". Without the listener
-      the test fails with "Unhandled 'error' event ... Emitted 'error' event on BoundPool instance".
+  - test: "packages/core/test/integration/database-connection-lost.test.ts::while idle, does not end the server's process: the next query opens a new connection"
+- id: AC2
+  evidence:
+  - test: "packages/core/test/integration/database-connection-lost.test.ts::while in use by a transaction, fails that transaction only: the process lives and the next query opens a new connection"
+- id: AC3
+  evidence:
+  - test: "apps/web/test/start-up.test.ts::when its port is already taken, says so and ends with a failure status, never claiming to listen"

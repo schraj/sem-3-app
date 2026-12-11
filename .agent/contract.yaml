@@ -1,16 +1,20 @@
 item: fix-unlistened-errors
 stories: []
 design: [S17, S18]
-title: "Fix round, findings #140 and #145: a database connection that ends while idle no longer ends the server"
+title: "Fix round, findings #140 and #145: a database connection that the server ends, idle or in use, no longer ends the server; a failure to listen ends start-up with a failure status"
 tier: standard
 tier_reason: >-
   Fix round (stage 12), high finding #140 (and #145, the same fault, which also asks about shutdown and crash
-  handling). The class of fault: an 'error' event that nothing listens for ends the Node process. The pg pool had no
-  listener, so a connection the database ended while idle (restart, failover, an administrator's command) killed the
-  server, which then stayed down. Neighbouring routes checked: the pool is the only one in the code (the commands and
-  the tests use the same createDatabase); the relay check's SMTP connection listened with `once`, so a second error
-  from it would also have ended the process, and now listens with `on`; mail sends and the health check's late
-  outcomes already have handlers; the server's listen error at start-up should end the process. Standard: it touches
+  handling). The class of fault: an 'error' event, or an error handed to a callback, that nothing reads ends the
+  process or hides a failure. The pg pool had no listener, so a connection the database ended while idle (restart,
+  failover, an administrator's command) killed the server, which then stayed down. The reviewer of this PR (review
+  6305908006) found the neighbouring route the first commit missed: a connection in use by a query or a transaction
+  has no pool listener, so a database restart during a booking also ended the process. Every connection now gets its
+  own listener when it opens. Other neighbours checked: the relay check's SMTP connection listened with `once`, so a
+  second error from it would also have ended the process, and now listens with `on`; mail sends and the health check's
+  late outcomes already have handlers; the commands and the tests use the same createDatabase. A failure to listen at
+  start-up (the port taken) was handed by Express 5 to the listen callback and ignored: the server said it was
+  listening and ended with status 0; it now says it cannot listen and ends with status 1. Standard: it touches
   availability (QR-09, S17) and the log (S18).
 criteria:
   - id: AC1
@@ -20,4 +24,18 @@ criteria:
     tests:
       - kind: integration
         plan: "packages/core/test/integration/database-connection-lost.test.ts: a child process holds an idle connection, the test terminates its backend, and the child queries again."
+    evidence: [test]
+  - id: AC2
+    text: >-
+      [S17] [QR-09] A database connection that the server ends while a transaction uses it fails that transaction
+      only: the process lives, the end is logged in one line (S18), and the next query opens a new connection.
+    tests:
+      - kind: integration
+        plan: "database-connection-lost.test.ts: the child holds the connection in an open transaction when its backend is terminated."
+    evidence: [test]
+  - id: AC3
+    text: "[S17] When the server cannot listen on its port, it says so and ends with a failure status; it never claims to be listening."
+    tests:
+      - kind: integration
+        plan: "apps/web/test/start-up.test.ts: main.ts is started on a port already taken."
     evidence: [test]
