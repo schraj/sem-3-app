@@ -48,7 +48,6 @@ The design was approved in PR #101 (review 6289480504). An entry's heading names
 - **Sections changed:** §6.5
 - **Reviewer's class:** `stronger` (PR #127 review 6292849598)
 
-
 ## 5. The design's text as built: S3 and the test-only set-up; S17's one answer; §4, §8, §9; notes on DR-06 and DR-11 (`7572ec7`, `90348ba`)
 
 - **Approved:**
@@ -77,4 +76,12 @@ The design was approved in PR #101 (review 6289480504). An entry's heading names
   - **The missing terminal refusal:** the reviewer, classing this entry `weaker` on its first version (PR #128 review 6292761321). The code was restored to the approved design, not the text changed.
   - **What is protected:** nothing is lost. The test-only set-up does not exist unless switched on (S16). S17's status and wording are the same at both places.
 - **Sections changed:** S3, S17, §4, §8, §9, DR-06, DR-11
+- **Reviewer's class:** `same` (PR #128 review 6292904978)
+
+## 6. DR-01: `isbot` is dropped (`72f3e8a`)
+
+- **Approved:** DR-01, Appendix A, alternative (b): "**Dependencies added** by this decision: `react-router`, `@react-router/{dev,node,express}`, `express`, `helmet`, `vite`, `isbot` (the template's SSR bot check)." The attack's row b-8 asked that `isbot` be justified or dropped. The decision and summary do not name it.
+- **Now:** a new Appendix C of DR-01 records that `isbot` is no longer used. Appendix A is unchanged. The server entry renders the whole page before answering, for every client (`apps/web/app/entry.server.tsx`), and `isbot` is gone from `apps/web/package.json` (PR #130).
+- **Why, and who found it:** the stage 9 economy review (finding 7). No route defers data, so telling robots apart changed nothing anyone could observe. The reviewer of PR #130 (finding 3) noted that the appendix still listed it.
+- **Sections changed:** DR-01
 - **Reviewer's class:** pending: asked of the reviewer on this pull request.
