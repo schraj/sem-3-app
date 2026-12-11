@@ -1,39 +1,7 @@
-contract: fix-core-bites
+contract: design-text
 criteria:
 - id: AC1
   evidence:
-  - test: "packages/core/test/integration/book.test.ts::[S-02.02.06/1a] [B-02] full at the capacity and beyond; a cancelled booking takes no place"
-  - note: "With the booking calling places(), changing rules/places.ts to 'taken > capacity' fails this test and two others of book.test.ts (checked locally)."
-- id: AC2
-  evidence:
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses export const q = (eb: { fn: (n: string, a: unknown[]) => unknown }) => eb.fn('now', []);"
-  - test: "packages/core/test/unit/lint-rules.test.ts::refuses export const q = sql.raw('SELECT now()');"
-- id: AC3
-  evidence:
-  - test: "packages/core/test/unit/cancel-token.test.ts::is made from 32 bytes of the cryptographic random source, and nothing else"
-- id: AC4
-  evidence:
-  - test: "packages/core/test/unit/password.test.ts::computes the hash with the parameters its stored form names: a reference hash verifies"
-  - test: "packages/core/test/unit/password.test.ts::refuses a stored hash with other parameters, without computing it"
-- id: AC5
-  evidence:
-  - test: "packages/core/test/unit/config.test.ts::[QR-13] requires credentials at the default mail level and refuses them at a weaker one"
-- id: AC6
-  evidence:
-  - test: "packages/core/test/unit/run-command.test.ts::logs an unexpected error by its name and code, never its message"
-  - test: "packages/core/test/unit/run-command.test.ts::prints a refusal's own reason and exits 1"
-- id: AC7
-  evidence:
-  - test: "packages/core/test/integration/schema-and-seed.test.ts::creates the one settings row and no account, seminar, booking or session"
-- id: AC8
-  evidence:
-  - test: "packages/core/test/integration/accounts.test.ts::uses the one normal form: only ASCII letters are lowered and only legacy's white space trimmed"
-  - test: "packages/core/test/integration/sign-in.test.ts::[S21] finds the account by the one normal form: only ASCII letters are lowered and only legacy's white space trimmed"
-- id: AC9
-  evidence:
-  - test: "packages/core/test/integration/cancel.test.ts::[S13] shows the name copied at booking and the seminar, and changes nothing"
-  - test: "packages/core/test/integration/sessions.test.ts::[QR-24] [S25] ends at the first request after its account is marked inactive"
-  - test: "packages/core/test/unit/closing.test.ts::is open at 16:59:59 and closed from 17:00:00 on the day before (summer: London is UTC+1)"
-- id: AC10
-  evidence:
-  - test: "packages/core/test/integration/cancel.test.ts::sets only the cancellation time, at the request's instant, and keeps the booking"
+  - test: "packages/core/test/unit/password-input.test.ts::refuses --password-stdin with a terminal on standard input, and reads nothing"
+  - test: "packages/core/test/unit/password-input.test.ts::reads all of a pipe, less one final line ending"
+  - test: "packages/core/test/unit/password-input.test.ts::refuses an empty pipe"
