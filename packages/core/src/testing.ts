@@ -1,5 +1,6 @@
-// Helpers for tests, and the set-up behind the test-only routes (design §6.4), which are mounted only when switched
-// on (S16). No page, use case or command imports this module.
+// Helpers for tests, and the set-up behind the test-only routes (design §6.4). Only tests and the test-only routes'
+// module import it: no page, use case or command. The server always loads that module and mounts its routes only when
+// switched on (S16).
 import pg from 'pg';
 import { createHash, randomBytes } from 'node:crypto';
 import { createDatabase, type Database } from './db/index.ts';
