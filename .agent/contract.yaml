@@ -1,50 +1,39 @@
-item: w7-zone-check
-stories: [S-04.03.01]
-design: [S5, S19]
-title: "The settings' time zone is a zone name both PostgreSQL and Node read the same way"
-tier: full
-design_approval: "#101"
+item: w8-held-by-tests
+stories: [S-02.02.01, S-03.01.01]
+design: [S3, S18, S21, S24]
+title: "Rules held by tests: the bookings table's limits, the mail transport's silence, the cancel page's title and region"
+tier: light
 tier_reason: >-
-  A migration that tightens the check on the settings' time zone (DR-09, a commitment; design §5). PostgreSQL
-  accepts an abbreviation or a POSIX offset string (for example 'BST', 'UTC+1') in AT TIME ZONE. Node reads 'BST' as
-  Asia/Dhaka, so a stored 'BST' would put every date on every page in the wrong zone without any error (S5). Node
-  does not know 'UTC+1', so every page would answer not available. The check now accepts only a name in PostgreSQL's
-  list of zone names (pg_timezone_names), which are IANA names that Node reads the same way. The reference-data
-  script asks the same check before it inserts (S19), so it refuses instead of failing on the constraint. Found by the
-  reviewer of #115 (review 6291589494, finding 2; ledger sem3-xd2).
-rollback: >-
-  Revert the squashed commit and run the migration's down, which restores the previous function body. No row is
-  changed by either direction.
-data_checks: >-
-  The check is a function the table's CHECK calls; replacing its body does not re-check existing rows. A stored zone
-  that is no longer accepted stays, and the application still reads it by Node's list (DR-09); but while it is
-  stored, every UPDATE of the settings row is refused until the zone is changed to an accepted one in the same
-  statement. Nothing is deployed, and the reference-data script writes only names the new check accepts
-  (Europe/London).
+  Tests only; no application code changes. Three gaps reviewers found where a rule holds in the code but no test
+  fails when it is broken:
+  - the bookings table's own 200-character limit on dietary needs and its one-live-booking index (reviewer of #104,
+    finding 5; ledger sem3-3gx);
+  - the mail transport's logging staying off (reviewer of #112, finding 5; sem3-w1x);
+  - the cancel page's title "Cancel - {site name}" and its status region present before the outcome (reviewer of #114,
+    review 6291532386, finding 1; sem3-13b).
 criteria:
   - id: AC1
     text: >-
-      The settings table refuses a time zone that is not a name in PostgreSQL's list of zone names: an abbreviation
-      ('BST', 'CEST'), a POSIX offset string ('UTC+1', '<+01>-1'), an unknown name, the empty string, a name with
-      spaces around it, and the list's entries that are not zones ('Factory', 'localtime', 'posixrules'). It accepts
-      IANA names ('Europe/London', 'Europe/Paris', 'Etc/GMT-1', 'UTC').
+      The bookings table itself refuses dietary needs of more than 200 code points and takes 200 of any width; it
+      refuses a second live booking of one person on one seminar, and a cancelled booking does not count.
     tests:
       - kind: integration
-        plan: "packages/core/test/integration/schema-and-seed.test.ts: UPDATE settings with each value."
+        plan: "packages/core/test/integration/schema-limits.test.ts (direct inserts, below the use cases)."
     evidence: [test]
   - id: AC2
     text: >-
-      Every zone name or abbreviation the table accepts and Node knows gives the same UTC offset in Node and in PostgreSQL at the
-      same instant, so an accepted zone is never read as another zone; and Node knows every name the table accepts.
+      A send, a relay check and a refused login through the mail transport write nothing to the console or the
+      process's output but the transport's own one-line reports: no credential, address or message text, and none of
+      the library's protocol log.
     tests:
       - kind: integration
-        plan: "packages/core/test/integration/schema-and-seed.test.ts: each name of pg_timezone_names and abbreviation of pg_timezone_abbrevs that the table accepts and Node knows, compared at two instants of 2020 (winter and summer), where the two tz data versions agree; the failure lists every name that differs."
+        plan: "packages/core/test/integration/mail-transport.test.ts (console and stdout/stderr captured around a local SMTP server)."
     evidence: [test]
   - id: AC3
     text: >-
-      The reference-data script refuses, with a message naming the value, a time zone the table would refuse, before
-      inserting anything ('BST').
+      The cancel page's browser title is "Cancel - {site name}" before and after confirming, and its outcome appears in
+      a status region that is on the page, empty, before it changes; with scripts on and with scripts off.
     tests:
-      - kind: integration
-        plan: "packages/core/test/integration/schema-and-seed.test.ts: seedSettings with 'BST' answers refused and no row exists."
+      - kind: e2e
+        plan: "e2e/checks/cancel.spec.ts (the new application only)."
     evidence: [test]

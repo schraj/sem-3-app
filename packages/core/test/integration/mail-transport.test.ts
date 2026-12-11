@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer as createTcpServer, type Server as TcpServer } from 'node:net';
@@ -158,5 +158,33 @@ describe('[S15] [QR-12] [DR-07] the mail transport', () => {
       expect(await createMailer(level(r.port, 'none')).send(mail)).toBe('sent');
       expect(r.seen.secure).toEqual([false]);
     } finally { await r.close(); }
+  });
+
+  it('[S18] logs only its own one-line reports on a send, a check and a refused login: no credentials, no address, no message text', async () => {
+    const r = await relay({});
+    const open = await relay({ authOptional: true, disabledCommands: ['AUTH'] });
+    const written: string[] = [];
+    const keep = (...a: unknown[]) => { written.push(a.map(String).join(' ')); return true; };
+    const spies = [
+      ...(['log', 'info', 'warn', 'error', 'debug', 'trace'] as const).map((m) => vi.spyOn(console, m).mockImplementation(keep)),
+      vi.spyOn(process.stdout, 'write').mockImplementation(keep),
+      vi.spyOn(process.stderr, 'write').mockImplementation(keep),
+    ];
+    try {
+      const mailer = createMailer(level(r.port, 'starttls-auth'));
+      expect(await mailer.send(mail)).toBe('sent');
+      expect(await mailer.check(5_000)).toBe(true);
+      expect(await createMailer(level(r.port, 'starttls-auth', { auth: { user: 'sem3', pass: 'wrong-pass' } })).send(mail)).toBe('failed');
+      // Without credentials, the check also asks the relay which logins it offers, on a connection of its own.
+      expect(await createMailer(level(open.port, 'starttls')).check(5_000)).toBe(true);
+      expect(await createMailer(level(r.port, 'starttls')).check(5_000)).toBe(false);
+    } finally {
+      for (const s of spies) s.mockRestore();
+      await r.close();
+      await open.close();
+    }
+    expect(written.filter((w) => /test-pass|wrong-pass|anna@example\.org|Dear Anna|\bAUTH\b|c2VtMw/.test(w))).toEqual([]);
+    // Only the transport's own one-line reports, which name a code, never the library's protocol log.
+    expect(written).toEqual(['mail: not sent (EAUTH)', 'mail: the relay offers authentication, but no credentials are configured']);
   });
 });

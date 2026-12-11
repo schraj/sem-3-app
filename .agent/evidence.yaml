@@ -1,11 +1,13 @@
-contract: w7-zone-check
+contract: w8-held-by-tests
 criteria:
 - id: AC1
   evidence:
-  - test: "packages/core/test/integration/schema-and-seed.test.ts::refuses an abbreviation, a POSIX offset, an unknown name, the empty string, surrounding spaces and the list entries that are not zones; accepts IANA names"
+  - test: "packages/core/test/integration/schema-limits.test.ts::[S21] [QR-07] refuses dietary needs of more than 200 code points, and takes 200 of any width"
+  - test: "packages/core/test/integration/schema-limits.test.ts::[S3] refuses a second live booking of one person on one seminar; a cancelled booking does not count"
 - id: AC2
   evidence:
-  - test: "packages/core/test/integration/schema-and-seed.test.ts::every zone name or abbreviation the table accepts and Node knows has the same offset in both, winter and summer"
+  - test: "packages/core/test/integration/mail-transport.test.ts::[S18] logs only its own one-line reports on a send, a check and a refused login: no credentials, no address, no message text"
 - id: AC3
   evidence:
-  - test: "packages/core/test/integration/schema-and-seed.test.ts::the reference-data script refuses a zone the table would refuse, before inserting"
+  - test: "e2e/checks/cancel.spec.ts::its title is \"Cancel - {site name}\", and its outcome stands in a status region present before it changes (scripts on)"
+  - test: "e2e/checks/cancel.spec.ts::its title is \"Cancel - {site name}\", and its outcome stands in a status region present before it changes (scripts off)"
