@@ -54,7 +54,8 @@ export function createMailer(mail: ServerConfig['mail'], opts: { deadlineMs?: nu
     let offered: string[] = [];
     const c = new SMTPConnection({ ...connection,
       customAuth: { [PROBE]: ({ authMethods, resolve: done }) => { offered = authMethods; done(); } } });
-    c.once('error', reject);
+    // `on`, not `once`: a connection can report more than one error, and an error nothing listens for ends the process.
+    c.on('error', reject);
     c.connect(() => c.login({ method: PROBE }, (e) => { c.quit(); if (e) reject(e); else resolve(offered); }));
   });
 
