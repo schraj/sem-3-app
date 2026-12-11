@@ -1,6 +1,6 @@
 # DR-13: Passwords: Argon2id from Node's own crypto
 
-- **Status:** proposed in the design pull request; not yet reviewed by the operator.
+- **Status:** approved by the operator in PR #101 (review 6289480504).
 - **Commitment:** yes.
 - **Replaces:** none.
 
@@ -368,3 +368,4 @@ Attacker: a subagent that wrote none of the alternatives. Sources read: CLAUDE.m
 ## Change log
 
 - 2026-12-10: proposed.
+- 2026-12-11: status line corrected to approved (PR #101, review 6289480504); entry 3 of `docs/design-changes.md`.

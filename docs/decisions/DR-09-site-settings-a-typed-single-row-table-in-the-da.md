@@ -1,6 +1,6 @@
 # DR-09: Site settings: a typed single-row table in the database
 
-- **Status:** proposed in the design pull request; not yet reviewed by the operator.
+- **Status:** approved by the operator in PR #101 (review 6289480504).
 - **Commitment:** yes.
 - **Replaces:** none.
 
@@ -366,3 +366,4 @@ S-04.03.01/1a (`required`, owner's table) lists "waiting list on/off" among the 
 ## Change log
 
 - 2026-12-10: proposed.
+- 2026-12-11: status line corrected to approved (PR #101, review 6289480504); entry 3 of `docs/design-changes.md`.
