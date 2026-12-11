@@ -31,3 +31,11 @@ The design was approved in PR #101 (review 6289480504). An entry's heading names
 - **Why, and who found it:** found by the reviewer on this pull request (review 6290243994, findings 1 and 6): under #95's assumption one more set-up step lets legacy's pages show all three, and the approved §10 itself expected O-13 to become a comparison once bookings could be set up; S16's "create data only" no longer matched §6.4 after entry 1.
 - **Sections changed:** §6.4, §10, S16
 - **Reviewer's class:** `same` (PR #106 review 6290422338)
+
+## 3. Status lines say the design is approved; §5's email check worded as S21 (`f50a6d2`)
+
+- **Approved:** the status line of `docs/system-design.md` and of each record DR-01 to DR-13: "proposed in the design pull request; not yet reviewed by the operator." §5, table `accounts`: "`email text NOT NULL UNIQUE CHECK (email = lower(email) AND no white space at either end)`".
+- **Now:** each status line says the design was approved by the operator in PR #101 (review 6289480504), and each record's change log notes the correction; `docs/system-design.md:3`. §5 (`docs/system-design.md:107`) gives the check as "the form sign-in compares, S21: not empty, no white space that S21's trim removes at either end, no ASCII capital letter", which is what S21 (approved) requires and the migration built at the scaffold does (`packages/core/src/db/migrations/`, table `accounts`). No decision, summary, statement or commitment changes.
+- **Why, and who found it:** the status lines were written before the review and never updated (found by the author, ledger); §5's wording disagreed with S21, `lower(email)` lower-casing more than ASCII (found by the reviewer on PR #104, finding 9).
+- **Sections changed:** §5, DR-01, DR-02, DR-03, DR-04, DR-05, DR-06, DR-07, DR-08, DR-09, DR-10, DR-11, DR-12, DR-13
+- **Reviewer's class:** pending: to be asked of the reviewer at the part review (stage 9.5).

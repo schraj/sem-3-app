@@ -1,6 +1,6 @@
 # DR-07: Confirmation mail: sent in the booking request after commit, by Nodemailer over SMTP
 
-- **Status:** proposed in the design pull request; not yet reviewed by the operator.
+- **Status:** approved by the operator in PR #101 (review 6289480504).
 - **Commitment:** yes.
 - **Replaces:** none.
 
@@ -440,3 +440,4 @@ All of (b)'s option claims checked true (see "Claims checked"). (b) is the only 
 ## Change log
 
 - 2026-12-10: proposed.
+- 2026-12-11: status line corrected to approved (PR #101, review 6289480504); entry 3 of `docs/design-changes.md`.
