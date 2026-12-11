@@ -17,8 +17,11 @@ afterEach(() => { vi.clearAllMocks(); });
 const db = {} as Database;
 const mailer = {} as Mailer;
 const SITE = 'https://seminars.example.org';
+const ELSEWHERE = 'http://elsewhere.example';
 const now = Temporal.Instant.from('2026-07-14T23:30:00Z');
-const settings = { siteName: 'S', contactEmail: 'c@example.org', mailFrom: 'S <c@example.org>', timeZone: 'Europe/London' };
+/** The request's instant was read once, by the root middleware (S4): a route that reads the clock again fails. */
+const rereadClock = (): Temporal.Instant => { throw new Error('S4: a route read the clock again'); };
+const settings = { siteName: 'S', contactEmail: 'c@example.org', mailFrom: 'S <c@example.org>', timeZone: 'Pacific/Auckland' };
 const seminar = { id: '7', title: 'sem-3-T', date: '2026-07-20', start: '10:00', room: 'R1', description: 'One\nTwo' };
 const staff = { accountId: '42', name: 'sem-3 Ann' };
 
@@ -26,11 +29,12 @@ type Args = Parameters<typeof loader>[0] & Parameters<typeof action>[0];
 /** What React Router passes a loader or an action for the booking page of seminar 7. */
 function argsFor(signedIn: typeof staff | null, form?: Record<string, string>): Args {
   const context = new RouterContextProvider();
-  context.set(servicesContext, { db, mailer, siteUrl: SITE, clock: () => now } as unknown as Services);
+  context.set(servicesContext, { db, mailer, siteUrl: SITE, clock: rereadClock } as unknown as Services);
   context.set(requestContext, { now, settings, signedIn } as unknown as RequestState);
+  // The request's own address is another host's: what the route writes in a link must come from the services (S8).
   const request = form
-    ? new Request(`${SITE}/seminars/7`, { method: 'POST', body: new URLSearchParams(form) })
-    : new Request(`${SITE}/seminars/7`);
+    ? new Request(`${ELSEWHERE}/seminars/7`, { method: 'POST', body: new URLSearchParams(form) })
+    : new Request(`${ELSEWHERE}/seminars/7`);
   return { context, request, url: new URL(request.url), params: { id: '7' }, pattern: '/seminars/:id' } as unknown as Args;
 }
 
@@ -54,11 +58,11 @@ describe('[S25] [S9] a visitor who is not signed in', () => {
   });
 });
 
-describe('[S2] [S5] the page of a seminar', () => {
+describe('[S2] [S5] [S4] the page of a seminar', () => {
   it('asks the core at the request\'s instant in the settings\' zone, and shows the seminar in the form shown (DR-08)', async () => {
     vi.mocked(openSeminar).mockResolvedValue({ kind: 'open', seminar } satisfies SeminarPage);
     const data = await loader(argsFor(staff));
-    expect(openSeminar).toHaveBeenCalledWith(db, '7', { now, zone: 'Europe/London' });
+    expect(openSeminar).toHaveBeenCalledWith(db, '7', { now, zone: 'Pacific/Auckland' });
     expect(data).toEqual({ seminar: { title: 'sem-3-T', when: 'Monday 20 July 2026 at 10:00, R1', description: ['One', 'Two'] },
       name: 'sem-3 Ann', state: 'open', message: null });
   });
@@ -74,7 +78,7 @@ describe('[S2] [S5] the page of a seminar', () => {
   });
 });
 
-describe('[S3] [S15] sending a booking', () => {
+describe('[S3] [S15] [S8] [S4] [S5] [S25] sending a booking', () => {
   const outcome = async (o: BookingOutcome) => {
     vi.mocked(book).mockResolvedValue(o);
     const r = await action(argsFor(staff, { dietary: 'No nuts', accountId: '1', name: 'Someone else' }));
