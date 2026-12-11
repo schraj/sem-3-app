@@ -11,7 +11,7 @@
     "test": "npm test -w @sem3/core && npm test -w @sem3/web",
     "db:migrate": "npm run db:migrate -w @sem3/core",
     "db:seed": "npm run db:seed -w @sem3/core --",
-    "db:types": "npm run db:types -w @sem3/core",
+    "db:types": "npm run db:types -w @sem3/core --",
     "dev": "npm run dev -w @sem3/web",
     "start": "npm start -w @sem3/web",
     "admin": "npm run admin -w @sem3/core --",

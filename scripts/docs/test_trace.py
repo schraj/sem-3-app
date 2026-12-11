@@ -1,4 +1,4 @@
-"""Tests of trace.py on a throwaway repository: python3 -m unittest .claude/tools/test_trace.py"""
+"""Tests of trace.py on a throwaway repository: python3 -m unittest scripts/docs/test_trace.py"""
 import sys, tempfile, textwrap, unittest
 from pathlib import Path
 
