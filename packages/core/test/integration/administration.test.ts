@@ -42,6 +42,17 @@ beforeAll(async () => {
 });
 afterAll(async () => { await client?.end(); await t?.drop(); });
 
+/** The requirements' criteria a check holds, as tags in its title (the check's own name must stay the block's). */
+const criteria: Record<string, string> = {
+  'find-account': '[S-04.01.01/5a] ',
+  'end-lockout': '[S-01.01.04/3a] ',
+  'add-seminar': '[S-04.02.01/1] ',
+  'add-seminar-with-capacity': '[S-04.02.01/1] ',
+  'read-bookings': '[S-04.04.01/1] ',
+  'cancel-booking': '[S-04.04.01/1] ',
+  'change-setting': '[S-01.03.01/3] ',
+};
+
 /** Each check, in the order the administrator would run the blocks. */
 const checks: [string, () => Promise<void>][] = [
   ['session-zone', async () => {
@@ -156,5 +167,5 @@ describe('[S6] [S19] [DR-11] every SQL statement of docs/administration.md runs,
   });
 
   // In order, one after another: each check starts from the state the previous ones left.
-  for (const [name, check] of checks) it(name, check);
+  for (const [name, check] of checks) it(`${criteria[name] ?? ''}${name}`, check);
 });

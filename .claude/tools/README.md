@@ -53,3 +53,20 @@ Lets the agent act on GitHub as a GitHub App's bot and not as a person: it mints
 from the App's private key, caches and refreshes them, and can set up a clone or a `gh` wrapper to
 use them. It holds no identifiers; the App id and key path come from the environment or a config
 file (see the top of the file). `operator/build.sh` calls it as `APP_TOKEN_TOOL`. Needs `openssl`.
+
+## parity-levels.py
+
+Counts the `required` criteria and quality requirements of `docs/criteria-classes.tsv` at the three levels of the
+brief's stage 10, and writes `docs/parity-final.md`. A criterion is at level 1 when a comparison test that carries
+its tag (`[S-02.01.01/3a]`, `[QR-04]`) passed on both applications, or was approved as an exception. It is at
+level 2 when no such comparison exists but a passing test of the new application carries the tag. Otherwise it is
+not tested. It reads the comparison's JSON (`parity.py compare --json`) and the new application's JUnit reports
+(backend, frontend, the E2E suite and the checks) from the same CI run.
+
+```
+python3 .claude/tools/parity-levels.py --classes docs/criteria-classes.tsv --comparison parity.json \
+    --junit '<run>/**/new-*.xml' --junit '<run>/**/checks.xml' --junit '<run>/**/backend/*.xml' \
+    --junit '<run>/**/frontend/*.xml' --commit <sha> --runs '<the runs, as text>' -o docs/parity-final.md
+```
+
+Tests: `cd .claude/tools && python3 -m unittest test_parity_levels`.

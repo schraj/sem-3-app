@@ -1,9 +1,21 @@
-contract: part-review-docs
+contract: parity-final
 criteria:
 - id: AC1
   evidence:
-  - test: "packages/core/test/integration/sessions.test.ts::[S10] an id of another form is never looked up, nor ended"
+  - test: "packages/core/test/integration/accounts.test.ts::[S-01.01.04/3a] unlock ends a lockout; an unknown address is refused with status 1"
+  - test: "packages/core/test/integration/administration.test.ts::[S-01.01.04/3a] end-lockout"
 - id: AC2
   evidence:
-  - test: "packages/core/test/integration/mail-transport.test.ts::[DR-07] a message the relay accepts after the deadline is reported as not sent, and its late acceptance is logged"
-  - test: "packages/core/test/integration/mail-transport.test.ts::[S18] logs only its own one-line reports on a send, a check and a refused login: no credentials, no address, no message text"
+  - test: "packages/core/test/integration/accounts.test.ts::[S-04.01.01/1a] [S-04.01.01/5a] stores the address in its normal form, active, and the password only as its hash"
+  - test: "packages/core/test/integration/accounts.test.ts::[S-04.01.01/1a] makes an account with the password from standard input, less its final line ending"
+  - test: "packages/core/test/integration/administration.test.ts::[S-04.01.01/5a] find-account"
+- id: AC3
+  evidence:
+  - test: "packages/core/test/integration/administration.test.ts::[S-04.02.01/1] add-seminar"
+  - test: "packages/core/test/integration/administration.test.ts::[S-04.02.01/1] add-seminar-with-capacity"
+  - test: "packages/core/test/integration/administration.test.ts::[S-04.04.01/1] read-bookings"
+  - test: "packages/core/test/integration/administration.test.ts::[S-04.04.01/1] cancel-booking"
+- id: AC4
+  evidence:
+  - test: "packages/core/test/integration/administration.test.ts::[S-01.03.01/3] change-setting"
+  - test: "apps/web/test/settings-per-request.test.ts::[S-01.03.01/3] a changed site name shows on the next request, read once for each"
