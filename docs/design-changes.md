@@ -5,13 +5,13 @@ One entry for every change to `docs/system-design.md` or a record in `docs/decis
 Entry form:
 
 ```
-## <n>. <short title> (`<7-char commit>`)
+  ## <n>. <short title> (`<7-char commit>`)
 
-- **Approved:** "<quoted text>" (§…, S…, DR-…)
-- **Now:** <what is built, file:line>
-- **Why, and who found it:** …
-- **Sections changed:** §…, S…, DR-…
-- **Reviewer's class:** `same|stronger|weaker` (PR #<n> review <id>)
+  - **Approved:** "<quoted text>" (§…, S…, DR-…)
+  - **Now:** <what is built, file:line>
+  - **Why, and who found it:** …
+  - **Sections changed:** §…, S…, DR-…
+  - **Reviewer's class:** `same|stronger|weaker` (PR #<n> review <id>)
 ```
 
 The design was approved in PR #101 (review 6289480504). An entry's heading names the commit that made the change, so the entry itself comes in the next commit of the same pull request.
@@ -84,7 +84,7 @@ The design was approved in PR #101 (review 6289480504). An entry's heading names
 - **Now:** a new Appendix C of DR-01 records that `isbot` is no longer used. Appendix A is unchanged. The server entry renders the whole page before answering, for every client (`apps/web/app/entry.server.tsx`), and `isbot` is gone from `apps/web/package.json` (PR #130).
 - **Why, and who found it:** the stage 9 economy review (finding 7). No route defers data, so telling robots apart changed nothing anyone could observe. The reviewer of PR #130 (finding 3) noted that the appendix still listed it.
 - **Sections changed:** DR-01
-- **Reviewer's class:** pending: asked of the reviewer on this pull request.
+- **Reviewer's class:** `same` (PR #132 review 6293233765)
 
 ## 7. S24 and the not-available page's title; §12, the time-zone name risk (`1d46fff`)
 
@@ -97,4 +97,4 @@ The design was approved in PR #101 (review 6289480504). An entry's heading names
   - §12 (`docs/system-design.md:212`) adds the risk that a later PostgreSQL drops a time-zone name a settings row holds, so that restoring a dump fails on `settings`, and what would show it early.
 - **Why, and who found it:** the reviewer's re-check of the stage 9 audit. For S24, S24's text and S17's disagreed. For §12, the response to audit finding 14 said the risk was noted, and it was not.
 - **Sections changed:** S24, §12
-- **Reviewer's class:** pending: asked of the reviewer on this pull request.
+- **Reviewer's class:** `same` (PR #132 review 6293233765)

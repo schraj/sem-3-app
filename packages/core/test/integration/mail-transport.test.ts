@@ -173,7 +173,7 @@ describe('[S15] [QR-12] [DR-07] the mail transport', () => {
       expect(await createMailer(level(port, 'none'), { deadlineMs: 400 }).send(mail)).toBe('failed');
       expect(logged).toEqual(['mail: not sent (no answer within the deadline)']);
       await vi.waitFor(() => expect(logged).toContain('mail: a message was accepted after the deadline'), { timeout: 8000, interval: 100 });
-    } finally { spy.mockRestore(); drip.close(); }
+    } finally { spy.mockRestore(); drip.endAll(); drip.close(); }
   }, 15_000);
 
   it('the none level, for a local mail catcher only, sends in clear when set explicitly', async () => {
