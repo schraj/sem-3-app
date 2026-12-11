@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { Driver } from '../drivers/driver.ts';
+import { day } from '../dates.ts';
 
 /**
  * Every page of the build scope, for the accessibility scan (accessibility.spec.ts). Add a page here in the pull
@@ -15,4 +16,13 @@ export type ScannedPage = {
 
 export const pages: ScannedPage[] = [
   { name: 'seminar list', path: '/' },
+  {
+    name: 'seminar list with a full seminar and one with places',
+    open: async (page, driver) => {
+      const full = await driver.givenSeminar({ title: 'sem-3-checks Full seminar', date: day(10), start: '10:00', room: 'Room 1', capacity: 1 });
+      await driver.givenBookings(full, 1);
+      await driver.givenSeminar({ title: 'sem-3-checks Open seminar', date: day(10), start: '11:00', room: 'Room 2', capacity: 5 });
+      await page.goto('/');
+    },
+  },
 ];

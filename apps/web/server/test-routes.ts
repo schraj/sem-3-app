@@ -1,0 +1,36 @@
+import express, { type Request, type Response, type Router } from 'express';
+import { createBookings, createSeminar } from '@sem3/core/testing';
+import type { Services } from '../app/context.ts';
+
+// Test-only routes (design §6.4, statement S16): mounted only when TEST_ROUTES is exactly `on`. They make data for
+// tests and return only the identifiers needed to address it: never a cancel token, a password or a page's content.
+
+const text = (v: unknown) => (typeof v === 'string' ? v : undefined);
+const optional = (v: unknown) => (v === undefined || v === null ? null : text(v) ?? null);
+
+export function testRoutes({ db, clock }: Services): Router {
+  const r = express.Router();
+  r.use(express.json({ limit: '16kb' }));
+
+  const handle = (fn: (req: Request) => Promise<object>) => async (req: Request, res: Response) => {
+    try { res.status(201).json(await fn(req)); } catch (e) { res.status(400).json({ error: (e as Error).message }); }
+  };
+
+  r.post('/seminars', handle(async (req) => {
+    const b = req.body ?? {};
+    if (!text(b.title) || !text(b.date)) throw new Error('title and date are needed');
+    if (b.capacity !== undefined && !Number.isInteger(b.capacity)) throw new Error('capacity must be a whole number');
+    return { id: await createSeminar(db, { title: b.title, date: b.date, start: optional(b.start), room: optional(b.room),
+      description: optional(b.description), capacity: b.capacity, removed: b.removed === true }, clock()) };
+  }));
+
+  r.post('/seminars/:id/bookings', handle(async (req) => {
+    const { n, prefix } = req.body ?? {};
+    if (!Number.isInteger(n) || n < 1 || n > 50 || !text(prefix)) throw new Error('n (1 to 50) and prefix are needed');
+    if (!/^\d+$/.test(String(req.params.id))) throw new Error('no such seminar');
+    await createBookings(db, String(req.params.id), n, prefix, clock());
+    return {};
+  }));
+
+  return r;
+}

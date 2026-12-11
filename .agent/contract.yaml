@@ -1,47 +1,109 @@
-item: parity-specs
-stories: [S-01.01.01, S-01.01.02, S-01.01.03, S-01.01.05, S-01.01.07, S-01.02.01, S-01.03.01, S-02.01.01, S-02.01.02,
-  S-02.02.01, S-02.02.02, S-02.02.03, S-02.02.04, S-02.02.05, S-02.02.06, S-02.02.07, S-02.03.01, S-02.03.02,
-  S-03.01.01, S-03.01.02, S-03.01.03, S-03.01.04, S-03.01.05, S-04.02.01, S-04.02.02, S-04.03.01]
-title: The comparison specs for the required criteria of the build scope (stage 7)
+item: w1-list-and-frame
+stories: [S-02.01.01, S-02.01.02, S-04.02.01]
+title: The seminar list and the page frame, with the set-up the comparison needs
 tier: standard
 tier_reason: >-
-  Test code only: the specs, the drivers and their set-up, written and proven on legacy before the new application
-  builds the features (they wait in e2e/pending/). No application code changes. Standard, because the specs decide
-  what "the same results as legacy" means for every later work item.
+  The first page of the application: the list of seminars (core rules for "offered", order and places; the use case;
+  the route), the root layout (site name and contact from the settings row, read once per request with the instant),
+  one stylesheet, the origin check in front of every route, and the test-only routes that set up seminars and
+  bookings. No migration, no gate, no session or mail. Standard: it decides what every later page builds on, but
+  nothing it stores or sends is new.
 criteria:
   - id: AC1
     text: >-
-      Every `required` criterion of the build scope that a page or the mail can show on both applications has a
-      comparison test whose title carries its id; every other `required` criterion is listed `one-side-only` in
-      docs/differences.md with its reason.
+      The list holds every seminar dated today or later in the site's time zone, whatever zone the server runs in;
+      yesterday's are not listed; today's stay listed all day.
     tests:
+      - kind: unit
+        plan: packages/core/test/unit/dates.test.ts, instants on either side of midnight in London, in a test process whose zone is far from London.
+      - kind: integration
+        plan: packages/core/test/integration/list-seminars.test.ts at 23:30 UTC in July (already the next day in London).
+      - kind: unit
+        plan: apps/web/test/list.test.tsx, the list route asks the core with the zone of the request's settings (reviewer PR #109, finding 1).
       - kind: e2e
-        plan: The coverage table generated from the test titles, docs/criteria-classes.tsv and docs/differences.md.
-    evidence: [artifact]
+        plan: e2e/specs/F-02.01-seminar-list.spec.ts, [S-02.01.01/2], on both applications.
+    evidence: [test]
   - id: AC2
-    text: Every spec passes on legacy three times in a row, from a reset legacy, before the new application builds it.
+    text: Seminars are ordered by date, and on one date by title compared byte by byte, never by start time.
     tests:
+      - kind: integration
+        plan: list-seminars.test.ts with titles whose byte order differs from alphabetical order.
       - kind: e2e
-        plan: Three runs of the legacy project with E2E_PENDING=1 on this machine's legacy copy; and the legacy job in CI.
-    evidence: [artifact]
+        plan: e2e/specs/F-02.01-seminar-list.spec.ts, [S-02.01.01/3a] [S-02.01.01/3b].
+    evidence: [test]
   - id: AC3
     text: >-
-      Set-up on legacy inserts only rows named `sem-3-…` (and changes or removes only such rows); it never changes a seeded row;
-      a spec reads results only through the pages and the mail catcher; a test creates what it asserts on and reads back
-      only its own prefix.
+      Each seminar shows "{n} left", n being the capacity less its live bookings, or "Full" when its live bookings
+      reach or exceed its capacity; a cancelled booking takes no place; a seminar added without a capacity has 20.
     tests:
+      - kind: unit
+        plan: packages/core/test/unit/places.test.ts.
+      - kind: integration
+        plan: list-seminars.test.ts with a cancelled booking, a full and an over-full seminar and one with no capacity given.
       - kind: e2e
-        plan: The set-up script refuses any other name; the e2e lint holds set-up to `given…` methods; reviewed.
-    evidence: [artifact, note]
+        plan: e2e/specs/F-02.01-seminar-list.spec.ts [S-02.01.02/2], /3, /4; e2e/specs/F-04.02-seminars.spec.ts [S-04.02.01/3].
+    evidence: [test]
   - id: AC4
+    text: A seminar with the removed mark is not listed.
+    tests:
+      - kind: integration
+        plan: list-seminars.test.ts.
+    evidence: [test]
+  - id: AC5
     text: >-
-      Every test waiting in e2e/pending/ is named in e2e/pending-allowed.yaml with its reason and the reviewer's
-      approving review; the smoke test on both applications still passes.
+      The settings are read from their one row for each request; a change shows on the next read; with no row, a time
+      zone Node does not know, or a database that cannot be reached, the settings are "not available".
+    tests:
+      - kind: integration
+        plan: packages/core/test/integration/settings.test.ts.
+    evidence: [test]
+  - id: AC6
+    text: The list's and the booking page's date forms are those of DR-08 ("Thu 17 Dec 2026", "Thursday 17 December 2026").
+    tests:
+      - kind: unit
+        plan: dates.test.ts, every day and month name.
+    evidence: [test]
+  - id: AC7
+    text: >-
+      Test-only routes exist only when switched on (otherwise 404), answer with the identifiers of what they made and
+      nothing else, refuse incomplete set-up, and are behind the origin check, which refuses every request that is not
+      GET, HEAD or OPTIONS unless it comes from this site.
+    tests:
+      - kind: unit
+        plan: apps/web/test/same-origin.test.ts, the table of cases of DR-12.
+      - kind: integration
+        plan: apps/web/test/test-routes.test.ts, the server over HTTP with a stub core.
+    evidence: [test]
+  - id: AC8
+    text: Passwords are stored only as Argon2id hashes with DR-13's parameters and compared exactly as typed; another parameter set is refused.
+    tests:
+      - kind: unit
+        plan: packages/core/test/unit/password.test.ts.
+    evidence: [test]
+  - id: AC9
+    text: The list page, empty and with a full seminar and one with places, passes the automated accessibility scan at WCAG 2.1 AA.
     tests:
       - kind: e2e
-        plan: The parity job (exception and pending approvals; the pending allow-list step) and e2e-smoke in CI.
+        plan: e2e/checks/accessibility.spec.ts with both states listed in e2e/checks/pages.ts.
+    evidence: [test]
+  - id: AC10
+    text: >-
+      The list with no seminar says "There are no seminars planned at the moment." (S-02.01.01/5; one-side-only, O-15:
+      legacy's sample seminars may not be removed, so no comparison can show it).
+    tests:
+      - kind: unit
+        plan: apps/web/test/list.test.tsx renders the page with no seminar (reviewer PR #109, finding 2).
+    evidence: [test]
+  - id: AC11
+    text: >-
+      The pages' scripts run in the browser without an error nothing caught; the list page's browser code carries
+      nothing of the core (the loader gives the rows in the form shown).
+    tests:
+      - kind: e2e
+        plan: e2e/fixtures.ts fails any test in which a page's script threw; every spec and check of the new target runs under it.
     evidence: [test]
 out_of_scope:
-  - Building any feature of the new application, and its driver methods (each work item implements them when it moves its specs into e2e/specs/).
-  - The B-02 boundary (a seminar whose bookings equal its capacity refuses a booking) as a comparison test that legacy fails: it comes with the booking work item and its legacy-bug exception.
-design: []
+  - Signing in and the header's sign-in state (W2), the booking page (W3), cancelling (W4); the tests of F-02.01 that need them stay in e2e/pending/.
+  - The 503 "not available" page and the security headers (W5); here the settings only raise the failure.
+  - The empty list's message compared with legacy (O-15, one-side-only); it is held on the new side by AC10.
+design: [S2, S5, S12, S13, S16, S17, S20, S22]

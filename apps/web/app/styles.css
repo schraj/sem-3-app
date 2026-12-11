@@ -1,0 +1,15 @@
+/* The one stylesheet (design §7): system font, a readable measure, visible focus, AA contrast. Colour is decoration
+   only: every meaning is said in words. */
+:root { color-scheme: light; --ink: #1b1b1b; --muted: #4a4a4a; --line: #c8c8c8; --accent: #0b5394; --bg: #ffffff; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+header.site, main, footer.site { max-width: 60rem; margin: 0 auto; padding: 0.75rem 1rem; }
+header.site { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; border-bottom: 1px solid var(--line); }
+.site-name { font-size: 1.25rem; font-weight: 600; text-decoration: none; color: var(--ink); }
+header.site nav { display: flex; gap: 1rem; align-items: baseline; }
+footer.site { border-top: 1px solid var(--line); color: var(--muted); margin-top: 2rem; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; }
+table.seminars { width: 100%; border-collapse: collapse; }
+table.seminars th, table.seminars td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; }

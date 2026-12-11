@@ -6,19 +6,9 @@ import type {
 import { legacySetup } from './legacy-setup.ts';
 import { mailsMentioning, mailsTo } from './mail.ts';
 import { settleFromNow } from './settle.ts';
+import { isoDate } from './shown-date.ts';
 
 // The legacy application (PHP pages): what a user does there and what they read.
-
-const MONTHS: Record<string, string> = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07',
-  Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12', January: '01', February: '02', March: '03', April: '04',
-  June: '06', July: '07', August: '08', September: '09', October: '10', November: '11', December: '12' };
-
-/** "Thu 17 Dec 2026" or "Thursday 17 December 2026" -> 2026-12-17. */
-function isoDate(shown: string): string {
-  const m = /^\w+ (\d{1,2}) (\w+) (\d{4})$/.exec(shown.trim());
-  if (!m || !MONTHS[m[2]!]) return `unreadable date: ${shown}`;
-  return `${m[3]}-${MONTHS[m[2]!]}-${m[1]!.padStart(2, '0')}`;
-}
 
 let counter = 0;
 const unique = (what: string) =>
